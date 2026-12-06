@@ -5,7 +5,10 @@ PY := $(NETBOX_ROOT)/venv/bin/python
 # Test settings module for the NetBox test run (a copy of NetBox's configuration is enough).
 NETBOX_CONFIGURATION ?= netbox.configuration_testing
 DIST ?= dist
-SCRATCH ?= /tmp/netbox-dns-inventory-build
+# Scratch files (docs site, OpenAPI schema, SBOM environment) live in the ignored .build/ directory of the checkout;
+# CI passes its own SCRATCH. Absolute, because some targets change directory.
+SCRATCH ?= $(CURDIR)/.build/dnsinv
+$(shell mkdir -p $(dir $(SCRATCH)))
 # Reproducible builds: timestamps inside the artifacts come from the last commit.
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || echo 315532800)
 export SOURCE_DATE_EPOCH
@@ -73,4 +76,4 @@ pre-commit:
 	pre-commit run --all-files
 
 clean:
-	rm -rf *.egg-info dist build site .coverage* htmlcov
+	rm -rf *.egg-info dist build .build site .coverage* htmlcov

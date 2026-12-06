@@ -58,6 +58,11 @@ jobs:
       - run: pip install bandit==1.9.4 pip-audit==2.10.1
       - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
       - run: pip-audit .
+      # The windows extra (pypsrp and its dependencies) is not covered by "pip-audit ." (no extras support).
+      - name: pip-audit the windows extra
+        run: |
+          pip install --quiet --target "$RUNNER_TEMP/audit-windows" ".[windows]"
+          pip-audit --path "$RUNNER_TEMP/audit-windows"
 
   unit:
     name: Unit tests (no NetBox)

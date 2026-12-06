@@ -176,3 +176,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Turkish translation.
 - Documentation of the data model and configuration.
 - Development tooling: ruff, mypy (strict), pre-commit with gitleaks and a commit-message attribution check, CI workflow.
+
+### Fixed
+- The GraphQL `object_type` of a finding resolves (it failed for findings that point at an object).
