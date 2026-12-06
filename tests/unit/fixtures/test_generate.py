@@ -74,7 +74,7 @@ def test_has_multi_record_sets_cname_chains_and_reverse_zones() -> None:
 
 def test_check_reserved_flags_real_looking_data() -> None:
     ds = gen.generate(1, 2000, 4)
-    ds.zones[0].records.append(gen.Rec("host.corp.local.", "A", 300, "8.8.8.8"))
+    ds.zones[0].records.append(gen.Rec("host.corp.local.", "A", 300, "100.64.0.1"))
     assert gen.check_reserved(ds)
 
 
