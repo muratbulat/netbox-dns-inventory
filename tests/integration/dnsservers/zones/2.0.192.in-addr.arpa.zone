@@ -1,0 +1,8 @@
+$TTL 3600
+@               IN SOA  ns1.example.test. hostmaster.example.test. 2026120601 3600 900 604800 300
+@               IN NS   ns1.example.test.
+10              IN PTR  www.example.test.
+10              IN PTR  web01.example.test.
+10              IN PTR  web-old.example.test.
+20              IN PTR  app.example.test.
+77              IN PTR  orphan.example.test.

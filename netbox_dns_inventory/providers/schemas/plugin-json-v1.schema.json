@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/netbox-dns-inventory/plugin-json-v1.schema.json",
+  "title": "NetBox DNS Inventory plugin JSON, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated", "source", "views"],
+  "properties": {
+    "schema": { "const": "netbox-dns-inventory/v1" },
+    "generated": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "provider"],
+      "properties": {
+        "server": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 255 }
+      }
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "zones"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "records"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                "serial": { "type": ["integer", "null"], "minimum": 0, "maximum": 4294967295 },
+                "kind": { "type": ["string", "null"], "maxLength": 255 },
+                "scope": { "type": ["string", "null"], "maxLength": 255 },
+                "dynamic_update": { "type": ["boolean", "null"] },
+                "meta": { "type": "object" },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "type", "ttl", "data"],
+                    "properties": {
+                      "name": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                      "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+                      "ttl": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                      "data": { "type": "string", "minLength": 1, "maxLength": 65535 },
+                      "timestamp": { "type": ["string", "null"], "format": "date-time" },
+                      "meta": { "type": "object" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

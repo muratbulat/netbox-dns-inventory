@@ -1,6 +1,6 @@
 # 0005. Repository privacy and attribution policy
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context

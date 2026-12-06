@@ -1,0 +1,5 @@
+$TTL 600
+@               IN SOA  ns.example.net. hostmaster.example.net. 2026120601 3600 900 604800 300
+@               IN NS   ns.example.net.
+10              IN PTR  api.example.net.
+11              IN PTR  api.example.net.

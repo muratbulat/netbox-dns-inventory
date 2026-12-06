@@ -1,0 +1,47 @@
+@{
+    # JEA role capability for NetBox DNS Inventory: read-only DNS Server cmdlets only.
+    # Copy to <module path>\DnsInventoryJEA\RoleCapabilities\DnsInventoryReader.psrc (see Install-DnsInventoryJea.ps1).
+    GUID             = '6d7c1c0e-3f1a-4c8e-9d43-0a5b2f3c7e11'
+    Author           = 'NetBox DNS Inventory'
+    Description      = 'Read-only access to Windows DNS Server data for NetBox DNS Inventory.'
+    ModulesToImport  = 'DnsServer'
+    # Every cmdlet lists the parameters it may be called with. -ComputerName and -CimSession are deliberately absent:
+    # inside the endpoint a caller can only read the local server, never pivot to another one.
+    VisibleCmdlets   = @(
+        @{
+            Name       = 'DnsServer\Get-DnsServerZone'
+            Parameters = @{ Name = 'Name'; ValidatePattern = '^[A-Za-z0-9_.*-]{1,255}$' }
+        },
+        @{
+            Name       = 'DnsServer\Get-DnsServerResourceRecord'
+            Parameters = @(
+                @{ Name = 'ZoneName'; ValidatePattern = '^[A-Za-z0-9_.*-]{1,255}$' },
+                @{ Name = 'ZoneScope'; ValidatePattern = '^[A-Za-z0-9_.-]{1,255}$' },
+                @{ Name = 'VirtualizationInstance'; ValidatePattern = '^[A-Za-z0-9_.-]{1,255}$' },
+                @{ Name = 'Name'; ValidatePattern = '^[A-Za-z0-9_.*@-]{1,255}$' },
+                @{ Name = 'RRType'; ValidateSet = 'A', 'AAAA', 'CNAME', 'DNAME', 'MX', 'NS', 'PTR', 'SOA', 'SRV', 'TXT',
+                    'CAA', 'NAPTR', 'DS', 'DNSKEY', 'WINS', 'WINSR', 'HINFO', 'AFSDB', 'ISDN', 'RP', 'RT', 'X25', 'MB',
+                    'MD', 'MF', 'MG', 'MINFO', 'MR', 'LOC', 'NXT', 'SIG', 'KEY', 'TLSA', 'SSHFP', 'SVCB', 'HTTPS' }
+            )
+        },
+        @{
+            Name       = 'DnsServer\Get-DnsServerZoneScope'
+            Parameters = @(
+                @{ Name = 'ZoneName'; ValidatePattern = '^[A-Za-z0-9_.*-]{1,255}$' },
+                @{ Name = 'Name'; ValidatePattern = '^[A-Za-z0-9_.-]{1,255}$' }
+            )
+        },
+        @{
+            Name       = 'DnsServer\Get-DnsServerVirtualizationInstance'
+            Parameters = @{ Name = 'Name'; ValidatePattern = '^[A-Za-z0-9_.-]{1,255}$' }
+        },
+        @{
+            Name       = 'DnsServer\Get-DnsServerSetting'
+            Parameters = @{ Name = 'All' }
+        }
+    )
+    # No functions, providers, external commands or aliases are exposed.
+    VisibleFunctions = @()
+    VisibleExternalCommands = @()
+    VisibleProviders = @()
+}

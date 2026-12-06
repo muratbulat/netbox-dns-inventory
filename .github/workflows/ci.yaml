@@ -17,8 +17,10 @@ jobs:
     name: Lint and type-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install ruff==0.17.6 mypy==2.4.1
@@ -30,10 +32,11 @@ jobs:
     name: Secrets and security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: gitleaks (full history)
@@ -56,12 +59,33 @@ jobs:
       - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
       - run: pip-audit .
 
+  unit:
+    name: Unit tests (no NetBox)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      # Installs the package's own dependencies (dnspython[idna]) from pyproject.toml; NetBox is stubbed by the tests.
+      - run: pip install -e . "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
+      - name: Unit tests with coverage
+        run: pytest tests/unit --cov=netbox_dns_inventory.normalize --cov=netbox_dns_inventory.providers
+      - name: Coverage gates (unit tests only; integration tests need DNS containers)
+        run: |
+          coverage report --include='netbox_dns_inventory/normalize/*' --fail-under=95
+          coverage report --include='netbox_dns_inventory/providers/*' --fail-under=95
+
   docs:
     name: Docs build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install mkdocs-material==9.8.2 mkdocs-include-markdown-plugin==7.3.2
@@ -98,10 +122,11 @@ jobs:
     env:
       NETBOX_CONFIGURATION: netbox.configuration_testing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           path: plugin
-      - uses: actions/setup-python@v7
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: Resolve NetBox ref
@@ -113,7 +138,8 @@ jobs:
             echo "ref=$tag" >> "$GITHUB_OUTPUT"; fi
       - run: git clone --depth 1 --branch "${{ steps.ref.outputs.ref }}" https://github.com/netbox-community/netbox.git netbox
       - run: pip install -r netbox/requirements.txt coverage[toml]==7.18.0
-      - run: pip install -e plugin --no-deps
+      # With dependencies: the plugin needs dnspython[idna], which NetBox does not install.
+      - run: pip install -e plugin
       - run: cp plugin/testing/configuration.py netbox/netbox/netbox/configuration_testing.py
       - name: Migrations are complete
         working-directory: netbox/netbox

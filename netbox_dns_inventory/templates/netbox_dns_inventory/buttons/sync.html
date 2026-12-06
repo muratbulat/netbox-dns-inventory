@@ -1,0 +1,10 @@
+{% load i18n %}
+<form action="{% url 'plugins:netbox_dns_inventory:dnssource_run_sync' pk=source.pk %}" method="post" class="d-inline">
+  {% csrf_token %}
+  <button type="submit" name="dry_run" value="true" class="btn btn-outline-primary">
+    <i class="mdi mdi-test-tube" aria-hidden="true"></i> {% trans "Dry run" %}
+  </button>
+  <button type="submit" class="btn btn-primary">
+    <i class="mdi mdi-sync" aria-hidden="true"></i> {% trans "Sync now" %}
+  </button>
+</form>

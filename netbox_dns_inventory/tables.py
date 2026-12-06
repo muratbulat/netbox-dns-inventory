@@ -1,0 +1,381 @@
+"""Tables for the list views (django-tables2 via NetBox's NetBoxTable)."""
+
+import django_tables2 as tables
+from django.utils.translation import gettext_lazy as _
+from netbox.tables import (
+    NetBoxTable,
+    OrganizationalModelTable,
+    PrimaryModelTable,
+    columns,
+)
+
+from .models import (
+    DNSFinding,
+    DNSRecord,
+    DNSRecordChange,
+    DNSRecordSighting,
+    DNSRRset,
+    DNSSource,
+    DNSView,
+    DNSZone,
+    IPAssociation,
+    SourceZoneState,
+    SyncRun,
+    ZoneGroup,
+)
+
+__all__ = (
+    "DNSFindingTable",
+    "DNSRRsetTable",
+    "DNSRecordChangeTable",
+    "DNSRecordSightingTable",
+    "DNSRecordTable",
+    "DNSSourceTable",
+    "DNSViewTable",
+    "DNSZoneTable",
+    "IPAssociationTable",
+    "SourceZoneStateTable",
+    "SyncRunTable",
+    "ZoneGroupTable",
+)
+
+
+class InventoryTable(NetBoxTable):
+    """Base for read-only inventory tables: no row actions and no selection checkboxes."""
+
+    actions = columns.ActionsColumn(actions=())
+    exempt_columns = ("pk",)
+
+
+#
+# Configuration models
+#
+
+
+class DNSViewTable(PrimaryModelTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
+    vrf = tables.Column(verbose_name=_("VRF"), linkify=True)
+    environment_tag = tables.Column(verbose_name=_("Environment tag"), linkify=True)
+    tenant = tables.Column(verbose_name=_("Tenant"), linkify=True)
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:dnsview_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSView
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "kind",
+            "vrf",
+            "environment_tag",
+            "tenant",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "kind", "vrf", "environment_tag", "tenant", "description")
+
+
+class DNSSourceTable(PrimaryModelTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    view = tables.Column(verbose_name=_("View"), linkify=True)
+    zone_group = tables.Column(verbose_name=_("Zone group"), linkify=True)
+    status = columns.ChoiceFieldColumn(verbose_name=_("Status"))
+    enabled = columns.BooleanColumn(verbose_name=_("Enabled"))
+    vrf = tables.Column(verbose_name=_("VRF"), linkify=True)
+    environment_tag = tables.Column(verbose_name=_("Environment tag"), linkify=True)
+    tenant = tables.Column(verbose_name=_("Tenant"), linkify=True)
+    last_success = columns.DateTimeColumn(verbose_name=_("Last success"))
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:dnssource_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSSource
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "provider",
+            "view",
+            "zone_group",
+            "status",
+            "enabled",
+            "sync_interval",
+            "priority",
+            "stale_after",
+            "last_success",
+            "vrf",
+            "environment_tag",
+            "tenant",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "provider", "view", "status", "enabled", "last_success")
+
+
+class ZoneGroupTable(OrganizationalModelTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:zonegroup_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = ZoneGroup
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "slug",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "slug", "description")
+
+
+class DNSZoneTable(NetBoxTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    view = tables.Column(verbose_name=_("View"), linkify=True)
+    kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
+    group = tables.Column(verbose_name=_("Zone group"), linkify=True)
+    is_reverse = columns.BooleanColumn(verbose_name=_("Reverse"))
+    dnssec_signed = columns.BooleanColumn(verbose_name=_("DNSSEC"))
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:dnszone_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSZone
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "view",
+            "kind",
+            "group",
+            "is_reverse",
+            "dnssec_signed",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "view", "kind", "group", "is_reverse", "dnssec_signed")
+
+
+class DNSFindingTable(NetBoxTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    kind = tables.Column(verbose_name=_("Kind"), linkify=True)
+    severity = columns.ChoiceFieldColumn(verbose_name=_("Severity"))
+    status = columns.ChoiceFieldColumn(verbose_name=_("Status"))
+    view = tables.Column(verbose_name=_("View"), linkify=True)
+    object = tables.Column(verbose_name=_("Object"), linkify=True, orderable=False)
+    assigned_to = tables.Column(verbose_name=_("Assigned to"))
+    first_seen = columns.DateTimeColumn(verbose_name=_("First seen"))
+    last_seen = columns.DateTimeColumn(verbose_name=_("Last seen"))
+    suppressed_until = columns.DateTimeColumn(verbose_name=_("Suppressed until"))
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:dnsfinding_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSFinding
+        fields = (
+            "pk",
+            "id",
+            "kind",
+            "reason_code",
+            "severity",
+            "score",
+            "status",
+            "view",
+            "object",
+            "fingerprint",
+            "assigned_to",
+            "first_seen",
+            "last_seen",
+            "suppressed_until",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "id", "kind", "severity", "status", "view", "object", "last_seen")
+
+
+#
+# Inventory models
+#
+
+
+class SyncRunTable(InventoryTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    source = tables.Column(verbose_name=_("Source"), linkify=True)
+    job = tables.Column(verbose_name=_("Job"), linkify=True)
+    mode = columns.ChoiceFieldColumn(verbose_name=_("Mode"))
+    status = columns.ChoiceFieldColumn(verbose_name=_("Status"))
+    started = columns.DateTimeColumn(verbose_name=_("Started"), linkify=True)
+    finished = columns.DateTimeColumn(verbose_name=_("Finished"))
+
+    class Meta(NetBoxTable.Meta):
+        model = SyncRun
+        fields = ("pk", "id", "source", "job", "mode", "status", "started", "finished", "snapshot_digest")
+        default_columns = ("started", "source", "mode", "status", "finished")
+
+
+class SourceZoneStateTable(InventoryTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    source = tables.Column(verbose_name=_("Source"), linkify=True)
+    zone = tables.Column(verbose_name=_("Zone"), linkify=True)
+    last_complete_run = tables.Column(verbose_name=_("Last complete run"), linkify=True)
+    last_attempt_status = columns.ChoiceFieldColumn(verbose_name=_("Last attempt status"))
+
+    class Meta(NetBoxTable.Meta):
+        model = SourceZoneState
+        fields = (
+            "pk",
+            "id",
+            "source",
+            "zone",
+            "last_serial",
+            "last_complete_run",
+            "last_attempt_status",
+            "record_count",
+        )
+        default_columns = ("id", "source", "zone", "last_serial", "last_attempt_status", "record_count")
+
+
+class DNSRRsetTable(InventoryTable):
+    fqdn = tables.Column(verbose_name=_("FQDN"), linkify=True)
+    zone = tables.Column(verbose_name=_("Zone"), linkify=True)
+    rrtype_name = tables.Column(verbose_name=_("Type"), order_by=("rrtype",))
+    is_wildcard = columns.BooleanColumn(verbose_name=_("Wildcard"))
+    content_hash_hex = tables.Column(verbose_name=_("Content hash"), orderable=False)
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSRRset
+        fields = (
+            "pk",
+            "id",
+            "fqdn",
+            "zone",
+            "rrtype",
+            "rrtype_name",
+            "ttl_min",
+            "ttl_max",
+            "is_wildcard",
+            "content_hash_hex",
+        )
+        default_columns = ("fqdn", "rrtype_name", "zone", "ttl_min", "ttl_max", "is_wildcard")
+
+
+class DNSRecordTable(InventoryTable):
+    rdata_text = tables.Column(verbose_name=_("Data"), linkify=True)
+    rrset = tables.Column(verbose_name=_("Record set"), linkify=True)
+    state = columns.ChoiceFieldColumn(verbose_name=_("State"))
+    standard = columns.BooleanColumn(verbose_name=_("Standard"))
+    first_seen = columns.DateTimeColumn(verbose_name=_("First seen"))
+    last_seen = columns.DateTimeColumn(verbose_name=_("Last seen"))
+    rdata_digest_hex = tables.Column(verbose_name=_("Data digest"), orderable=False)
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSRecord
+        fields = (
+            "pk",
+            "id",
+            "rrset",
+            "rdata_text",
+            "ttl",
+            "address",
+            "target_ci",
+            "port",
+            "priority",
+            "state",
+            "standard",
+            "first_seen",
+            "last_seen",
+            "rdata_digest_hex",
+        )
+        default_columns = ("rrset", "rdata_text", "ttl", "address", "state", "last_seen")
+
+
+class DNSRecordSightingTable(InventoryTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    record = tables.Column(verbose_name=_("Record"), linkify=True)
+    source = tables.Column(verbose_name=_("Source"), linkify=True)
+    last_run = tables.Column(verbose_name=_("Last run"), linkify=True)
+    first_seen = columns.DateTimeColumn(verbose_name=_("First seen"))
+    last_seen = columns.DateTimeColumn(verbose_name=_("Last seen"))
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSRecordSighting
+        fields = ("pk", "id", "record", "source", "server", "scope", "first_seen", "last_seen", "last_run")
+        default_columns = ("id", "record", "source", "server", "scope", "last_seen")
+
+
+class IPAssociationTable(InventoryTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    address = tables.Column(verbose_name=_("Address"), linkify=True)
+    record = tables.Column(verbose_name=_("Record"), linkify=True)
+    vrf = tables.Column(verbose_name=_("VRF"), linkify=True)
+    ip_address = tables.Column(verbose_name=_("IP address"), linkify=True)
+    prefix = tables.Column(verbose_name=_("Prefix"), linkify=True)
+    state = columns.ChoiceFieldColumn(verbose_name=_("State"))
+    pinned = columns.ChoiceFieldColumn(verbose_name=_("Pinned"))
+    computed_at = columns.DateTimeColumn(verbose_name=_("Computed at"))
+
+    class Meta(NetBoxTable.Meta):
+        model = IPAssociation
+        fields = (
+            "pk",
+            "id",
+            "address",
+            "record",
+            "vrf",
+            "ip_address",
+            "prefix",
+            "state",
+            "candidates",
+            "reason",
+            "pinned",
+            "computed_at",
+        )
+        default_columns = ("address", "record", "vrf", "ip_address", "state", "reason", "computed_at")
+
+
+class DNSRecordChangeTable(InventoryTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    at = columns.DateTimeColumn(verbose_name=_("At"), linkify=True)
+    rrset = tables.Column(verbose_name=_("Record set"), linkify=True)
+    fqdn = tables.Column(verbose_name=_("FQDN"))
+    zone_name = tables.Column(verbose_name=_("Zone name"))
+    view_name = tables.Column(verbose_name=_("View name"))
+    record = tables.Column(verbose_name=_("Record"), linkify=True)
+    run = tables.Column(verbose_name=_("Sync run"), linkify=True)
+    source = tables.Column(verbose_name=_("Source"), linkify=True)
+    action = columns.ChoiceFieldColumn(verbose_name=_("Action"))
+
+    class Meta(NetBoxTable.Meta):
+        model = DNSRecordChange
+        fields = (
+            "pk",
+            "id",
+            "at",
+            "rrset",
+            "fqdn",
+            "zone_name",
+            "view_name",
+            "record",
+            "run",
+            "source",
+            "server",
+            "action",
+        )
+        default_columns = ("at", "fqdn", "action", "zone_name", "source", "server")

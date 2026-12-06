@@ -24,7 +24,9 @@ classifiers = [
     "Topic :: Internet :: Name Service (DNS)",
     "Topic :: System :: Networking",
 ]
-dependencies = []
+dependencies = [
+    "dnspython[idna]>=2.9,<3",  # IDNA 2008 name handling needs the idna extra
+]
 
 [project.optional-dependencies]
 dev = [
@@ -35,11 +37,18 @@ dev = [
     "bandit==1.9.4",
     "pip-audit==2.10.1",
     "check-manifest==0.51",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.29",
 ]
 docs = [
     "mkdocs-material==9.8.2",
     "mkdocs-include-markdown-plugin==7.3.2",
 ]
+
+[project.entry-points."netbox_dns_inventory.providers"]
+axfr = "netbox_dns_inventory.providers.axfr:AxfrProvider"
+file_import = "netbox_dns_inventory.providers.file_import:FileImportProvider"
 
 [tool.setuptools.dynamic]
 version = { attr = "netbox_dns_inventory.__version__" }
@@ -49,7 +58,7 @@ where = ["."]
 include = ["netbox_dns_inventory*"]
 
 [tool.setuptools.package-data]
-netbox_dns_inventory = ["templates/**", "static/**", "locale/**/*.po", "locale/**/*.mo"]
+netbox_dns_inventory = ["templates/**", "static/**", "locale/**/*.po", "locale/**/*.mo", "providers/schemas/*.json"]
 
 [tool.ruff]
 line-length = 120
@@ -65,6 +74,7 @@ known-third-party = ["netbox", "utilities", "ipam", "dcim", "virtualization", "e
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
+"**/forms/__init__.py" = ["F403"]
 "**/tests/**" = ["S101", "PLR2004"]
 "testing/configuration.py" = ["S105"]
 
@@ -78,8 +88,20 @@ disallow_subclassing_any = false
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*"]
+module = ["dns.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# NetBox base classes are untyped, so test factories return Any.
+# Test mixins use attributes of the TestCase they are combined with.
+module = ["netbox_dns_inventory.tests.*"]
+warn_return_any = false
+disable_error_code = ["attr-defined"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["."]
+addopts = "-q"
 
 [tool.coverage.run]
 source = ["netbox_dns_inventory"]

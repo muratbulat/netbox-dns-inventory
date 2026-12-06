@@ -7,8 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Zone-file imports are bounded while parsing (record limit and deadline through a transaction hook), closing a
+  `$GENERATE` bypass (quoted or parenthesized ranges); imports default to a 32 MiB cap.
+- AXFR is applied to a bounded zone and aborts at the record and byte limits instead of collecting the whole transfer.
+- `secret_ref` is restricted deny-by-default (`secret_env_prefix`, `secret_dirs`, ADR-0008); resolution failures return
+  one generic error; FIFOs no longer block secret reads; structured secrets for providers with several secret fields.
+- Target allow-list: ports are deny-by-default with provider defaults, host names are resolved only if listed or under
+  `allowed_target_suffixes`, and more special address ranges are denied (CGNAT, reserved, NAT64, 6to4, Teredo, cloud
+  metadata). `test_connection` no longer reveals error classes.
+- Configuration secret-key detection covers more names, bounds nesting and rejects base64 key material.
+- Records outside their zone are rejected and TTLs above 2^31-1 become 0; zone names are canonicalized in JSON and CSV;
+  WINS and WINS-R import correctly; AXFR sightings keep a stable server identity across failover.
+- Windows JEA role: explicit cmdlet parameters without `-ComputerName`/`-CimSession`, protected transcript ACL.
+- CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
+
 ### Added
+- Sync engine (`netbox_dns_inventory.sync`, see the Synchronization docs): per (source, zone, scope) units, persistent staging,
+  completeness and SOA validation, mass-deletion guard with held runs and approval, set-based reconciliation with a
+  constant number of statements per zone and no writes for unchanged data, stale/absent/reappeared handling, TTL per
+  sighting, serial gating with forced full refresh, retries with backoff and jitter, advisory locks, dry runs,
+  replica-divergence, unmapped view/zone, mass-deletion and source-unreachable findings (ADR-0007).
+- Event types `dns_record_added`, `dns_record_removed`, `dns_record_changed`, `dns_vip_record_changed`,
+  `dns_sync_failed` and `dns_replica_divergence`, emitted after commit and bounded per run.
+- Scheduled sync jobs from `sync_interval`, "Sync now"/"Dry run" and "Approve and apply" buttons,
+  `POST .../sources/{id}/sync/` and `POST .../sync-runs/{id}/approve/` API actions, permissions `run_sync` and
+  `approve`, management commands `dnsinv_sync` and `dnsinv_import`.
+- New settings for the sync engine and `global_search_records`.
+
+### Changed
+- Migration 0002: staging model, `SyncRun.approved_by`/`approved_at`, `SourceZoneState.scope`/`last_complete_at`/
+  `skipped_runs`, `DNSRecord.stale_since`, `DNSRecordSighting.ttl`; change rows keep FQDN, type, zone and view and
+  survive record-set deletion; names up to 1024 characters; `fqdn_rev` index with `text_pattern_ops`;
+  `IPAssociation.vrf` is protected.
+- Record sets and records are indexed in global search only with `global_search_records` (default off).
+- Migration 0001 creates `pg_trgm` with `CREATE EXTENSION IF NOT EXISTS` and never drops it on reverse.
+
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
 - Architecture decision records 0001–0005.
+- DNS normalization library (`netbox_dns_inventory.normalize`): IDNA 2008 names, RDATA digests, RRset content hash, DNSSEC record policy.
+- Provider framework (`netbox_dns_inventory.providers`): capability flags, typed errors, SSRF target allow-list with address pinning, secret references (`env:` and `file:`), registry with entry-point discovery (`netbox_dns_inventory.providers`), and a core guard that enforces limits and the completeness marker.
+- Read-only `axfr` provider (AXFR with optional TSIG, TSIG-signed SOA serial check) and `file_import` provider (zone files with `$INCLUDE` disabled, CSV, plugin JSON schema v1).
+- Documentation for providers, the plugin JSON schema and a first security page.
+- Phase 1 data model: DNS sources, views, zone groups, zones and findings (configuration models, change-logged) and
+  sync runs, source zone states, record sets, records, sightings, IP associations and record changes (sync-owned
+  inventory models), with a single initial migration that enables `pg_trgm`.
+- Web UI for all models: list and detail views, plus add, edit, delete and bulk operations for configuration models;
+  grouped navigation menu with per-model permission checks.
+- REST API (read-only for inventory models) and GraphQL types, filters and query fields for all models.
+- Filters for exact address, CIDR containment and domain-suffix search.
+- Global search indexes behind the `global_search` setting.
+- `secret_ref` accepts only `env:NAME` or `file:/absolute/path` references; secret-like keys in `config` are rejected.
+- Turkish translation.
+- Documentation of the data model and configuration.
 - Development tooling: ruff, mypy (strict), pre-commit with gitleaks and a commit-message attribution check, CI workflow.

@@ -1,0 +1,56 @@
+"""Read plugin settings with in-code defaults.
+
+Settings come from ``PLUGINS_CONFIG["netbox_dns_inventory"]`` through NetBox's documented
+``netbox.plugins.get_plugin_config``. Defaults live here so that a missing key is always the safe (deny) value.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+PLUGIN_NAME = "netbox_dns_inventory"
+
+DEFAULTS: dict[str, Any] = {
+    # Add DNS sources, views and zones to NetBox global search.
+    "global_search": True,
+    # Also index record sets and records (opt-in: set-based sync writes bypass the search cache signals).
+    "global_search_records": False,
+    # Hosts, IP addresses or CIDRs providers may connect to. Empty: every target is denied.
+    "allowed_targets": [],
+    # Directories from which file imports may read by path. Empty: uploads only.
+    "import_roots": [],
+    # Sync engine (docs/sync.md). Hold a zone snapshot more than this fraction smaller than the last complete one.
+    "mass_delete_threshold": 0.30,
+    # Fetch a zone in full at least every N serial-gated runs, even if its serial is unchanged.
+    "forced_full_refresh_runs": 24,
+    # At most this many events per run; above it, one summary event per event type.
+    "max_events_per_run": 100,
+    # Retries of a zone after a transient failure (exponential backoff with jitter, seconds).
+    "retry_attempts": 3,
+    "retry_backoff_seconds": 2.0,
+    # Consecutive failed runs before a source_unreachable finding is raised.
+    "failure_finding_after": 3,
+    # Reject a snapshot of an authoritative (primary/secondary) zone without SOA.
+    "require_soa": True,
+    # Record types not stored. None: the default policy (RRSIG, NSEC, NSEC3, NSEC3PARAM).
+    "dnssec_drop_types": None,
+    # Staged rows written per INSERT.
+    "staging_chunk_size": 5000,
+    # Largest file dnsinv_import queues as a background job.
+    "max_import_bytes": 32 * 1024 * 1024,
+    # Environment variables a ``secret_ref`` of the form ``env:NAME`` may read must start with this prefix.
+    "secret_env_prefix": "DNSINV_",  # nosec B105 - a name prefix, not a secret
+    # Directories a ``file:/path`` secret reference may point into. Empty: file references are denied.
+    "secret_dirs": [],
+    # Destination ports allowed for provider targets. ``None``: each provider's DEFAULT_PORTS (AXFR: 53).
+    "allowed_ports": None,
+    # Domain suffixes whose host names may be resolved and matched against CIDR entries of the target allow-list.
+    "allowed_target_suffixes": [],
+}
+
+
+def plugin_setting(key: str, default: Any = None) -> Any:
+    """Return the plugin setting *key*; falls back to the in-code default, then to *default*."""
+    from netbox.plugins import get_plugin_config  # noqa: PLC0415 - keeps the module importable without NetBox
+
+    return get_plugin_config(PLUGIN_NAME, key, DEFAULTS.get(key, default))
