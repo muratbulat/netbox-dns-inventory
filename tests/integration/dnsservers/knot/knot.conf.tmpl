@@ -1,0 +1,31 @@
+# Rendered by up.sh. Secrets are substituted at start-up and never committed.
+server:
+    rundir: "/rundir"
+    listen: 0.0.0.0@53
+
+log:
+  - target: stdout
+    any: info
+
+key:
+  - id: knot-key
+    algorithm: hmac-sha256
+    secret: @KNOT_SECRET@
+
+acl:
+  - id: xfr
+    key: knot-key
+    action: transfer
+
+template:
+  - id: default
+    storage: "/zones"
+    file: "%s.zone"
+    zonefile-sync: -1
+    journal-content: none
+
+zone:
+  - domain: example.net
+    acl: xfr
+  - domain: 100.51.198.in-addr.arpa
+    acl: xfr

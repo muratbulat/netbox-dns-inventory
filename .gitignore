@@ -439,3 +439,6 @@ site/
 .coverage*
 playwright-report/
 test-results/
+
+# integration DNS servers (generated TSIG secrets)
+tests/integration/dnsservers/.run/

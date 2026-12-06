@@ -1,0 +1,27 @@
+// Rendered by up.sh. Secrets are substituted at start-up and never committed.
+key "internal-key" { algorithm hmac-sha256; secret "@INTERNAL_SECRET@"; };
+key "external-key" { algorithm hmac-sha256; secret "@EXTERNAL_SECRET@"; };
+
+options {
+    directory "/var/cache/bind";
+    listen-on port 53 { any; };
+    listen-on-v6 { none; };
+    recursion no;
+    notify no;
+    allow-query { any; };
+    allow-transfer { none; };
+};
+
+view "internal" {
+    match-clients { key internal-key; };
+    allow-transfer { key internal-key; };
+    zone "example.test" { type primary; file "/etc/bind/zones/example.test.internal.zone"; };
+    zone "2.0.192.in-addr.arpa" { type primary; file "/etc/bind/zones/2.0.192.in-addr.arpa.zone"; };
+    zone "8.b.d.0.1.0.0.2.ip6.arpa" { type primary; file "/etc/bind/zones/8.b.d.0.1.0.0.2.ip6.arpa.zone"; };
+};
+
+view "external" {
+    match-clients { key external-key; any; };
+    allow-transfer { key external-key; };
+    zone "example.test" { type primary; file "/etc/bind/zones/example.test.external.zone"; };
+};

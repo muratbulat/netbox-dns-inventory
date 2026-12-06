@@ -1,0 +1,21 @@
+# Integration DNS servers for the AXFR provider tests. Started by up.sh (which renders .run/).
+name: dnsinv-it
+services:
+  bind:
+    image: internetsystemsconsortium/bind9:9.20
+    command: ["-f", "-c", "/etc/bind/named.conf"]
+    volumes:
+      - ./.run/bind/named.conf:/etc/bind/named.conf:ro
+      - ./zones:/etc/bind/zones:ro
+    ports:
+      - "127.0.0.1:15353:53/tcp"
+      - "127.0.0.1:15353:53/udp"
+  knot:
+    image: cznic/knot:3.4
+    command: ["knotd", "-c", "/config/knot.conf"]
+    volumes:
+      - ./.run/knot:/config:ro
+      - ./zones:/zones:ro
+    ports:
+      - "127.0.0.1:15354:53/tcp"
+      - "127.0.0.1:15354:53/udp"

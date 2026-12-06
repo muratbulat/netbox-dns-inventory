@@ -1,0 +1,22 @@
+$TTL 3600
+@               IN SOA  ns1.example.test. hostmaster.example.test. 2026120601 3600 900 604800 300
+@               IN NS   ns1.example.test.
+ns1             IN A    192.0.2.53
+www             IN A    192.0.2.10
+www             IN A    192.0.2.11
+www             IN AAAA 2001:db8::10
+app             IN A    192.0.2.20
+portal          IN CNAME app
+alias           IN CNAME portal
+dangling        IN CNAME missing.example.test.
+loop-a          IN CNAME loop-b
+loop-b          IN CNAME loop-a
+@               IN MX   10 mail.example.test.
+mail            IN A    192.0.2.25
+_ldap._tcp      IN SRV  0 100 389 dc1.example.test.
+dc1             IN A    192.0.2.30
+@               IN TXT  "v=spf1 -all"
+note            IN TXT  "=cmd|' /C calc'!A0" "second string"
+@               IN CAA  0 issue "ca.example.net"
+*.wild          IN A    192.0.2.99
+shared          IN A    192.0.2.40
