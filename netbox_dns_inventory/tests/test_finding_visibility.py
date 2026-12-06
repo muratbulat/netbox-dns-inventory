@@ -148,8 +148,10 @@ class FindingVisibilityTest(APITestCase):
         self.assertEqual([row["id"] for row in data["data"]["dns_finding_list"]], [str(self.visible.pk)])
         self.assertNothingHidden(json.dumps(data))
         self._graphql(f"{{ dns_finding(id: {self.hidden.pk}) {{ id details }} }}", missing=True)
-        shown = self._graphql(f"{{ dns_finding(id: {self.visible.pk}) {{ id details }} }}")
-        self.assertIsNotNone(shown["data"]["dns_finding"])
+        shown = self._graphql(
+            f"{{ dns_finding(id: {self.visible.pk}) {{ id details object_type {{ app_label model }} }} }}"
+        )
+        self.assertEqual(shown["data"]["dns_finding"]["object_type"], {"app_label": APP, "model": "dnsrecord"})
 
     @override_settings(LOGIN_REQUIRED=True)
     def test_no_record_permission_graphql(self) -> None:

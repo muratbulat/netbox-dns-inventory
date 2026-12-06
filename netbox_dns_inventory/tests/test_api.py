@@ -179,10 +179,21 @@ class DNSFindingAPITest(
 
     @classmethod
     def setUpTestData(cls) -> None:
+        # A finding is visible together with its target, so every finding points at a zone (see setUp).
+        zone = make_zone(name="findings.example.com.")
         for n in (1, 2, 3):
-            make_finding(kind="stale_record", fingerprint=f"fp-{n}")
+            make_finding(
+                kind="stale_record",
+                fingerprint=f"fp-{n}",
+                object_type=ContentType.objects.get_for_model(DNSZone),
+                object_id=zone.pk,
+            )
         cls.update_data = {"status": "acknowledged", "ack_comment": "known"}
         cls.bulk_update_data = {"ack_comment": "Bulk updated"}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.add_permissions(f"{APP}.view_dnszone")
 
     def test_post_is_not_allowed(self) -> None:
         self.add_permissions(f"{APP}.add_dnsfinding", f"{APP}.view_dnsfinding")
@@ -209,12 +220,13 @@ class DNSFindingAPITest(
         finding.refresh_from_db()
         self.assertEqual((finding.kind, finding.severity, finding.details), ("stale_record", "info", {}))
         self.assertNotEqual(finding.fingerprint, "forged")
-        self.assertIsNone(finding.object_type_id)
+        self.assertEqual(finding.object_type_id, ContentType.objects.get_for_model(DNSZone).pk)
+        self.assertNotEqual(finding.object_id, self.user.pk)
         self.assertEqual(finding.status, "resolved")
 
 
 class DNSFindingObjectVisibilityTest(APITestCase):
-    """A finding names the object it is about only to users who may view that object (F5)."""
+    """A finding is listed only to users who may view the object it is about (F5, Gate 7 H1)."""
 
     @classmethod
     def setUpTestData(cls) -> None:
@@ -222,11 +234,10 @@ class DNSFindingObjectVisibilityTest(APITestCase):
         cls.finding = make_finding(object_type=ContentType.objects.get_for_model(DNSRecord), object_id=cls.record.pk)
         cls.url = reverse(f"plugins-api:{APP}-api:dnsfinding-detail", kwargs={"pk": cls.finding.pk})
 
-    def test_object_is_hidden_without_view_permission_on_it(self) -> None:
+    def test_finding_is_hidden_without_view_permission_on_the_object(self) -> None:
         self.add_permissions(f"{APP}.view_dnsfinding")
         response = self.client.get(self.url, **self.header)
-        self.assertHttpStatus(response, status.HTTP_200_OK)
-        self.assertIsNone(response.data["object"])
+        self.assertHttpStatus(response, status.HTTP_404_NOT_FOUND)
         self.assertNotIn("192.0.2.10", json.dumps(response.data, default=str))
 
     def test_object_is_shown_with_view_permission_on_it(self) -> None:
@@ -234,17 +245,17 @@ class DNSFindingObjectVisibilityTest(APITestCase):
         response = self.client.get(self.url, **self.header)
         self.assertEqual(response.data["object"]["id"], self.record.pk)
 
-    def test_object_is_hidden_when_the_constraint_excludes_it(self) -> None:
+    def test_finding_is_hidden_when_the_constraint_excludes_the_object(self) -> None:
         self.add_permissions(f"{APP}.view_dnsfinding", f"{APP}.view_dnsrrset")
         perm = ObjectPermission(name="other", actions=["view"], constraints={"rdata_text": "198.51.100.1"})
         perm.save()
         perm.users.add(self.user)
         perm.object_types.add(ObjectType.objects.get_for_model(DNSRecord))
-        self.assertIsNone(self.client.get(self.url, **self.header).data["object"])
+        self.assertHttpStatus(self.client.get(self.url, **self.header), status.HTTP_404_NOT_FOUND)
 
 
 class DNSFindingObjectUITest(APITestCase):
-    """The UI list, detail page and export show a finding's target only to users who may view it."""
+    """The UI list, detail page and export show a finding only to users who may view its target."""
 
     @classmethod
     def setUpTestData(cls) -> None:
@@ -267,7 +278,7 @@ class DNSFindingObjectUITest(APITestCase):
             with self.subTest(page=name):
                 self.assertNotIn("192.0.2.10", content)
                 self.assertNotIn("www.example.com.", content)
-        self.assertIn("hidden", self._pages()["detail"])
+        self.assertEqual(self.client.get(self.finding.get_absolute_url()).status_code, 404)
 
     def test_shown_with_view_permission_on_the_target(self) -> None:
         self.add_permissions(f"{APP}.view_dnsfinding", f"{APP}.view_dnsrecord", f"{APP}.view_dnsrrset")

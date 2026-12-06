@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from dcim.graphql.types import DeviceType
     from extras.graphql.types import TagType
     from ipam.graphql.types import IPAddressType, PrefixType, VRFType
-    from netbox.graphql.types import ContentTypeType, ObjectTypeType
+    from netbox.graphql.types import ContentTypeType
     from tenancy.graphql.types import TenantType
     from users.graphql.types import UserType
     from virtualization.graphql.types import VirtualMachineType
@@ -107,7 +107,7 @@ class DNSZoneType(NetBoxObjectType):
 
 @register_type(models.DNSFinding, fields="__all__", filters=DNSFindingFilter, pagination=True)
 class DNSFindingType(NetBoxObjectType):
-    object_type: Annotated["ObjectTypeType", strawberry.lazy("netbox.graphql.types")] | None
+    object_type: Annotated["ContentTypeType", strawberry.lazy("netbox.graphql.types")] | None
     view: Annotated["DNSViewType", strawberry.lazy(_HERE)] | None
     assigned_to: Annotated["UserType", strawberry.lazy("users.graphql.types")] | None
 
