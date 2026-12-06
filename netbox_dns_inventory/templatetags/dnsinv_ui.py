@@ -72,3 +72,9 @@ def dnsinv_via_vip_badge(group: Any) -> SafeString:
 def dnsinv_status_badge(label: Any, tone: str, status: str) -> SafeString:
     """``{% dnsinv_status_badge label tone status %}``: a status as text with a coloured border."""
     return ui.outline_badge(label, tone, status=status)
+
+
+@register.simple_tag
+def dnsinv_vip_node_badge(vip: Any) -> SafeString:
+    """``{% dnsinv_vip_node_badge node.vip %}``: the VIP badge of a topology node (label, title and link as dict)."""
+    return ui.vip_badge_html(vip["label"], vip["title"], vip.get("url"))

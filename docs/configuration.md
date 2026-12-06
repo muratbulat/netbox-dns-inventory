@@ -90,6 +90,14 @@ See [Correlation](correlation.md).
 
 See [Events and change feed](events.md) for the change feed and the digest.
 
+### Topology, dashboards and metrics
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `topology_max_nodes` | `200` | Nodes per topology graph and per REST response; clamped to 1..500. Depth is always at most 3 ([Topology](topology.md)). |
+| `health_recent_runs` | `10` | Newest runs per source that count towards "failed runs" on the health page, the dashboard widget and the metrics (1..100). |
+| `metrics_enabled` | `False` | Serve `/api/plugins/dns-inventory/metrics/` (Prometheus text). While `False` the endpoint answers `404`. Needs `view_dnssource` when enabled ([Dashboards and metrics](dashboards.md)). |
+
 ## Secrets
 
 The plugin never stores a secret in the database or returns one through an interface. A DNS source holds only a

@@ -66,6 +66,8 @@ def _channels(css_color: str) -> tuple[float, float, float, float]:
     if len(numbers) < 3:
         raise ValueError(f"unsupported colour {css_color!r}")
     alpha = numbers[3] if len(numbers) > 3 else 1.0
+    if css_color.startswith("color(srgb"):  # CSS Color 4 form that browsers use for wide-gamut results: 0..1 channels
+        numbers[:3] = [n * 255 for n in numbers[:3]]
     return numbers[0], numbers[1], numbers[2], alpha
 
 
@@ -327,4 +329,112 @@ class BrowserTests(CorrelationFixtures, StaticLiveServerTestCase):
         page = self.open(context, self.vip.ip_address.get_absolute_url())
         self.assertFalse(self.tab_label_visible(page))
         self.assertEqual(page.locator("[data-dnsinv-vip]").count(), 0)
+        context.close()
+
+    # -- topology (Phase 7) ---------------------------------------------------------------------------------------
+    def topology_path(self, depth: int) -> str:
+        return reverse("ipam:ipaddress_topology", kwargs={"pk": self.vip.ip_address_id}) + f"?depth={depth}"
+
+    def wait_for_graph(self, page: Any) -> None:
+        page.wait_for_selector("#dnsinv-graph[data-dnsinv-ready='1']")
+        page.wait_for_function("window.dnsinvTopology && window.dnsinvTopology.cy.nodes().length > 0")
+
+    def test_topology_tab_renders_canvas_and_table(self) -> None:
+        if not ensure_turkish_catalog():
+            self.skipTest("msgfmt is not available to compile the Turkish catalog")
+        headings = {"en": "Topology", "tr": "Topoloji"}
+        backgrounds = {}
+        for language in LANGUAGES:
+            for mode in MODES:
+                with self.subTest(language=language, mode=mode):
+                    context = self.context(language, mode)
+                    page = self.open(context, self.topology_path(2))
+                    self.assert_mode(page, mode)
+                    self.wait_for_graph(page)
+                    self.assertIn(
+                        headings[language], page.locator('[data-dnsinv-panel="topology"] h2').first.inner_text()
+                    )
+                    self.assertTrue(page.locator(".nav-tabs a.nav-link", has_text=headings[language]).count() >= 1)
+                    # Canvas is drawn and hidden from assistive technology; the table is always there.
+                    self.assertEqual(page.locator("#dnsinv-graph").get_attribute("aria-hidden"), "true")
+                    self.assertTrue(page.locator("#dnsinv-graph canvas").count() >= 1)
+                    self.assertTrue(page.evaluate("window.dnsinvTopology.cy.nodes().length") >= 4)
+                    rows = page.locator("#dnsinv-nodes tbody tr")
+                    self.assertEqual(rows.count(), page.evaluate("window.dnsinvTopology.cy.nodes().length"))
+                    self.assertEqual(
+                        page.locator("#dnsinv-edges tbody tr").count(),
+                        page.evaluate("window.dnsinvTopology.cy.edges().length"),
+                    )
+                    self.assertIn("lb.example.com.", page.locator("#dnsinv-nodes").inner_text())
+                    self.assertTrue(page.locator("#dnsinv-nodes caption").count() == 1)
+                    self.assertTrue(page.locator("[data-dnsinv-legend] li").count() >= 6)
+                    # The canvas follows the theme: colours come from NetBox's variables.
+                    backgrounds[(language, mode)] = page.evaluate(
+                        "getComputedStyle(document.getElementById('dnsinv-graph')).backgroundColor"
+                    )
+                    self.assert_badge_contrast(page, "[data-dnsinv-vip]")
+                    self.assert_badge_contrast(page, "#dnsinv-nodes tbody th a")
+                    self.assert_basic_accessibility(page)
+                    self.shot(page, "topology", language, mode)
+                    context.close()
+        for language in LANGUAGES:
+            self.assertNotEqual(backgrounds[(language, "light")], backgrounds[(language, "dark")])
+
+    def test_topology_has_no_inline_script_of_its_own_and_loads_only_local_assets(self) -> None:
+        context = self.context("en", "light")
+        requests: list[str] = []
+        context.on("request", lambda request: requests.append(request.url))
+        page = self.open(context, self.topology_path(1))
+        self.wait_for_graph(page)
+        self.assertTrue(
+            all(url.startswith(self.live_server_url) or url.startswith("data:") for url in requests), requests
+        )
+        scripts = page.evaluate("Array.from(document.querySelectorAll('script:not([src])')).map(s => [s.type, s.id])")
+        self.assertIn(["application/json", "dnsinv-topology-data"], scripts)
+        context.close()
+
+    def test_topology_expand_on_click_and_keyboard(self) -> None:
+        context = self.context("en", "light")
+        path = reverse("plugins:netbox_dns_inventory:dnsrrset_topology", kwargs={"pk": self.rrset_app.pk}) + "?depth=1"
+        page = self.open(context, path)
+        self.wait_for_graph(page)
+        self.assertEqual(page.evaluate("window.dnsinvTopology.cy.nodes().length"), 2)  # app, lb
+        self.assertEqual(page.locator("#dnsinv-nodes tbody tr").count(), 2)
+        lb_id = f"rrset:{DNSRRset.objects.get(zone=self.z, fqdn_ci='lb.example.com.').pk}"
+
+        # Click the node on the canvas: its neighbours (the IP address) are added to canvas and table.
+        point = page.evaluate(
+            """(id) => { const n = window.dnsinvTopology.cy.getElementById(id);
+                         const box = document.getElementById('dnsinv-graph').getBoundingClientRect();
+                         const p = n.renderedPosition(); return [box.left + p.x, box.top + p.y]; }""",
+            lb_id,
+        )
+        page.mouse.click(point[0], point[1])
+        page.wait_for_function("window.dnsinvTopology.cy.nodes().length > 2")
+        self.assertTrue(page.locator("#dnsinv-nodes tbody tr", has_text="192.0.2.10").count() >= 1)
+        self.assertIn("added", page.locator("#dnsinv-topology-status").inner_text())
+
+        # Keyboard: focus the Expand button of the VIP row in the table and press Enter.
+        vip_row = page.locator(f'#dnsinv-nodes tbody tr[data-node-id="lb_vip:{self.vip.pk}"]')
+        if vip_row.count() == 0:
+            ip_button = page.locator(f'[data-dnsinv-expand="ipaddress:{self.vip.ip_address_id}"]')
+            ip_button.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector(f'#dnsinv-nodes tbody tr[data-node-id="lb_vip:{self.vip.pk}"]')
+        vip_button = page.locator(f'[data-dnsinv-expand="lb_vip:{self.vip.pk}"]')
+        self.assertTrue(vip_button.get_attribute("aria-label").startswith("Expand "))
+        vip_button.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_selector('#dnsinv-nodes tbody tr[data-node-id^="vm:"]')
+        for n in (1, 2, 3):
+            self.assertTrue(page.locator("#dnsinv-nodes tbody th", has_text=f"web-{n}").count() >= 1)
+        self.assertTrue(page.locator("#dnsinv-nodes [data-dnsinv-vip]").count() >= 1)  # the standard VIP badge
+        self.assertEqual(
+            page.locator("#dnsinv-nodes tbody tr").count(), page.evaluate("window.dnsinvTopology.cy.nodes().length")
+        )
+        self.assertEqual(
+            page.locator("#dnsinv-edges tbody tr").count(), page.evaluate("window.dnsinvTopology.cy.edges().length")
+        )
+        self.assert_basic_accessibility(page)
+        self.shot(page, "topology-expanded", "en", "light")
         context.close()

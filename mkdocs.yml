@@ -12,6 +12,8 @@ nav:
       - Correlation: correlation.md
       - Load balancers: load-balancers.md
       - User interface: ui.md
+      - Topology view: topology.md
+      - Dashboards and metrics: dashboards.md
       - Reports: reports.md
       - Events and change feed: events.md
       - Normalization library: normalization.md
@@ -41,6 +43,7 @@ nav:
       - design/0001-phase-1-data-model.md
   - Project:
       - Translation: i18n.md
+      - Third-party components: third-party.md
       - Contributing: contributing.md
       - Releasing: releasing.md
       - Changelog: changelog.md

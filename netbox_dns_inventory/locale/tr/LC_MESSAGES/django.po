@@ -1844,3 +1844,198 @@ msgstr "DNS değişiklikleri"
 
 msgid "Open unused-record candidates per reason and per zone."
 msgstr "Nedene ve bölgeye göre açık kullanılmayan kayıt adayları."
+
+msgid "Source health"
+msgstr "Kaynak sağlığı"
+
+msgid "DNS source health"
+msgstr "DNS kaynak sağlığı"
+
+msgid "Health of every DNS source: last success, duration, record counts and failures"
+msgstr "Her DNS kaynağının sağlığı: son başarı, süre, kayıt sayıları ve hatalar"
+
+msgid "Duration (s)"
+msgstr "Süre (sn)"
+
+msgid "Zones failing"
+msgstr "Başarısız bölgeler"
+
+msgid "Failed runs (last %(window)s)"
+msgstr "Başarısız çalıştırmalar (son %(window)s)"
+
+msgid "No DNS source is visible to you."
+msgstr "Görüntüleyebildiğiniz bir DNS kaynağı yok."
+
+msgid "All sync runs"
+msgstr "Tüm eşitleme çalıştırmaları"
+
+msgid "Servers"
+msgstr "Sunucular"
+
+msgid "More replica divergences exist than were counted; the numbers below are lower bounds."
+msgstr "Sayılandan daha fazla kopya sapması var; aşağıdaki sayılar alt sınırdır."
+
+msgid "Servers seen by each DNS source: sightings, last change and open replica divergences"
+msgstr "Her DNS kaynağının gördüğü sunucular: gözlemler, son değişiklik ve açık kopya sapmaları"
+
+msgid "Open replica divergences"
+msgstr "Açık kopya sapmaları"
+
+msgid "No server has been seen yet, or you may not view sightings."
+msgstr "Henüz bir sunucu görülmedi ya da gözlemleri görüntüleme izniniz yok."
+
+msgid "Topology"
+msgstr "Topoloji"
+
+msgid "How this object is connected: DNS names and CNAME aliases, IP addresses, NAT, load balancer VIPs, members, and the virtual machines and devices behind them. Select a node to load its neighbours."
+msgstr "Bu nesnenin bağlantıları: DNS adları ve CNAME takma adları, IP adresleri, NAT, yük dengeleyici VIP'leri, üyeler ve arkalarındaki sanal makineler ile aygıtlar. Komşularını yüklemek için bir düğüm seçin."
+
+msgid "Hops from this object"
+msgstr "Bu nesneden atlama sayısı"
+
+msgid "The graph is truncated: it reached the limit of %(limit)s nodes. Reduce the number of hops or expand single nodes."
+msgstr "Grafik kesildi: %(limit)s düğüm sınırına ulaştı. Atlama sayısını azaltın veya tek tek düğümleri genişletin."
+
+msgid "Nothing to show: you may not view this object."
+msgstr "Gösterilecek bir şey yok: bu nesneyi görüntüleme izniniz yok."
+
+msgid "The diagram is a visual aid. The tables below list every node and every relationship and offer the same actions."
+msgstr "Diyagram görsel bir yardımcıdır. Aşağıdaki tablolar her düğümü ve her ilişkiyi listeler ve aynı eylemleri sunar."
+
+msgid "The diagram needs JavaScript. The tables below contain the same information."
+msgstr "Diyagram JavaScript gerektirir. Aşağıdaki tablolar aynı bilgiyi içerir."
+
+msgid "Legend"
+msgstr "Açıklama"
+
+msgid "marks a virtual IP address or a name that reaches one"
+msgstr "bir sanal IP adresini ya da ona ulaşan bir adı işaretler"
+
+msgid "Nodes"
+msgstr "Düğümler"
+
+msgid "Nodes of the topology graph: the accessible equivalent of the diagram"
+msgstr "Topoloji grafiğinin düğümleri: diyagramın erişilebilir karşılığı"
+
+msgid "Hops"
+msgstr "Atlama"
+
+msgid "Actions"
+msgstr "Eylemler"
+
+msgid "Expand %(name)s"
+msgstr "%(name)s düğümünü genişlet"
+
+msgid "Expand"
+msgstr "Genişlet"
+
+msgid "Relationships"
+msgstr "İlişkiler"
+
+msgid "Relationships between the nodes of the topology graph"
+msgstr "Topoloji grafiğinin düğümleri arasındaki ilişkiler"
+
+msgid "From"
+msgstr "Kaynak"
+
+msgid "Relationship"
+msgstr "İlişki"
+
+msgid "To"
+msgstr "Hedef"
+
+msgid "No relationships found."
+msgstr "İlişki bulunamadı."
+
+msgid "You do not have permission to view DNS record changes."
+msgstr "DNS kayıt değişikliklerini görüntüleme izniniz yok."
+
+msgid "DNS record changes per action in the last 24 hours"
+msgstr "Son 24 saatte eyleme göre DNS kayıt değişiklikleri"
+
+msgid "Changes"
+msgstr "Değişiklikler"
+
+msgid "Total"
+msgstr "Toplam"
+
+msgid "You do not have permission to view DNS sources."
+msgstr "DNS kaynaklarını görüntüleme izniniz yok."
+
+msgid "Health of every DNS source"
+msgstr "Her DNS kaynağının sağlığı"
+
+msgid "Failed (last %(window)s)"
+msgstr "Başarısız (son %(window)s)"
+
+msgid "Source health details"
+msgstr "Kaynak sağlığı ayrıntıları"
+
+msgid "%(added)s nodes and %(edges)s relationships added."
+msgstr "%(added)s düğüm ve %(edges)s ilişki eklendi."
+
+msgid "No further nodes were found."
+msgstr "Başka düğüm bulunamadı."
+
+msgid "The graph is truncated: it reached the node limit."
+msgstr "Grafik kesildi: düğüm sınırına ulaştı."
+
+msgid "The next hop could not be loaded."
+msgstr "Sonraki atlama yüklenemedi."
+
+msgid "The diagram could not be drawn. The tables below contain the same information."
+msgstr "Diyagram çizilemedi. Aşağıdaki tablolar aynı bilgiyi içerir."
+
+msgid "Last run started"
+msgstr "Son çalıştırma başlangıcı"
+
+msgid "Last duration (s)"
+msgstr "Son süre (sn)"
+
+msgid "Failed runs in window"
+msgstr "Penceredeki başarısız çalıştırmalar"
+
+msgid "Runs in window"
+msgstr "Penceredeki çalıştırmalar"
+
+msgid "Status, last success, duration, records and recent failures of every DNS source."
+msgstr "Her DNS kaynağının durumu, son başarısı, süresi, kayıtları ve son hataları."
+
+msgid "DNS changes (last 24 hours)"
+msgstr "DNS değişiklikleri (son 24 saat)"
+
+msgid "Number of DNS record changes per action in the last 24 hours."
+msgstr "Son 24 saatte eyleme göre DNS kayıt değişikliği sayısı."
+
+msgid "DNS record set"
+msgstr "DNS kayıt kümesi"
+
+msgid "Virtual machine"
+msgstr "Sanal makine"
+
+msgid "Device"
+msgstr "Aygıt"
+
+msgid "Load balancer VIP"
+msgstr "Yük dengeleyici VIP'i"
+
+msgid "Name outside the inventory"
+msgstr "Envanter dışındaki ad"
+
+msgid "is an alias (CNAME) for"
+msgstr "şunun takma adıdır (CNAME):"
+
+msgid "resolves to"
+msgstr "şuna çözümlenir:"
+
+msgid "is translated (NAT) to"
+msgstr "şuna çevrilir (NAT):"
+
+msgid "is assigned to"
+msgstr "şuna atanmıştır:"
+
+msgid "has the VIP"
+msgstr "şu VIP'e sahiptir:"
+
+msgid "has the member"
+msgstr "şu üyeye sahiptir:"

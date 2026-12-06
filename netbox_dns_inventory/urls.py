@@ -3,7 +3,12 @@
 from django.urls import include, path
 from utilities.urls import get_model_urls
 
-from . import core_views, views, views_reports  # noqa: F401  (core_views/views_reports register tabs on core pages)
+from . import (  # noqa: F401  (core_views, views_reports and views_topology register tabs on core pages)
+    core_views,
+    views,
+    views_reports,
+    views_topology,
+)
 
 # (URL prefix, model name). The views register themselves with @register_model_view in views.py.
 MODEL_ROUTES = (
@@ -26,6 +31,7 @@ MODEL_ROUTES = (
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
+    path("health/", views_topology.HealthView.as_view(), name="health"),
     path("reports/", views_reports.ReportsIndexView.as_view(), name="reports"),
     path("reports/unused/", views_reports.UnusedReportView.as_view(), name="report_unused"),
     path("reports/kind/<slug:kind>/", views_reports.ReportKindView.as_view(), name="report_kind"),
