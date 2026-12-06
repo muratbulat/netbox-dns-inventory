@@ -1,0 +1,29 @@
+"""Search index registration and the ``global_search`` setting."""
+
+from netbox.search import SearchIndex
+from utilities.testing import TestCase
+
+from netbox_dns_inventory import search
+
+
+class SearchIndexTest(TestCase):
+    def test_enabled_returns_all_indexes(self) -> None:
+        indexes = search.get_indexes(True)
+        self.assertEqual(len(indexes), 5)
+        for index in indexes:
+            self.assertTrue(issubclass(index, SearchIndex))
+
+    def test_disabled_returns_no_indexes(self) -> None:
+        self.assertEqual(search.get_indexes(False), [])
+
+    def test_module_level_indexes_follow_default_setting(self) -> None:
+        self.assertEqual(search.indexes, search.ALL_INDEXES)
+
+    def test_record_index_covers_data_and_target(self) -> None:
+        names = [name for name, _weight in search.DNSRecordIndex.fields]
+        self.assertEqual(names, ["rdata_text", "target_ci"])
+
+    def test_sensitive_models_are_not_indexed(self) -> None:
+        models = {index.model.__name__ for index in search.ALL_INDEXES}
+        self.assertNotIn("DNSRecordChange", models)
+        self.assertNotIn("SyncRun", models)
