@@ -1,7 +1,30 @@
 """Navigation menu for NetBox DNS Inventory."""
 
 from django.utils.translation import gettext_lazy as _
-from netbox.plugins import PluginMenu, PluginMenuItem
+from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
+
+APP = "netbox_dns_inventory"
+
+
+def _item(model: str, label: object, *, add: bool = False) -> PluginMenuItem:
+    """Menu item for a model's list view; configuration models also get an add button."""
+    buttons: tuple[PluginMenuButton, ...] = ()
+    if add:
+        buttons = (
+            PluginMenuButton(
+                link=f"plugins:{APP}:{model}_add",
+                title=_("Add"),
+                icon_class="mdi mdi-plus-thick",
+                permissions=[f"{APP}.add_{model}"],
+            ),
+        )
+    return PluginMenuItem(
+        link=f"plugins:{APP}:{model}_list",
+        link_text=label,
+        permissions=[f"{APP}.view_{model}"],
+        buttons=buttons,
+    )
+
 
 menu = PluginMenu(
     label=_("DNS Inventory"),
@@ -10,10 +33,39 @@ menu = PluginMenu(
             _("Overview"),
             (
                 PluginMenuItem(
-                    link="plugins:netbox_dns_inventory:home",
+                    link=f"plugins:{APP}:home",
                     link_text=_("Overview"),
                     auth_required=True,
                 ),
+            ),
+        ),
+        (
+            _("Sources"),
+            (
+                _item("dnssource", _("Sources"), add=True),
+                _item("syncrun", _("Sync runs")),
+            ),
+        ),
+        (
+            _("DNS"),
+            (
+                _item("dnsview", _("Views"), add=True),
+                _item("zonegroup", _("Zone groups"), add=True),
+                _item("dnszone", _("Zones"), add=True),
+                _item("dnsrrset", _("RRsets")),
+                _item("dnsrecord", _("Records")),
+                _item("dnsrecordsighting", _("Sightings")),
+            ),
+        ),
+        (
+            _("Correlation"),
+            (_item("ipassociation", _("IP associations")),),
+        ),
+        (
+            _("Activity"),
+            (
+                _item("dnsrecordchange", _("Record changes")),
+                _item("dnsfinding", _("Findings"), add=True),
             ),
         ),
     ),

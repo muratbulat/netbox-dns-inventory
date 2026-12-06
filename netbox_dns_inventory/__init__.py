@@ -13,7 +13,12 @@ class DNSInventoryConfig(PluginConfig):
     base_url = "dns-inventory"
     min_version = "4.7.0"
     max_version = "4.7.99"
-    default_settings: dict[str, object] = {}
+    default_settings: dict[str, object] = {
+        # Add DNS sources, views, zones, record sets and records to NetBox global search. Disable on very large
+        # inventories to keep the search cache small.
+        "global_search": True,
+    }
+    graphql_schema = "graphql.schema"
 
 
 config = DNSInventoryConfig

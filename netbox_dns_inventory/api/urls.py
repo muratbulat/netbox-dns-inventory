@@ -2,8 +2,22 @@
 
 from netbox.api.routers import NetBoxRouter
 
+from . import views
+
 app_name = "netbox_dns_inventory"
 
 router = NetBoxRouter()
+router.register("sources", views.DNSSourceViewSet)
+router.register("sync-runs", views.SyncRunViewSet)
+router.register("zone-states", views.SourceZoneStateViewSet)
+router.register("views", views.DNSViewViewSet)
+router.register("zone-groups", views.ZoneGroupViewSet)
+router.register("zones", views.DNSZoneViewSet)
+router.register("rrsets", views.DNSRRsetViewSet)
+router.register("records", views.DNSRecordViewSet)
+router.register("sightings", views.DNSRecordSightingViewSet)
+router.register("ip-associations", views.IPAssociationViewSet)
+router.register("record-changes", views.DNSRecordChangeViewSet)
+router.register("findings", views.DNSFindingViewSet)
 
 urlpatterns = router.urls

@@ -1,0 +1,8 @@
+{% extends 'generic/object.html' %}
+
+{% comment %}
+Detail page of a read-only inventory object. These objects are written by the sync engine: they carry no
+created/updated timestamps, no owner, and no change log, so the default subtitle is replaced.
+{% endcomment %}
+
+{% block subtitle %}{% endblock subtitle %}

@@ -74,6 +74,7 @@ known-third-party = ["netbox", "utilities", "ipam", "dcim", "virtualization", "e
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
+"**/forms/__init__.py" = ["F403"]
 "**/tests/**" = ["S101", "PLR2004"]
 "testing/configuration.py" = ["S105"]
 
@@ -89,6 +90,13 @@ disallow_untyped_decorators = false
 [[tool.mypy.overrides]]
 module = ["dns.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# NetBox base classes are untyped, so test factories return Any.
+# Test mixins use attributes of the TestCase they are combined with.
+module = ["netbox_dns_inventory.tests.*"]
+warn_return_any = false
+disable_error_code = ["attr-defined"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
