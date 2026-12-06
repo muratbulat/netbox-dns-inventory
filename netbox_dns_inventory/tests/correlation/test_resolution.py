@@ -339,7 +339,8 @@ class A5SplitHorizonCompareTest(ResolutionTestCase):
         self.assertEqual(answers[0].view_kind, "external")
         self.assertTrue(views_differ(answers))
         self.assertFalse(views_differ(answers[:1]))
-        self.assertFalse(DNSFinding.objects.exists())  # split horizon is expected, not an error
+        # Split horizon is expected, not an error (unused candidates judge each record on its own; see reports).
+        self.assertFalse(DNSFinding.objects.exclude(kind="unused_candidate").exists())
         self.assertEqual(compare_views("not a name..", self.admin), [])
         # A user who may view only the internal view sees only its answer.
         limited = self.user_with(
