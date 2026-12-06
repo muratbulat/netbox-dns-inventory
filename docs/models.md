@@ -47,8 +47,11 @@ A result of an analysis, such as a stale record or a dangling CNAME. A finding i
 `fingerprint`, so a repeated detection updates the same finding. It has a severity, a workflow status, an assignee and
 an optional suppression date.
 
-Findings are created by the synchronization engine. Users change only the workflow fields: status, assignee,
-suppression date, acknowledgement comment, tags and custom fields. There is no "add" in the UI or the API, bulk import
+Findings are created by the synchronization engine and by the report rules. Users change only the workflow fields:
+status, disposition, assignee, suppression date, acknowledgement comment, tags and custom fields. `disposition`
+records the decision on the finding's object: empty (none), `keep` (set by **Mark as keep** together with a
+suppression date and comment) or `remove` (removal candidate). Report findings also carry a `score` (0 to 100) and,
+in `details`, a copy of the record's identity and the facts of every rule that fired. There is no "add" in the UI or the API, bulk import
 only updates existing findings, and what was detected (kind, fingerprint, severity, target object, details,
 timestamps) is read-only. The target object is shown only to users who may view it.
 
@@ -71,7 +74,7 @@ These models are written by the synchronization engine. The plugin offers no way
 | Record (`DNSRecord`) | One record in presentation form. `rdata_digest` is a SHA-256 digest, shown as 64 hexadecimal characters. Address, target, port and priority are extracted for search. |
 | Sighting | Which server of which source reported a record, and when. |
 | IP association | The correlation of a record's address with NetBox IP addresses and prefixes, with a state (confirmed, inferred, ambiguous, unresolved), a reason, and a pin or reject flag. See [Correlation](correlation.md). |
-| Record change | The history of record changes (added, removed, value or TTL changed, became stale, reappeared). |
+| Record change | The history of record changes (added, removed, value or TTL changed, became stale, reappeared). `is_vip` ("VIP when changed") is set when the record set reached a VIP at the time of the change. Kept for `change_retention_days` ([ADR-0012](adr/0012-change-retention.md)). |
 
 ## Search and filters
 

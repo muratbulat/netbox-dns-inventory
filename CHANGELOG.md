@@ -33,6 +33,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Reports (Phase 6): unused DNS record candidates with eleven reasons (`no_netbox_ip`, `ip_deprecated`,
+  `ip_unassigned`, `orphan_ptr`, `orphan_forward`, `dangling_cname`, `cname_loop`, `stale_dynamic`, `not_seen`,
+  `name_mismatch`, `empty_zone`), scores, severities and a translated "why"; consistency reports `fwd_rev_mismatch`,
+  `ip_multi_name`, `name_multi_env`, `ttl_low`, `ttl_high`, `ttl_inconsistent` and `naming_policy`. Rules run after
+  each zone's correlation, as the `DNS reports` system job and with `manage.py dnsinv_report`, set-based per zone.
+- Report pages ("Unused DNS Records", one page per consistency report, an overview), filters, bulk actions "Mark as
+  keep" (comment and expiry required), "Mark as removal candidate" and "Assign to user", CSV and XLSX exports that
+  neutralize formulas, a "Report findings" panel on record and record set pages and an "Unused DNS records" dashboard
+  widget. Report data is shown only with the finding's target (A15).
+- REST: `GET reports/unused/` (read-only, filters, `why`) and `POST findings/{id}/keep/`, `.../removal-candidate/`,
+  `.../assign/`; `disposition` on findings and `is_vip` on record changes (REST, GraphQL, filters, forms).
+- Change feed page with zone, view, source, action, type, VIP and time filters, and "DNS changes" tabs on record
+  sets, IP addresses, virtual machines and devices.
+- `dns_vip_record_changed` events for changes of names that reach a VIP; such changes are flagged `is_vip`.
+- Optional daily digest (`digest_enabled`): NetBox notifications for users subscribed to DNS zones or sources.
+- Retention (ADR-0012): `dnsinv_prune [--dry-run]` and the daily `DNS inventory housekeeping` job delete old record
+  changes, resolved findings, staging rows of finished runs and old sync runs in batches.
+- New settings `reports_after_correlation`, `reports_interval`, `unused_rules`, `consistency_rules`, `ttl_low`,
+  `ttl_high`, `naming_policies`, `change_retention_days`, `finding_retention_days`, `syncrun_retention_days`,
+  `prune_batch_size`, `prune_interval`, `digest_enabled`. Migration `0004_reports_workflow`.
 - Load balancing (ADR-0010): `LoadBalancer`, `LoadBalancerVIP` and `LoadBalancerMember` models (F5, HAProxy, NGINX,
   other) with origin `manual`, `import` or `netbox_mapping`; list, detail, edit, bulk edit/delete and CSV/JSON/YAML
   import views (members importable by VIP name or address and target address or name), REST (`load-balancers/`,
@@ -102,7 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
-- Architecture decision records 0001–0011.
+- Architecture decision records 0001–0012.
 - DNS normalization library (`netbox_dns_inventory.normalize`): IDNA 2008 names, RDATA digests, RRset content hash, DNSSEC record policy.
 - Provider framework (`netbox_dns_inventory.providers`): capability flags, typed errors, SSRF target allow-list with address pinning, secret references (`env:` and `file:`), registry with entry-point discovery (`netbox_dns_inventory.providers`), and a core guard that enforces limits and the completeness marker.
 - Read-only `axfr` provider (AXFR with optional TSIG, TSIG-signed SOA serial check) and `file_import` provider (zone files with `$INCLUDE` disabled, CSV, plugin JSON schema v1).

@@ -57,6 +57,26 @@ See [Synchronization](sync.md) for how these settings are used.
 
 See [Correlation](correlation.md).
 
+### Reports and retention
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `reports_after_correlation` | `True` | Evaluate the report rules of a zone right after it was correlated. |
+| `reports_interval` | `1440` | Minutes between runs of the `DNS reports` system job (all zones; reopens expired keep decisions). `0` disables the schedule. Read at start-up. |
+| `unused_rules` | `{}` | Unused-record rules: `enabled` (list of reason codes; default all eleven), `scores` (reason → 0..100), `stale_dynamic_days` (`30`), `not_seen_days` (`14`). Unknown reasons and invalid values fall back to the defaults. |
+| `consistency_rules` | `None` | Consistency report kinds to evaluate (`fwd_rev_mismatch`, `ip_multi_name`, `name_multi_env`, `ttl_low`, `ttl_high`, `ttl_inconsistent`, `naming_policy`). `None` evaluates all. |
+| `ttl_low` | `60` | `ttl_low` fires below this TTL (seconds). |
+| `ttl_high` | `604800` | `ttl_high` fires above this TTL (seconds). |
+| `naming_policies` | `{}` | Zone name (or `"*"` for every zone) → regular expression that every name relative to the zone must match completely. Empty disables the `naming_policy` report; an invalid expression is logged and ignored. |
+| `change_retention_days` | `365` | Record changes older than this are deleted ([ADR-0012](adr/0012-change-retention.md)). |
+| `finding_retention_days` | `365` | Resolved findings whose `last_seen` is older than this are deleted. Open, acknowledged and suppressed findings are kept. |
+| `syncrun_retention_days` | `90` | Sync runs older than this are deleted, except running and held runs, the last complete run per source and runs still referenced by a zone state or a sighting. |
+| `prune_batch_size` | `5000` | Rows deleted per statement and transaction by the housekeeping. |
+| `prune_interval` | `1440` | Minutes between runs of the `DNS inventory housekeeping` system job. `0` disables the schedule (run `manage.py dnsinv_prune` instead). Read at start-up. |
+| `digest_enabled` | `False` | Register the daily `DNS daily digest` job, which notifies users subscribed to DNS zones or sources of the last 24 hours' changes and new findings. Read at start-up. |
+
+See [Events and change feed](events.md) for the change feed and the digest.
+
 ## Secrets
 
 The plugin never stores a secret in the database or returns one through an interface. A DNS source holds only a
