@@ -18,6 +18,18 @@ Two ways to collect Windows DNS Server data. Both are strictly read-only and use
   member of Domain Admins. Use a group managed service account that only holds the read DACL.
 - Use WinRM over HTTPS (5986) only; never enable `AllowUnencrypted`.
 
+## Output location and transcripts
+
+- The JSON written by `Export-DnsInventory.ps1 -OutFile` is the complete internal DNS map. Write it to a directory
+  that only SYSTEM, Administrators and the collecting account can read, for example:
+  `icacls C:\DnsInventory /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "BUILTIN\Administrators:(OI)(CI)F"`
+  and add the collecting account explicitly. Delete exports after they were imported.
+- `Install-DnsInventoryJea.ps1` creates the JEA transcript directory with a protected ACL (SYSTEM and
+  Administrators). Transcripts are not rotated by Windows: schedule a clean-up task (for example delete files older
+  than 30 days) or forward them to your log platform.
+- The role capability lists every cmdlet with an explicit parameter list. `-ComputerName` and `-CimSession` are not
+  allowed, so a JEA session can read only the server it runs on.
+
 ## Status
 
 Scripts parse and pass PSScriptAnalyzer (1.22, no warnings). They have not yet been run against a Windows DNS

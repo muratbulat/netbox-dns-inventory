@@ -443,7 +443,7 @@ class TestPluginJson:
         assert any("nested deeper" in e for e in validate_plugin_json(doc))
 
     def test_unknown_record_type_is_rejected_on_import(self) -> None:
-        rec = {"name": "a.", "type": "NOSUCHTYPE", "ttl": 1, "data": "x"}
+        rec = {"name": "a.z.", "type": "NOSUCHTYPE", "ttl": 1, "data": "x"}
         doc = plugin_doc(views=[{"name": "v", "zones": [{"name": "z.", "records": [rec]}]}])
         with pytest.raises(ZoneError, match="unknown record type"):
             provider("json", json.dumps(doc)).list_views()
@@ -527,7 +527,7 @@ class TestCsv:
             ("name,type,ttl,data\n,A,1,192.0.2.1\n", "'name' is empty"),
             ("name,type,ttl,data\nx.,A,abc,192.0.2.1\n", "ttl must be an integer"),
             ("name,type,ttl,data\nx.,A,-5,192.0.2.1\n", "ttl is out of range"),
-            ("name,type,ttl,data,zone\nx.,NOPE,5,192.0.2.1,z.\n", "unknown record type"),
+            ("name,type,ttl,data,zone\nx.z.,NOPE,5,192.0.2.1,z.\n", "unknown record type"),
             ("name,type,ttl,data\nx.,A,5,192.0.2.1\n", "no zone"),
             ('name,type,ttl,data\nx.,A,5,"unterminated\n', "could not be parsed"),
         ],

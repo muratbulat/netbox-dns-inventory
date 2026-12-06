@@ -8,5 +8,6 @@
 | [0004](0004-no-dns-name-writes-by-default.md) | No writes to `IPAddress.dns_name` by default | Accepted |
 | [0005](0005-repository-privacy-and-attribution-policy.md) | Repository privacy and attribution policy | Accepted |
 | [0006](0006-change-logging-of-sync-owned-models.md) | Change logging only for configuration models | Accepted |
+| [0008](0008-secret-reference-restrictions.md) | Secret reference restrictions | Accepted |
 
 New ADRs use the template: Status, Date, Context, Decision, Consequences, Alternatives considered.

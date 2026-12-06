@@ -180,6 +180,12 @@ def normalize_rdata(
         if rdtype in (dns.rdatatype.SVCB, dns.rdatatype.HTTPS):
             # SVCB/HTTPS targets are not lower-cased by dnspython's canonical form; names compare case-insensitively.
             parsed = parsed.replace(target=cast(Any, parsed).target.canonicalize())
+        if rdtype == dns.rdatatype.CAA:
+            # RFC 8659: property tags are case-insensitive; the lower-case form is the identity.
+            parsed = parsed.replace(tag=cast(Any, parsed).tag.lower())
+        elif rdtype == dns.rdatatype.NAPTR:
+            # RFC 3403: flags are case-insensitive; the upper-case form is the identity.
+            parsed = parsed.replace(flags=cast(Any, parsed).flags.upper())
         wire = parsed.to_digestable()
         # Re-reading the canonical wire form lower-cases the names, so differently cased input gets identical text.
         canonical = dns.rdata.from_wire(dns.rdataclass.IN, rdtype, wire, 0, len(wire))

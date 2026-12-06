@@ -25,7 +25,7 @@ classifiers = [
     "Topic :: System :: Networking",
 ]
 dependencies = [
-    "dnspython>=2.9,<3",
+    "dnspython[idna]>=2.9,<3",  # IDNA 2008 name handling needs the idna extra
 ]
 
 [project.optional-dependencies]

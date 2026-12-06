@@ -882,6 +882,15 @@ msgstr "env:NAME veya file:/absolute/path biçiminde bir referans girin. Gizli b
 msgid "Configuration must be a JSON object."
 msgstr "Yapılandırma bir JSON nesnesi olmalıdır."
 
+msgid ""
+"This reference is not permitted by the secret reference policy of this "
+"installation."
+msgstr "Bu referansa, bu kurulumun gizli bilgi referansı politikası izin vermiyor."
+
+#, python-format
+msgid "Configuration is nested more than %(depth)s levels deep."
+msgstr "Yapılandırma %(depth)s düzeyden daha derin iç içe geçmiş."
+
 #, python-format
 msgid ""
 "Configuration must not hold secrets. Move these keys to a secret reference: "

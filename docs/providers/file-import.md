@@ -30,14 +30,22 @@ Parsed with dnspython (`dns.zone.from_text`, `relativize=False`).
 
 * `$INCLUDE` is disabled: the allowed directives are `$ORIGIN`, `$TTL` and `$GENERATE`, and a `$INCLUDE` is reported
   as an error. No file is ever opened by the parser.
-* `$GENERATE` ranges are summed before parsing; a file that would expand beyond `max_records_per_zone` is refused
-  without expanding it.
-* The file size is checked against `max_bytes_per_zone` before parsing; lines longer than 64 KiB and files with more
+* The record limit is enforced while parsing: a hook on the dnspython transaction counts every stored rdataset and
+  aborts at `max_records_per_zone`, whatever the `$GENERATE` spelling (quoted, parenthesized, multi-line, commented),
+  so a range such as `1-4000000000` stops after the limit instead of expanding. A wall-clock deadline
+  (`max_seconds_per_zone`) is checked as well, also for `list_views` and `list_zones`.
+* The file size is checked against `max_bytes_per_zone` before parsing. Imports default to **32 MiB** (pass `Limits` to
+  change it); lines longer than 64 KiB and files with more
   than `4 * max_records_per_zone + 10000` lines are refused. The record count is limited too.
 * The content must be valid UTF-8 without NUL characters. A leading byte order mark is accepted.
 * The zone name comes from `origin` or `$ORIGIN`. SOA and NS records are not required.
 
 Error messages carry a short, sanitized excerpt of the parser message and never the file content.
+
+Record types in JSON and CSV may be mnemonics, `TYPEnnn` or the pseudo-types `WINS` and `WINS-R` (also written
+`WINSR`) that the Windows exporter emits. Zone names are canonicalized (`example.test`, `Example.Test.` and
+`example.test.` are one zone); every owner name must be at or below its zone. TTLs above 2147483647 are replaced by 0
+(RFC 2181 section 8) by the core guard.
 
 ## CSV
 
@@ -56,4 +64,7 @@ rejected. Zones with the same name but different `scope` are separate zones (Win
 ## Errors
 
 Content problems raise `ZoneError`, size and count problems `LimitExceeded`, configuration problems `ConfigError`.
-`test_connection` returns a generic failure message and the error class name only.
+`test_connection` returns a generic failure message without details; the class is logged on the worker.
+
+Residual risk: `json.loads` and the dnspython tokenizer cannot be interrupted, so a hostile file can still use CPU
+up to the byte cap (32 MiB by default) before the deadline is checked.

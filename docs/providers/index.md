@@ -97,7 +97,12 @@ default, which denies everything. Entries are host names, exact IPs or CIDRs:
 * A host name entry allows that exact name. The host is resolved once, every resolved address is checked, and the
   provider connects to the returned addresses (pinning). It never resolves the name again, so DNS rebinding cannot
   redirect the connection.
-* `allowed_ports` optionally restricts destination ports.
+* Ports are deny-by-default. Each provider exposes `DEFAULT_PORTS` (AXFR: `{53}`) and passes them to the check;
+  the setting `allowed_ports` replaces them.
+* A host name is resolved only if it is on the host allow-list or under an `allowed_target_suffixes` entry;
+  otherwise it is denied without a lookup.
+* Also denied unless an explicit IP or CIDR entry allows them: 0.0.0.0/8, 100.64.0.0/10, reserved and site-local
+  ranges, NAT64 (64:ff9b::/96), 6to4 (2002::/16), Teredo (2001::/32) and the cloud metadata addresses.
 * A denied target raises `TargetNotAllowed` with a generic message, before any socket is opened.
 
 See [Security](../security.md).
@@ -106,9 +111,12 @@ See [Security](../security.md).
 
 Secrets are never part of the configuration. A source stores a reference, resolved by `resolve_secret_ref`:
 
-* `env:NAME` reads the environment variable `NAME`.
-* `file:/absolute/path` reads a regular file (not a symbolic link, at most 64 KiB, trailing newline removed). A
-  world-readable file produces a warning.
+* `env:NAME` reads the environment variable `NAME`; the name must start with the configured prefix (default `DNSINV_`).
+* `file:/absolute/path` reads a regular file inside a configured secret directory (final component not a symbolic
+  link, at most 64 KiB, trailing newline removed). A world-readable file produces a warning.
+* Without `secret_dirs`, `file:` references are denied. Every failure raises the same generic `ConfigError`.
+* `resolve_secret_fields(ref, provider.secret_fields)` maps one reference onto the provider's secret fields: a single
+  field takes the raw value, several fields need a JSON object `{field: value}`.
 
 The result is a `Secret`; its `repr` and `str` are `***`. Providers scrub known secret values from error messages and
 from their log output.

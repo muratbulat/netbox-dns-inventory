@@ -131,7 +131,7 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
             "view": cls.view.pk,
             "zone_group": cls.group.pk,
             "config": '{"servers": ["dns4.internal.example"]}',
-            "secret_ref": "env:DNS4_CREDENTIAL",
+            "secret_ref": "env:DNSINV_DNS4_CREDENTIAL",
             "vrf": cls.vrf.pk,
             "enabled": True,
             "sync_interval": 60,
@@ -142,8 +142,8 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
         }
         cls.csv_data = (
             "name,provider,view,secret_ref,enabled",
-            "import-1,windows,internal.example,env:IMPORT_ONE,true",
-            "import-2,axfr,external.example,file:/run/secrets/import-two,false",
+            "import-1,windows,internal.example,env:DNSINV_IMPORT_ONE,true",
+            "import-2,axfr,external.example,env:DNSINV_IMPORT_TWO,false",
             "import-3,windows,internal.example,,true",
         )
         cls.csv_update_data = (

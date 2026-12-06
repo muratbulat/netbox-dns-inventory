@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Zone-file imports are bounded while parsing (record limit and deadline through a transaction hook), closing a
+  `$GENERATE` bypass (quoted or parenthesized ranges); imports default to a 32 MiB cap.
+- AXFR is applied to a bounded zone and aborts at the record and byte limits instead of collecting the whole transfer.
+- `secret_ref` is restricted deny-by-default (`secret_env_prefix`, `secret_dirs`, ADR-0008); resolution failures return
+  one generic error; FIFOs no longer block secret reads; structured secrets for providers with several secret fields.
+- Target allow-list: ports are deny-by-default with provider defaults, host names are resolved only if listed or under
+  `allowed_target_suffixes`, and more special address ranges are denied (CGNAT, reserved, NAT64, 6to4, Teredo, cloud
+  metadata). `test_connection` no longer reveals error classes.
+- Configuration secret-key detection covers more names, bounds nesting and rejects base64 key material.
+- Records outside their zone are rejected and TTLs above 2^31-1 become 0; zone names are canonicalized in JSON and CSV;
+  WINS and WINS-R import correctly; AXFR sightings keep a stable server identity across failover.
+- Windows JEA role: explicit cmdlet parameters without `-ComputerName`/`-CimSession`, protected transcript ACL.
+- CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
+
 ### Added
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
