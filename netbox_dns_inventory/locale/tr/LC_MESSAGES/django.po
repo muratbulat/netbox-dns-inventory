@@ -1,0 +1,904 @@
+# Turkish translation for netbox_dns_inventory.
+# This file is distributed under the same license as the netbox-dns-inventory package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: netbox-dns-inventory\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-06 05:40+0300\n"
+"PO-Revision-Date: 2026-12-06 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "New"
+msgstr "Yeni"
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "Partial"
+msgstr "Kısmi"
+
+msgid "Failed"
+msgstr "Başarısız"
+
+msgid "Disabled"
+msgstr "Devre dışı"
+
+msgid "Internal"
+msgstr "İç"
+
+msgid "External"
+msgstr "Dış"
+
+msgid "Scope"
+msgstr "Kapsam"
+
+msgid "Instance"
+msgstr "Örnek"
+
+msgid "Primary"
+msgstr "Birincil"
+
+msgid "Secondary"
+msgstr "İkincil"
+
+msgid "Stub"
+msgstr "Stub"
+
+msgid "Forwarder"
+msgstr "Yönlendirici"
+
+msgid "Other"
+msgstr "Diğer"
+
+msgid "Full"
+msgstr "Tam"
+
+msgid "Serial-gated"
+msgstr "Seri numarasına bağlı"
+
+msgid "Dry run"
+msgstr "Deneme çalıştırması"
+
+msgid "Running"
+msgstr "Çalışıyor"
+
+msgid "Held"
+msgstr "Beklemede"
+
+msgid "Present"
+msgstr "Mevcut"
+
+msgid "Stale"
+msgstr "Eskimiş"
+
+msgid "Absent"
+msgstr "Yok"
+
+msgid "Confirmed"
+msgstr "Doğrulandı"
+
+msgid "Inferred"
+msgstr "Çıkarıldı"
+
+msgid "Ambiguous"
+msgstr "Belirsiz"
+
+msgid "Unresolved"
+msgstr "Çözümlenmedi"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "Pinned"
+msgstr "Sabitlendi"
+
+msgid "Rejected"
+msgstr "Reddedildi"
+
+msgid "Added"
+msgstr "Eklendi"
+
+msgid "Removed"
+msgstr "Kaldırıldı"
+
+msgid "Value changed"
+msgstr "Değer değişti"
+
+msgid "TTL changed"
+msgstr "TTL değişti"
+
+msgid "Became stale"
+msgstr "Eskidi"
+
+msgid "Reappeared"
+msgstr "Yeniden göründü"
+
+msgid "Info"
+msgstr "Bilgi"
+
+msgid "Low"
+msgstr "Düşük"
+
+msgid "Medium"
+msgstr "Orta"
+
+msgid "High"
+msgstr "Yüksek"
+
+msgid "Open"
+msgstr "Açık"
+
+msgid "Acknowledged"
+msgstr "Onaylandı"
+
+msgid "Suppressed"
+msgstr "Bastırıldı"
+
+msgid "Resolved"
+msgstr "Çözüldü"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Address within network (CIDR)"
+msgstr "Ağ içindeki adres (CIDR)"
+
+msgid "VRF (ID)"
+msgstr "VRF (ID)"
+
+msgid "Tenant (ID)"
+msgstr "Kiracı (ID)"
+
+msgid "Environment tag (ID)"
+msgstr "Ortam etiketi (ID)"
+
+msgid "View (ID)"
+msgstr "Görünüm (ID)"
+
+msgid "Zone group (ID)"
+msgstr "Bölge grubu (ID)"
+
+msgid "Assigned to (ID)"
+msgstr "Atanan (ID)"
+
+msgid "Object type (ID)"
+msgstr "Nesne türü (ID)"
+
+msgid "Search"
+msgstr "Ara"
+
+msgid "Source (ID)"
+msgstr "Kaynak (ID)"
+
+msgid "Job (ID)"
+msgstr "İş (ID)"
+
+msgid "Zone (ID)"
+msgstr "Bölge (ID)"
+
+msgid "Last complete run (ID)"
+msgstr "Son tamamlanan çalıştırma (ID)"
+
+msgid "Name at or below this domain"
+msgstr "Bu alan adında veya altındaki adlar"
+
+msgid "Record set (ID)"
+msgstr "Kayıt kümesi (ID)"
+
+msgid "Record type"
+msgstr "Kayıt türü"
+
+msgid "Record (ID)"
+msgstr "Kayıt (ID)"
+
+msgid "Last run (ID)"
+msgstr "Son çalıştırma (ID)"
+
+msgid "IP address (ID)"
+msgstr "IP adresi (ID)"
+
+msgid "Prefix (ID)"
+msgstr "Önek (ID)"
+
+msgid "Sync run (ID)"
+msgstr "Eşitleme çalıştırması (ID)"
+
+msgid "Kind"
+msgstr "Tür"
+
+msgid "VRF"
+msgstr "VRF"
+
+msgid "Tenant"
+msgstr "Kiracı"
+
+msgid "Environment tag"
+msgstr "Ortam etiketi"
+
+msgid "View"
+msgstr "Görünüm"
+
+msgid "Zone group"
+msgstr "Bölge grubu"
+
+msgid "Enabled"
+msgstr "Etkin"
+
+msgid "Sync interval (minutes)"
+msgstr "Eşitleme aralığı (dakika)"
+
+msgid "Priority"
+msgstr "Öncelik"
+
+msgid "Stale after (hours)"
+msgstr "Eskime süresi (saat)"
+
+msgid "DNS source"
+msgstr "DNS kaynağı"
+
+msgid "Synchronization"
+msgstr "Eşitleme"
+
+msgid "Reverse zone"
+msgstr "Ters bölge"
+
+msgid "DNSSEC signed"
+msgstr "DNSSEC imzalı"
+
+msgid "Severity"
+msgstr "Önem derecesi"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Assigned to"
+msgstr "Atanan"
+
+msgid "Suppressed until"
+msgstr "Şu tarihe kadar bastırıldı"
+
+msgid "Acknowledgement comment"
+msgstr "Onay yorumu"
+
+msgid "VRF name"
+msgstr "VRF adı"
+
+msgid "Tenant name"
+msgstr "Kiracı adı"
+
+msgid "Tag name"
+msgstr "Etiket adı"
+
+msgid "View name"
+msgstr "Görünüm adı"
+
+msgid "Zone group name"
+msgstr "Bölge grubu adı"
+
+msgid "Username"
+msgstr "Kullanıcı adı"
+
+msgid "DNS view"
+msgstr "DNS görünümü"
+
+msgid "Ownership"
+msgstr "Sahiplik"
+
+msgid "Provider"
+msgstr "Sağlayıcı"
+
+msgid "DNS zone"
+msgstr "DNS bölgesi"
+
+msgid "Finding"
+msgstr "Bulgu"
+
+msgid "Sync run"
+msgstr "Eşitleme çalıştırması"
+
+msgid "Source"
+msgstr "Kaynak"
+
+msgid "Mode"
+msgstr "Mod"
+
+msgid "Source zone state"
+msgstr "Kaynak bölge durumu"
+
+msgid "Zone"
+msgstr "Bölge"
+
+msgid "Last attempt status"
+msgstr "Son deneme durumu"
+
+msgid "Record set"
+msgstr "Kayıt kümesi"
+
+msgid "Record type (number)"
+msgstr "Kayıt türü (numara)"
+
+msgid "At or below domain"
+msgstr "Alan adında veya altında"
+
+msgid "Wildcard"
+msgstr "Joker"
+
+msgid "Record"
+msgstr "Kayıt"
+
+msgid "State"
+msgstr "Durum"
+
+msgid "Standard"
+msgstr "Standart"
+
+msgid "Within network (CIDR)"
+msgstr "Ağ içinde (CIDR)"
+
+msgid "Sighting"
+msgstr "Gözlem"
+
+msgid "Server"
+msgstr "Sunucu"
+
+msgid "IP association"
+msgstr "IP ilişkilendirmesi"
+
+msgid "Record change"
+msgstr "Kayıt değişikliği"
+
+msgid "Action"
+msgstr "Eylem"
+
+msgid "Configuration"
+msgstr "Yapılandırma"
+
+msgid ""
+"Provider settings as a JSON object. Must not contain secrets; use a secret "
+"reference instead."
+msgstr "JSON nesnesi olarak sağlayıcı ayarları. Gizli bilgi içermemelidir; bunun yerine gizli bilgi referansı kullanın."
+
+msgid "Connection"
+msgstr "Bağlantı"
+
+msgid "Attributes"
+msgstr "Öznitelikler"
+
+msgid "Details"
+msgstr "Ayrıntılar"
+
+msgid "Workflow"
+msgstr "İş akışı"
+
+msgid "Detection"
+msgstr "Tespit"
+
+msgid "record set"
+msgstr "kayıt kümesi"
+
+msgid "record"
+msgstr "kayıt"
+
+msgid "sync run"
+msgstr "eşitleme çalıştırması"
+
+msgid "source"
+msgstr "kaynak"
+
+msgid "server"
+msgstr "sunucu"
+
+msgid "action"
+msgstr "eylem"
+
+msgid "before"
+msgstr "önce"
+
+msgid "after"
+msgstr "sonra"
+
+msgid "at"
+msgstr "zaman"
+
+msgid "record change"
+msgstr "kayıt değişikliği"
+
+msgid "record changes"
+msgstr "kayıt değişiklikleri"
+
+msgid "address"
+msgstr "adres"
+
+msgid "IP address"
+msgstr "IP adresi"
+
+msgid "prefix"
+msgstr "önek"
+
+msgid "state"
+msgstr "durum"
+
+msgid "candidates"
+msgstr "adaylar"
+
+msgid "Number of NetBox IP addresses that matched within the scope."
+msgstr "Kapsam içinde eşleşen NetBox IP adreslerinin sayısı."
+
+msgid "reason"
+msgstr "neden"
+
+msgid "pinned"
+msgstr "sabitlenmiş"
+
+msgid "computed at"
+msgstr "hesaplanma zamanı"
+
+msgid "IP associations"
+msgstr "IP ilişkilendirmeleri"
+
+msgid "name"
+msgstr "ad"
+
+msgid "kind"
+msgstr "tür"
+
+msgid "environment tag"
+msgstr "ortam etiketi"
+
+msgid "tenant"
+msgstr "kiracı"
+
+msgid "DNS views"
+msgstr "DNS görünümleri"
+
+msgid "zone group"
+msgstr "bölge grubu"
+
+msgid "zone groups"
+msgstr "bölge grupları"
+
+msgid "view"
+msgstr "görünüm"
+
+msgid ""
+"Absolute name in A-label form with a trailing dot, for example example.com."
+msgstr "Sonunda nokta bulunan, A-etiketi biçiminde mutlak ad; örneğin example.com."
+
+msgid "name (case-folded)"
+msgstr "ad (büyük/küçük harf birleştirilmiş)"
+
+msgid "reverse zone"
+msgstr "ters bölge"
+
+msgid "DNS zones"
+msgstr "DNS bölgeleri"
+
+msgid "The zone name must be absolute and end with a dot."
+msgstr "Bölge adı mutlak olmalı ve nokta ile bitmelidir."
+
+msgid "The zone name must be in A-label (ASCII) form."
+msgstr "Bölge adı A-etiketi (ASCII) biçiminde olmalıdır."
+
+msgid "A zone with this name already exists in this view."
+msgstr "Bu görünümde bu ada sahip bir bölge zaten var."
+
+msgid "zone"
+msgstr "bölge"
+
+msgid "FQDN"
+msgstr "FQDN"
+
+msgid "FQDN (case-folded)"
+msgstr "FQDN (büyük/küçük harf birleştirilmiş)"
+
+msgid "FQDN (reversed labels)"
+msgstr "FQDN (ters etiketler)"
+
+msgid ""
+"Labels in reverse order, so that everything below a domain is a prefix "
+"search."
+msgstr "Etiketler ters sırada tutulur; böylece bir alan adının altındaki her şey önek araması olur."
+
+msgid "record type"
+msgstr "kayıt türü"
+
+msgid "Numeric DNS type code."
+msgstr "Sayısal DNS tür kodu."
+
+msgid "content hash"
+msgstr "içerik özeti"
+
+msgid "minimum TTL"
+msgstr "en düşük TTL"
+
+msgid "maximum TTL"
+msgstr "en yüksek TTL"
+
+msgid "wildcard"
+msgstr "joker"
+
+msgid "record sets"
+msgstr "kayıt kümeleri"
+
+msgid "record data"
+msgstr "kayıt verisi"
+
+msgid "data digest"
+msgstr "veri özeti"
+
+msgid "TTL"
+msgstr "TTL"
+
+msgid "target (case-folded)"
+msgstr "hedef (büyük/küçük harf birleştirilmiş)"
+
+msgid "port"
+msgstr "bağlantı noktası"
+
+msgid "priority"
+msgstr "öncelik"
+
+msgid "standard"
+msgstr "standart"
+
+msgid ""
+"False for provider-specific record types that are not part of the DNS "
+"standards."
+msgstr "DNS standartlarının parçası olmayan, sağlayıcıya özgü kayıt türleri için yanlıştır."
+
+msgid "first seen"
+msgstr "ilk görülme"
+
+msgid "last seen"
+msgstr "son görülme"
+
+msgid "provider metadata"
+msgstr "sağlayıcı üst verisi"
+
+msgid "records"
+msgstr "kayıtlar"
+
+msgid "scope"
+msgstr "kapsam"
+
+msgid "Zone scope or view name on the server. Empty means the default scope."
+msgstr "Sunucudaki bölge kapsamı veya görünüm adı. Boş değer varsayılan kapsam anlamına gelir."
+
+msgid "last run"
+msgstr "son çalıştırma"
+
+msgid "metadata"
+msgstr "üst veri"
+
+msgid "sighting"
+msgstr "gözlem"
+
+msgid "sightings"
+msgstr "gözlemler"
+
+msgid "reason code"
+msgstr "neden kodu"
+
+msgid "severity"
+msgstr "önem derecesi"
+
+msgid "score"
+msgstr "puan"
+
+msgid "object type"
+msgstr "nesne türü"
+
+msgid "object ID"
+msgstr "nesne kimliği"
+
+msgid "fingerprint"
+msgstr "parmak izi"
+
+msgid ""
+"Stable identifier of the finding, so that repeated detections update one "
+"finding."
+msgstr "Bulgunun kararlı tanımlayıcısı; tekrarlanan tespitler tek bir bulguyu günceller."
+
+msgid "details"
+msgstr "ayrıntılar"
+
+msgid "status"
+msgstr "durum"
+
+msgid "assigned to"
+msgstr "atanan"
+
+msgid "suppressed until"
+msgstr "şu tarihe kadar bastırıldı"
+
+msgid "acknowledgement comment"
+msgstr "onay yorumu"
+
+msgid "finding"
+msgstr "bulgu"
+
+msgid "findings"
+msgstr "bulgular"
+
+msgid "provider"
+msgstr "sağlayıcı"
+
+msgid "Key of the provider implementation that collects the data."
+msgstr "Veriyi toplayan sağlayıcı uygulamasının anahtarı."
+
+msgid "configuration"
+msgstr "yapılandırma"
+
+msgid "secret reference"
+msgstr "gizli bilgi referansı"
+
+msgid ""
+"Reference to a secret, either env:NAME (environment variable) or file:/"
+"absolute/path. Never enter the secret itself."
+msgstr "Bir gizli bilgiye referans: env:NAME (ortam değişkeni) veya file:/absolute/path. Gizli bilginin kendisini asla girmeyin."
+
+msgid "enabled"
+msgstr "etkin"
+
+msgid "sync interval"
+msgstr "eşitleme aralığı"
+
+msgid ""
+"Minutes between scheduled synchronizations. Leave empty for manual runs only."
+msgstr "Zamanlanmış eşitlemeler arasındaki dakika. Yalnızca elle çalıştırma için boş bırakın."
+
+msgid "Lower values win when sources disagree."
+msgstr "Kaynaklar çeliştiğinde düşük değerler öncelikli olur."
+
+msgid "stale after"
+msgstr "eskime süresi"
+
+msgid ""
+"Hours without a successful synchronization after which the data of this "
+"source is stale."
+msgstr "Başarılı eşitleme olmadan geçmesi halinde bu kaynağın verisinin eskimiş sayılacağı saat sayısı."
+
+msgid "last success"
+msgstr "son başarı"
+
+msgid "DNS sources"
+msgstr "DNS kaynakları"
+
+msgid "job"
+msgstr "iş"
+
+msgid "mode"
+msgstr "mod"
+
+msgid "started"
+msgstr "başlangıç"
+
+msgid "finished"
+msgstr "bitiş"
+
+msgid "counters"
+msgstr "sayaçlar"
+
+msgid "snapshot digest"
+msgstr "anlık görüntü özeti"
+
+msgid "sync runs"
+msgstr "eşitleme çalıştırmaları"
+
+msgid "last serial"
+msgstr "son seri numarası"
+
+msgid "last complete run"
+msgstr "son tamamlanan çalıştırma"
+
+msgid "last attempt status"
+msgstr "son deneme durumu"
+
+msgid "record count"
+msgstr "kayıt sayısı"
+
+msgid "source zone state"
+msgstr "kaynak bölge durumu"
+
+msgid "source zone states"
+msgstr "kaynak bölge durumları"
+
+msgid "Add"
+msgstr "Ekle"
+
+msgid "DNS Inventory"
+msgstr "DNS Envanteri"
+
+msgid "Overview"
+msgstr "Genel bakış"
+
+msgid "Sources"
+msgstr "Kaynaklar"
+
+msgid "Sync runs"
+msgstr "Eşitleme çalıştırmaları"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Views"
+msgstr "Görünümler"
+
+msgid "Zone groups"
+msgstr "Bölge grupları"
+
+msgid "Zones"
+msgstr "Bölgeler"
+
+msgid "RRsets"
+msgstr "Kayıt kümeleri"
+
+msgid "Records"
+msgstr "Kayıtlar"
+
+msgid "Sightings"
+msgstr "Gözlemler"
+
+msgid "Correlation"
+msgstr "İlişkilendirme"
+
+msgid "Activity"
+msgstr "Etkinlik"
+
+msgid "Record changes"
+msgstr "Kayıt değişiklikleri"
+
+msgid "Findings"
+msgstr "Bulgular"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Description"
+msgstr "Açıklama"
+
+msgid "Last success"
+msgstr "Son başarı"
+
+msgid "Secret reference"
+msgstr "Gizli bilgi referansı"
+
+msgid "Slug"
+msgstr "Slug"
+
+msgid "Reason code"
+msgstr "Neden kodu"
+
+msgid "Score"
+msgstr "Puan"
+
+msgid "Object"
+msgstr "Nesne"
+
+msgid "Fingerprint"
+msgstr "Parmak izi"
+
+msgid "First seen"
+msgstr "İlk görülme"
+
+msgid "Last seen"
+msgstr "Son görülme"
+
+msgid "Job"
+msgstr "İş"
+
+msgid "Started"
+msgstr "Başlangıç"
+
+msgid "Finished"
+msgstr "Bitiş"
+
+msgid "Snapshot digest"
+msgstr "Anlık görüntü özeti"
+
+msgid "Last serial"
+msgstr "Son seri numarası"
+
+msgid "Last complete run"
+msgstr "Son tamamlanan çalıştırma"
+
+msgid "Record count"
+msgstr "Kayıt sayısı"
+
+msgid "Type"
+msgstr "Tür"
+
+msgid "Type code"
+msgstr "Tür kodu"
+
+msgid "Minimum TTL"
+msgstr "En düşük TTL"
+
+msgid "Maximum TTL"
+msgstr "En yüksek TTL"
+
+msgid "Content hash"
+msgstr "İçerik özeti"
+
+msgid "Data"
+msgstr "Veri"
+
+msgid "Target (case-folded)"
+msgstr "Hedef (büyük/küçük harf birleştirilmiş)"
+
+msgid "Port"
+msgstr "Bağlantı noktası"
+
+msgid "Data digest"
+msgstr "Veri özeti"
+
+msgid "Last run"
+msgstr "Son çalıştırma"
+
+msgid "Prefix"
+msgstr "Önek"
+
+msgid "Candidates"
+msgstr "Adaylar"
+
+msgid "Reason"
+msgstr "Neden"
+
+msgid "Computed at"
+msgstr "Hesaplanma zamanı"
+
+msgid "At"
+msgstr "Zaman"
+
+msgid "Reverse"
+msgstr "Ters"
+
+msgid "DNSSEC"
+msgstr "DNSSEC"
+
+msgid "ID"
+msgstr "ID"
+
+#, python-format
+msgid ""
+"Read-only, vendor-independent DNS inventory for NetBox. Version %(version)s."
+msgstr "NetBox için salt okunur, üreticiden bağımsız DNS envanteri. Sürüm %(version)s."
+
+msgid "No DNS sources are configured yet."
+msgstr "Henüz yapılandırılmış bir DNS kaynağı yok."
+
+msgid ""
+"Enter a reference of the form env:NAME or file:/absolute/path. Never enter "
+"the secret itself."
+msgstr "env:NAME veya file:/absolute/path biçiminde bir referans girin. Gizli bilginin kendisini asla girmeyin."
+
+msgid "Configuration must be a JSON object."
+msgstr "Yapılandırma bir JSON nesnesi olmalıdır."
+
+#, python-format
+msgid ""
+"Configuration must not hold secrets. Move these keys to a secret reference: "
+"%(keys)s"
+msgstr "Yapılandırma gizli bilgi içermemelidir. Bu anahtarları bir gizli bilgi referansına taşıyın: %(keys)s"
+
+msgid "Counters"
+msgstr "Sayaçlar"
+
+msgid "Provider metadata"
+msgstr "Sağlayıcı üst verisi"
+
+msgid "Metadata"
+msgstr "Üst veri"
+
+msgid "Before"
+msgstr "Önce"
+
+msgid "After"
+msgstr "Sonra"
