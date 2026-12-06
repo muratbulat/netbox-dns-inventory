@@ -1,7 +1,8 @@
 """Offline import provider: BIND-style zone files, plugin JSON (schema v1) and CSV.
 
-All input is untrusted. Limits apply before parsing wherever possible; ``$INCLUDE`` is disabled; ``$GENERATE``
-is bounded by the record limit; CSV cells are kept verbatim and never interpreted.
+All input is untrusted. The byte limit applies before parsing, the record limit and a wall-clock deadline apply
+*while* parsing (a counting hook on the dnspython transaction aborts at the limit, so ``$GENERATE`` can never expand
+past it); ``$INCLUDE`` is disabled; CSV cells are kept verbatim and never interpreted.
 """
 
 from __future__ import annotations
@@ -10,20 +11,22 @@ import csv
 import io
 import json
 import os
-import re
 import stat
-from collections.abc import Iterator, Mapping, Sequence
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 import dns.exception
-import dns.grange
 import dns.name
 import dns.rdatatype
+import dns.transaction
 import dns.zone
 
+from ..normalize import NormalizationError, fqdn_ci, parse_rrtype, rrtype_to_text
 from .base import BaseProvider, Capability, ConnectionResult, Limits, RawRecord, ViewRef, ZoneComplete, ZoneRef
 from .errors import ConfigError, LimitExceeded, ProviderError, ZoneError
+from .guard import owner_in_zone
 from .plugin_json import validate_plugin_json
 
 FORMATS = ("zone", "json", "csv")
@@ -31,8 +34,9 @@ MAX_LINE_BYTES = 64 * 1024
 CSV_REQUIRED = ("name", "type", "ttl", "data")
 CSV_OPTIONAL = ("view", "zone", "scope", "server")
 DEFAULT_VIEW = "default"
+DEFAULT_IMPORT_MAX_BYTES = 32 * 1024 * 1024
+"""Default size cap of one import (zone file, JSON or CSV). Pass ``Limits`` to change it."""
 _ALLOWED_DIRECTIVES = ("$GENERATE", "$ORIGIN", "$TTL")
-_GENERATE_RE = re.compile(r"^[ \t]*\$GENERATE[ \t]+(\S+)", re.IGNORECASE | re.MULTILINE)
 
 
 @dataclass
@@ -47,7 +51,8 @@ class _Parsed:
 
     def add(self, view: str, ref: ZoneRef) -> _ParsedZone:
         zones = self.views.setdefault(view, [])
-        if any(z.ref.name == ref.name and z.ref.scope == ref.scope for z in zones):
+        key = _zone_key(ref.name)
+        if any(_zone_key(z.ref.name) == key and z.ref.scope == ref.scope for z in zones):
             raise ZoneError(f"duplicate zone {ref.name!r} in view {view!r}")
         parsed = _ParsedZone(ref)
         zones.append(parsed)
@@ -60,10 +65,19 @@ def _safe(text: str, limit: int = 160) -> str:
     return cleaned[:limit]
 
 
-def _rrtype(text: str, where: str) -> str:
+def _zone_key(name: str) -> str:
+    """Grouping key of a zone name: case-insensitive, absolute (``example.test`` equals ``Example.Test.``)."""
     try:
-        return str(dns.rdatatype.to_text(dns.rdatatype.from_text(text)))
-    except Exception:
+        return fqdn_ci(name)
+    except NormalizationError:
+        raise ZoneError(f"invalid zone name {_safe(name, 80)!r}") from None
+
+
+def _rrtype(text: str, where: str) -> str:
+    """Resolve a type mnemonic, ``TYPEnnn`` or a provider pseudo-type (``WINS``, ``WINS-R``) to its text form."""
+    try:
+        return rrtype_to_text(parse_rrtype(text))
+    except NormalizationError:
         raise ZoneError(f"{where}: unknown record type {_safe(text, 40)!r}") from None
 
 
@@ -85,9 +99,13 @@ class FileImportProvider(BaseProvider):
         *,
         payload: bytes | str | None = None,
         import_roots: Sequence[str] = (),
+        clock: Callable[[], float] = time.monotonic,
         **kwargs: Any,
     ) -> None:
+        if kwargs.get("limits") is None:
+            kwargs["limits"] = Limits(max_bytes_per_zone=DEFAULT_IMPORT_MAX_BYTES)
         super().__init__(config, secrets, **kwargs)
+        self._clock = clock
         self._payload = payload
         self._roots = tuple(import_roots)
         self._parsed: _Parsed | None = None
@@ -158,6 +176,7 @@ class FileImportProvider(BaseProvider):
         problems = self.validate_config()
         if problems:
             raise ConfigError("; ".join(problems))
+        deadline = self._clock() + self.limits.max_seconds_per_zone
         data = self._read_bytes()
         try:
             text = data.decode("utf-8-sig")
@@ -166,28 +185,38 @@ class FileImportProvider(BaseProvider):
         if "\x00" in text:
             raise ZoneError("import file contains NUL characters")
         fmt = self.config["format"]
-        parsed = {"zone": self._parse_zone, "json": self._parse_json, "csv": self._parse_csv}[fmt](text)
+        parsers = {"zone": self._parse_zone, "json": self._parse_json, "csv": self._parse_csv}
+        parsed = parsers[fmt](text, deadline)
+        self._check_deadline(deadline)
         self._parsed = parsed
         return parsed
 
+    def _check_deadline(self, deadline: float) -> None:
+        if self._clock() > deadline:
+            raise LimitExceeded("import exceeded the time limit")
+
     # -- zone file -----------------------------------------------------------------------------------------
-    def _parse_zone(self, text: str) -> _Parsed:
+    def _parse_zone(self, text: str, deadline: float) -> _Parsed:
         max_records = self.limits.max_records_per_zone
         lines = text.split("\n")
         if len(lines) > 4 * max_records + 10_000:
             raise LimitExceeded("zone file has too many lines")
         if max(len(line.encode("utf-8")) for line in lines) > MAX_LINE_BYTES:
             raise LimitExceeded("zone file has a line longer than the limit")
-        generated = 0
-        for match in _GENERATE_RE.finditer(text):
-            try:
-                start, stop, step = dns.grange.from_text(match.group(1))
-            except Exception:  # noqa: S112 - the zone parser reports the syntax error
-                continue
-            generated += max(0, (stop - start) // step + 1)
-            if generated > max_records:
-                raise LimitExceeded("$GENERATE would exceed the record limit")
         origin = self.config.get("origin")
+        puts = 0
+
+        def setup(txn: dns.transaction.Transaction) -> None:
+            def check(_txn: dns.transaction.Transaction, _name: dns.name.Name, _rdataset: object) -> None:
+                nonlocal puts
+                puts += 1
+                if puts > max_records:
+                    raise LimitExceeded("zone exceeds the record limit")
+                if puts % 1024 == 0:
+                    self._check_deadline(deadline)
+
+            txn.check_put_rdataset(check)
+
         try:
             zone = dns.zone.from_text(
                 text,
@@ -196,14 +225,15 @@ class FileImportProvider(BaseProvider):
                 allow_include=False,
                 allow_directives=_ALLOWED_DIRECTIVES,
                 check_origin=False,
+                transaction_setup=setup,
             )
-        except ProviderError:  # pragma: no cover - dnspython never raises ours
+        except ProviderError:
             raise
         except Exception as exc:
             raise ZoneError(f"zone file could not be parsed: {type(exc).__name__}: {_safe(str(exc))}") from None
         if zone.origin is None:  # pragma: no cover - from_text always sets one
             raise ZoneError("zone file has no origin")
-        name = zone.origin.to_text()
+        name = _zone_key(zone.origin.to_text())
         serial: int | None = None
         soa = zone.get_rdataset(zone.origin, dns.rdatatype.SOA)
         if soa is not None and len(soa) > 0:
@@ -222,7 +252,7 @@ class FileImportProvider(BaseProvider):
         return parsed
 
     # -- plugin JSON ---------------------------------------------------------------------------------------
-    def _parse_json(self, text: str) -> _Parsed:
+    def _parse_json(self, text: str, deadline: float) -> _Parsed:
         def reject_constant(value: str) -> Any:
             raise ValueError(f"constant {value} is not allowed")
 
@@ -243,7 +273,7 @@ class FileImportProvider(BaseProvider):
             parsed.views.setdefault(view["name"], [])
             for zi, zone in enumerate(view["zones"]):
                 ref = ZoneRef(
-                    name=zone["name"],
+                    name=_zone_key(zone["name"]),
                     kind=zone.get("kind"),
                     serial=zone.get("serial"),
                     scope=zone.get("scope"),
@@ -252,6 +282,10 @@ class FileImportProvider(BaseProvider):
                 pz = parsed.add(view["name"], ref)
                 for ri, rec in enumerate(zone["records"]):
                     where = f"views[{vi}].zones[{zi}].records[{ri}].type"
+                    if ri % 1024 == 0:
+                        self._check_deadline(deadline)
+                    if not owner_in_zone(rec["name"], ref.name):
+                        raise ZoneError(f"views[{vi}].zones[{zi}].records[{ri}].name is not inside the zone")
                     meta: dict[str, Any] = dict(rec.get("meta") or {})
                     if rec.get("timestamp") is not None:
                         meta["timestamp"] = rec["timestamp"]
@@ -269,7 +303,7 @@ class FileImportProvider(BaseProvider):
         return parsed
 
     # -- CSV -----------------------------------------------------------------------------------------------
-    def _parse_csv(self, text: str) -> _Parsed:  # noqa: PLR0912
+    def _parse_csv(self, text: str, deadline: float) -> _Parsed:  # noqa: PLR0912, PLR0915
         max_rows = self.limits.max_records_per_zone
         reader = csv.reader(io.StringIO(text, newline=""), strict=True)
         try:
@@ -296,6 +330,8 @@ class FileImportProvider(BaseProvider):
                 if not row:
                     continue
                 rows += 1
+                if rows % 1024 == 0:
+                    self._check_deadline(deadline)
                 if rows > max_rows:
                     raise LimitExceeded("CSV exceeds the row limit")
                 if len(row) != len(header):
@@ -318,9 +354,12 @@ class FileImportProvider(BaseProvider):
                 if not zone:
                     raise ZoneError(f"CSV line {lineno}: no zone (add a zone column or set the zone option)")
                 scope = cell("scope") or None
-                key = (view, zone, scope)
+                zone_name = _zone_key(zone)
+                if not owner_in_zone(cell("name"), zone_name):
+                    raise ZoneError(f"CSV line {lineno}: name is not inside the zone")
+                key = (view, zone_name, scope)
                 if key not in zones:
-                    zones[key] = parsed.add(view, ZoneRef(name=zone, kind=None, scope=scope))
+                    zones[key] = parsed.add(view, ZoneRef(name=zone_name, kind=None, scope=scope))
                 zones[key].records.append(
                     RawRecord(
                         cell("name"),
