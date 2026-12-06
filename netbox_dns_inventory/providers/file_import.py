@@ -23,10 +23,10 @@ import dns.rdatatype
 import dns.transaction
 import dns.zone
 
-from ..normalize import NormalizationError, fqdn_ci, parse_rrtype, rrtype_to_text
 from .base import BaseProvider, Capability, ConnectionResult, Limits, RawRecord, ViewRef, ZoneComplete, ZoneRef
 from .errors import ConfigError, LimitExceeded, ProviderError, ZoneError
 from .guard import owner_in_zone
+from .json_records import raw_record_from_json, rrtype_text, safe_text, zone_key, zone_ref_from_json
 from .plugin_json import validate_plugin_json
 
 FORMATS = ("zone", "json", "csv")
@@ -51,34 +51,12 @@ class _Parsed:
 
     def add(self, view: str, ref: ZoneRef) -> _ParsedZone:
         zones = self.views.setdefault(view, [])
-        key = _zone_key(ref.name)
-        if any(_zone_key(z.ref.name) == key and z.ref.scope == ref.scope for z in zones):
+        key = zone_key(ref.name)
+        if any(zone_key(z.ref.name) == key and z.ref.scope == ref.scope for z in zones):
             raise ZoneError(f"duplicate zone {ref.name!r} in view {view!r}")
         parsed = _ParsedZone(ref)
         zones.append(parsed)
         return parsed
-
-
-def _safe(text: str, limit: int = 160) -> str:
-    """Make untrusted text safe to put into an error message (no control characters, bounded length)."""
-    cleaned = "".join(ch if ch.isprintable() else "?" for ch in text)
-    return cleaned[:limit]
-
-
-def _zone_key(name: str) -> str:
-    """Grouping key of a zone name: case-insensitive, absolute (``example.test`` equals ``Example.Test.``)."""
-    try:
-        return fqdn_ci(name)
-    except NormalizationError:
-        raise ZoneError(f"invalid zone name {_safe(name, 80)!r}") from None
-
-
-def _rrtype(text: str, where: str) -> str:
-    """Resolve a type mnemonic, ``TYPEnnn`` or a provider pseudo-type (``WINS``, ``WINS-R``) to its text form."""
-    try:
-        return rrtype_to_text(parse_rrtype(text))
-    except NormalizationError:
-        raise ZoneError(f"{where}: unknown record type {_safe(text, 40)!r}") from None
 
 
 class FileImportProvider(BaseProvider):
@@ -230,10 +208,10 @@ class FileImportProvider(BaseProvider):
         except ProviderError:
             raise
         except Exception as exc:
-            raise ZoneError(f"zone file could not be parsed: {type(exc).__name__}: {_safe(str(exc))}") from None
+            raise ZoneError(f"zone file could not be parsed: {type(exc).__name__}: {safe_text(str(exc))}") from None
         if zone.origin is None:  # pragma: no cover - from_text always sets one
             raise ZoneError("zone file has no origin")
-        name = _zone_key(zone.origin.to_text())
+        name = zone_key(zone.origin.to_text())
         serial: int | None = None
         soa = zone.get_rdataset(zone.origin, dns.rdatatype.SOA)
         if soa is not None and len(soa) > 0:
@@ -261,45 +239,24 @@ class FileImportProvider(BaseProvider):
         except RecursionError:
             raise ZoneError("JSON is nested too deeply") from None
         except ValueError as exc:
-            raise ZoneError(f"JSON could not be parsed: {_safe(str(exc), 120)}") from None
+            raise ZoneError(f"JSON could not be parsed: {safe_text(str(exc), 120)}") from None
         errors = validate_plugin_json(doc, max_records=self.limits.max_records_per_zone)
         if errors:
             if any("exceeds the limit" in e for e in errors):
                 raise LimitExceeded("document exceeds the record limit")
-            raise ZoneError("invalid plugin JSON: " + "; ".join(_safe(e, 200) for e in errors[:5]))
+            raise ZoneError("invalid plugin JSON: " + "; ".join(safe_text(e, 200) for e in errors[:5]))
         server = doc["source"]["server"]
         parsed = _Parsed()
         for vi, view in enumerate(doc["views"]):
             parsed.views.setdefault(view["name"], [])
             for zi, zone in enumerate(view["zones"]):
-                ref = ZoneRef(
-                    name=_zone_key(zone["name"]),
-                    kind=zone.get("kind"),
-                    serial=zone.get("serial"),
-                    scope=zone.get("scope"),
-                    dynamic_update=zone.get("dynamic_update"),
-                )
+                ref = zone_ref_from_json(zone)
                 pz = parsed.add(view["name"], ref)
                 for ri, rec in enumerate(zone["records"]):
-                    where = f"views[{vi}].zones[{zi}].records[{ri}].type"
                     if ri % 1024 == 0:
                         self._check_deadline(deadline)
-                    if not owner_in_zone(rec["name"], ref.name):
-                        raise ZoneError(f"views[{vi}].zones[{zi}].records[{ri}].name is not inside the zone")
-                    meta: dict[str, Any] = dict(rec.get("meta") or {})
-                    if rec.get("timestamp") is not None:
-                        meta["timestamp"] = rec["timestamp"]
-                    pz.records.append(
-                        RawRecord(
-                            rec["name"],
-                            _rrtype(rec["type"], where),
-                            rec["ttl"],
-                            rec["data"],
-                            scope=ref.scope,
-                            server=server,
-                            meta=meta,
-                        )
-                    )
+                    where = f"views[{vi}].zones[{zi}].records[{ri}]"
+                    pz.records.append(raw_record_from_json(rec, ref, server, where))
         return parsed
 
     # -- CSV -----------------------------------------------------------------------------------------------
@@ -311,7 +268,7 @@ class FileImportProvider(BaseProvider):
         except StopIteration:
             raise ZoneError("CSV is empty; a header row is required") from None
         except csv.Error as exc:
-            raise ZoneError(f"CSV could not be parsed: {_safe(str(exc), 120)}") from None
+            raise ZoneError(f"CSV could not be parsed: {safe_text(str(exc), 120)}") from None
         known = CSV_REQUIRED + CSV_OPTIONAL
         if len(set(header)) != len(header) or any(h not in known for h in header):
             raise ZoneError("CSV header has unknown or duplicate columns; expected " + ",".join(known))
@@ -354,7 +311,7 @@ class FileImportProvider(BaseProvider):
                 if not zone:
                     raise ZoneError(f"CSV line {lineno}: no zone (add a zone column or set the zone option)")
                 scope = cell("scope") or None
-                zone_name = _zone_key(zone)
+                zone_name = zone_key(zone)
                 if not owner_in_zone(cell("name"), zone_name):
                     raise ZoneError(f"CSV line {lineno}: name is not inside the zone")
                 key = (view, zone_name, scope)
@@ -363,7 +320,7 @@ class FileImportProvider(BaseProvider):
                 zones[key].records.append(
                     RawRecord(
                         cell("name"),
-                        _rrtype(cell("type"), f"CSV line {lineno}"),
+                        rrtype_text(cell("type"), f"CSV line {lineno}"),
                         ttl,
                         cell("data"),
                         scope=scope,
@@ -371,7 +328,7 @@ class FileImportProvider(BaseProvider):
                     )
                 )
         except csv.Error as exc:
-            raise ZoneError(f"CSV could not be parsed: {_safe(str(exc), 120)}") from None
+            raise ZoneError(f"CSV could not be parsed: {safe_text(str(exc), 120)}") from None
         return parsed
 
     # -- provider interface --------------------------------------------------------------------------------

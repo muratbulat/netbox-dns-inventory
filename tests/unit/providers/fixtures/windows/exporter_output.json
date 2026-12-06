@@ -1,0 +1,314 @@
+{
+  "schema": "netbox-dns-inventory/v1",
+  "generated": "2026-12-06T03:51:40.6965807Z",
+  "source": {
+    "server": "dns01.example.test",
+    "provider": "windows_dns_exporter"
+  },
+  "views": [
+    {
+      "name": "default",
+      "zones": [
+        {
+          "name": "example.test.",
+          "serial": 2026120601,
+          "kind": "primary",
+          "scope": null,
+          "dynamic_update": true,
+          "meta": {
+            "is_ds_integrated": true,
+            "replication_scope": "Domain",
+            "is_reverse": false,
+            "is_auto_created": false
+          },
+          "records": [
+            {
+              "name": "example.test.",
+              "type": "SOA",
+              "ttl": 3600,
+              "data": "ns1.example.test. hostmaster.example.test. 2026120601 900 600 86400 3600",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordSOA"
+              }
+            },
+            {
+              "name": "example.test.",
+              "type": "NS",
+              "ttl": 3600,
+              "data": "ns1.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordNS"
+              }
+            },
+            {
+              "name": "ns1.example.test.",
+              "type": "A",
+              "ttl": 3600,
+              "data": "192.0.2.53",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordA"
+              }
+            },
+            {
+              "name": "www.example.test.",
+              "type": "A",
+              "ttl": 1200,
+              "data": "192.0.2.10",
+              "timestamp": "2026-12-01T10:00:00.0000000Z",
+              "meta": {
+                "windows_class": "DnsServerResourceRecordA"
+              }
+            },
+            {
+              "name": "www.example.test.",
+              "type": "AAAA",
+              "ttl": 1200,
+              "data": "2001:db8::10",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordAAAA"
+              }
+            },
+            {
+              "name": "example.test.",
+              "type": "MX",
+              "ttl": 3600,
+              "data": "10 mail.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordMX"
+              }
+            },
+            {
+              "name": "app.example.test.",
+              "type": "CNAME",
+              "ttl": 300,
+              "data": "www.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordCNAME"
+              }
+            },
+            {
+              "name": "_sip._tcp.example.test.",
+              "type": "SRV",
+              "ttl": 3600,
+              "data": "10 60 5060 sip.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordSRV"
+              }
+            },
+            {
+              "name": "txt.example.test.",
+              "type": "TXT",
+              "ttl": 3600,
+              "data": "\"v=spf1 -all\" \"second string with \\\"quote\\\" and \\\\ backslash\"",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordTXT"
+              }
+            },
+            {
+              "name": "legacy.example.test.",
+              "type": "WINS",
+              "ttl": 3600,
+              "data": "192.0.2.20 192.0.2.21",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordWins",
+                "cache_timeout": 900,
+                "lookup_timeout": 10,
+                "replicate": false
+              }
+            },
+            {
+              "name": "example.test.",
+              "type": "WINSR",
+              "ttl": 3600,
+              "data": "example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordWinsR",
+                "cache_timeout": 900,
+                "lookup_timeout": 10,
+                "replicate": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "example.test.",
+          "serial": null,
+          "kind": "primary",
+          "scope": "internal",
+          "dynamic_update": true,
+          "meta": {
+            "is_ds_integrated": true,
+            "replication_scope": "Domain",
+            "is_reverse": false,
+            "is_auto_created": false
+          },
+          "records": [
+            {
+              "name": "www.example.test.",
+              "type": "A",
+              "ttl": 1200,
+              "data": "198.51.100.10",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordA"
+              }
+            },
+            {
+              "name": "db.example.test.",
+              "type": "A",
+              "ttl": 1200,
+              "data": "10.0.0.5",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordA"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.0.192.in-addr.arpa.",
+          "serial": 2026120602,
+          "kind": "primary",
+          "scope": null,
+          "dynamic_update": true,
+          "meta": {
+            "is_ds_integrated": true,
+            "replication_scope": "Forest",
+            "is_reverse": true,
+            "is_auto_created": false
+          },
+          "records": [
+            {
+              "name": "2.0.192.in-addr.arpa.",
+              "type": "SOA",
+              "ttl": 3600,
+              "data": "ns1.example.test. hostmaster.example.test. 2026120602 900 600 86400 3600",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordSOA"
+              }
+            },
+            {
+              "name": "2.0.192.in-addr.arpa.",
+              "type": "NS",
+              "ttl": 3600,
+              "data": "ns1.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordNS"
+              }
+            },
+            {
+              "name": "53.2.0.192.in-addr.arpa.",
+              "type": "PTR",
+              "ttl": 3600,
+              "data": "ns1.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordPTR"
+              }
+            },
+            {
+              "name": "10.2.0.192.in-addr.arpa.",
+              "type": "PTR",
+              "ttl": 1200,
+              "data": "www.example.test.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordPTR"
+              }
+            }
+          ]
+        },
+        {
+          "name": "example.net.",
+          "serial": 7,
+          "kind": "secondary",
+          "scope": null,
+          "dynamic_update": false,
+          "meta": {
+            "is_ds_integrated": false,
+            "replication_scope": "None",
+            "is_reverse": false,
+            "is_auto_created": false,
+            "skipped_types": {
+              "DS": 2,
+              "NAPTR": 1
+            }
+          },
+          "records": [
+            {
+              "name": "example.net.",
+              "type": "SOA",
+              "ttl": 3600,
+              "data": "ns1.example.net. hostmaster.example.net. 7 900 600 86400 3600",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordSOA"
+              }
+            },
+            {
+              "name": "example.net.",
+              "type": "NS",
+              "ttl": 3600,
+              "data": "ns1.example.net.",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordNS"
+              }
+            },
+            {
+              "name": "host.example.net.",
+              "type": "A",
+              "ttl": 3600,
+              "data": "203.0.113.7",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordA"
+              }
+            },
+            {
+              "name": "long.example.net.",
+              "type": "TXT",
+              "ttl": 3600,
+              "data": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaéééééééééé\"",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordTXT"
+              }
+            },
+            {
+              "name": "ctl.example.net.",
+              "type": "TXT",
+              "ttl": 3600,
+              "data": "\"tab\\009here\"",
+              "timestamp": null,
+              "meta": {
+                "windows_class": "DnsServerResourceRecordTXT"
+              }
+            }
+          ]
+        },
+        {
+          "name": "fwd.example.org.",
+          "serial": null,
+          "kind": "forwarder",
+          "scope": null,
+          "dynamic_update": null,
+          "meta": {},
+          "records": []
+        }
+      ]
+    }
+  ]
+}

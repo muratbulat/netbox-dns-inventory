@@ -60,8 +60,36 @@ function ConvertTo-HostText {
 
 function ConvertTo-QuotedString {
     param([string] $Text)
-    # DNS presentation format: escape backslash and double quote, then quote.
-    return '"' + ($Text -replace '\\', '\\' -replace '"', '\"') + '"'
+    # DNS presentation format: escape backslash and double quote, write control characters as \DDD, then quote.
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append('"')
+    foreach ($ch in $Text.ToCharArray()) {
+        if ($ch -eq '\' -or $ch -eq '"') { [void]$sb.Append('\').Append($ch) }
+        elseif ([int]$ch -lt 32 -or [int]$ch -eq 127) { [void]$sb.Append('\').Append(([int]$ch).ToString('000')) }
+        else { [void]$sb.Append($ch) }
+    }
+    [void]$sb.Append('"')
+    return $sb.ToString()
+}
+
+function Split-TxtString {
+    param([string] $Text)
+    # A DNS character-string holds at most 255 bytes: split longer text by UTF-8 size, never inside a character.
+    $pieces = New-Object System.Collections.Generic.List[string]
+    $chunk = New-Object System.Text.StringBuilder
+    $size = 0
+    foreach ($ch in $Text.ToCharArray()) {
+        $n = [System.Text.Encoding]::UTF8.GetByteCount([string]$ch)
+        if ($size + $n -gt 255) {
+            $pieces.Add($chunk.ToString())
+            [void]$chunk.Clear()
+            $size = 0
+        }
+        [void]$chunk.Append($ch)
+        $size += $n
+    }
+    $pieces.Add($chunk.ToString())
+    return , $pieces
 }
 
 function ConvertTo-RdataText {
@@ -82,17 +110,16 @@ function ConvertTo-RdataText {
                 [int]$d.ExpireLimit.TotalSeconds, [int]$d.MinimumTimeToLive.TotalSeconds)
         }
         'TXT'   {
-            # Windows returns multiple character-strings joined by newlines.
-            $parts = @($d.DescriptiveText -split "`r?`n" | ForEach-Object { ConvertTo-QuotedString $_ })
+            # Windows returns multiple character-strings joined by newlines (to be confirmed on a real server).
+            $parts = New-Object System.Collections.Generic.List[string]
+            foreach ($line in ([string]$d.DescriptiveText -split "`r?`n")) {
+                foreach ($piece in (Split-TxtString $line)) { $parts.Add((ConvertTo-QuotedString $piece)) }
+            }
             return ($parts -join ' ')
         }
-        'WINS'  { return (@($d.WinsServers) -join ' ') }
-        'WINSR' { return [string]$d.ResultDomain }
-        default {
-            # DnsServerResourceRecordUnknown and other types: Data holds the presentation or hex form.
-            if ($null -ne ($d.PSObject.Properties['Data'])) { return [string]$d.Data }
-            return [string]$d
-        }
+        'WINS'  { return (@($d.WinsServers | ForEach-Object { [string]$_ }) -join ' ') }
+        'WINSR' { return (ConvertTo-HostText $d.ResultDomain) }
+        default { return $null }  # no supported presentation form: the caller skips the record and counts it
     }
 }
 
@@ -112,20 +139,44 @@ function Export-ZoneScope {
     $params = @{ ComputerName = $ComputerName; ZoneName = $Zone.ZoneName }
     if ($Scope) { $params['ZoneScope'] = $Scope }
     $records = New-Object System.Collections.Generic.List[object]
+    $skipped = [ordered]@{}
     $serial = $null
     foreach ($rr in (Get-DnsServerResourceRecord @params)) {
         $data = ConvertTo-RdataText $rr
-        if ($rr.RecordType -eq 'SOA') { $serial = [long]$rr.RecordData.SerialNumber }
+        if ($null -eq $data) {
+            # Types without a supported presentation form (DNSSEC, CAA, NAPTR, ...) are skipped and counted, not guessed.
+            $t = [string]$rr.RecordType
+            if ($skipped.Contains($t)) { $skipped[$t] = $skipped[$t] + 1 } else { $skipped[$t] = 1 }
+            continue
+        }
+        if ($rr.RecordType -eq 'SOA' -and -not $Scope) { $serial = [long]$rr.RecordData.SerialNumber }
         $ts = $null
         if ($null -ne $rr.Timestamp) { $ts = $rr.Timestamp.ToUniversalTime().ToString('o') }
+        $recordMeta = [ordered]@{ windows_class = $rr.RecordData.CimClass.CimClassName }
+        if ($rr.RecordType -eq 'WINS' -or $rr.RecordType -eq 'WINSR') {
+            $recordMeta['cache_timeout'] = [int]$rr.RecordData.CacheTimeout.TotalSeconds
+            $recordMeta['lookup_timeout'] = [int]$rr.RecordData.LookupTimeout.TotalSeconds
+            $recordMeta['replicate'] = [bool]$rr.RecordData.Replicate
+        }
         $records.Add([ordered]@{
             name      = (ConvertTo-AbsoluteName $rr.HostName $Zone.ZoneName)
             type      = [string]$rr.RecordType
             ttl       = [int]$rr.TimeToLive.TotalSeconds
             data      = $data
             timestamp = $ts
-            meta      = [ordered]@{ windows_class = $rr.RecordData.CimClass.CimClassName }
+            meta      = $recordMeta
         })
+    }
+    $zoneMeta = [ordered]@{
+        is_ds_integrated  = [bool]$Zone.IsDsIntegrated
+        replication_scope = [string]$Zone.ReplicationScope
+        is_reverse        = [bool]$Zone.IsReverseLookupZone
+        is_auto_created   = [bool]$Zone.IsAutoCreated
+    }
+    if ($skipped.Count -gt 0) {
+        $zoneMeta['skipped_types'] = $skipped
+        $summary = ($skipped.GetEnumerator() | ForEach-Object { '{0}={1}' -f $_.Key, $_.Value }) -join ', '
+        Write-Warning "Zone $($Zone.ZoneName): skipped records of unsupported types: $summary"
     }
     $scopeName = $null
     if ($Scope) { $scopeName = $Scope }
@@ -135,12 +186,7 @@ function Export-ZoneScope {
         kind           = (Get-ZoneKind $Zone)
         scope          = $scopeName
         dynamic_update = ([string]$Zone.DynamicUpdate -ne 'None')
-        meta           = [ordered]@{
-            is_ds_integrated  = [bool]$Zone.IsDsIntegrated
-            replication_scope = [string]$Zone.ReplicationScope
-            is_reverse        = [bool]$Zone.IsReverseLookupZone
-            is_auto_created   = [bool]$Zone.IsAutoCreated
-        }
+        meta           = $zoneMeta
         records        = $records
     }
 }
