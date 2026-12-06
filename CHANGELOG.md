@@ -33,6 +33,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Documentation: installation guide (with a first AXFR source and a file import), complete settings reference with
+  types and defaults, operator runbook (scheduling, held runs, replica divergence, stale and absent records,
+  re-correlation, retention, troubleshooting by symptom, logging, backup and restore, upgrade procedure), REST and
+  GraphQL guide with examples, upgrade notes, translation guide with glossary, and release notes for maintainers.
+  The Windows DNS guide has a step-by-step least-privilege setup (read DACL, JEA endpoint, verification); the AXFR guide
+  covers TSIG key generation for BIND, Knot and NSD, allow-listing, and states that Windows DNS has no TSIG for zone
+  transfers.
+- CI gates: the Turkish catalog must contain every translatable string of the source and have no empty, fuzzy,
+  obsolete or unused entry and valid placeholders (`netbox_dns_inventory.tests.test_i18n`, `msgfmt --check`); NetBox's
+  OpenAPI schema must validate without warnings (`manage.py spectacular --validate --fail-on-warn`, and
+  `netbox_dns_inventory.tests.test_openapi` for the plugin's own endpoints); a package job builds the wheel and sdist,
+  runs `twine check` and `check-manifest`, generates a CycloneDX SBOM and checks that the build is reproducible.
+- Makefile targets `i18n`, `openapi`, `build`, `check-dist`, `check-manifest`, `sbom`, `reproducible` and
+  `release-checks`; release tools (`build`, `twine`, `cyclonedx-bom`) in the `dev` extras.
 - Reports (Phase 6): unused DNS record candidates with eleven reasons (`no_netbox_ip`, `ip_deprecated`,
   `ip_unassigned`, `orphan_ptr`, `orphan_forward`, `dangling_cname`, `cname_loop`, `stale_dynamic`, `not_seen`,
   `name_mismatch`, `empty_zone`), scores, severities and a translated "why"; consistency reports `fwd_rev_mismatch`,

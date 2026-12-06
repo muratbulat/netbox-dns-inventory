@@ -70,6 +70,59 @@ a JSON object such as `{"username": "EXAMPLE\\svc-dnsinv", "password": "..."}` i
 with `DNSINV_` or in a file inside a configured secret directory, and reference it with `env:` or `file:` (see
 [Secrets](index.md#secrets) and ADR-0008). They never appear in the API, in logs or in error messages.
 
+## Least-privilege setup, step by step
+
+The following sequence sets up one DNS server and one service account from scratch. Names are reserved examples
+(`EXAMPLE` domain, `internal.example`); replace them. A domain administrator runs steps 1 to 3 once per domain, a
+server administrator steps 4 to 6 on each DNS server. **These scripts change the Windows side only. The plugin never
+writes to DNS.**
+
+1. **Create the accounts.** A group managed service account for the JEA endpoint and an AD group for the collector
+   accounts (names as in `DnsInventory.pssc`):
+
+   ```powershell
+   New-ADServiceAccount -Name gmsa-dnsinv -DNSHostName dns1.internal.example `
+       -PrincipalsAllowedToRetrieveManagedPassword 'DnsServers'
+   New-ADGroup -Name DnsInventoryReaders -GroupScope Global
+   Add-ADGroupMember -Identity DnsInventoryReaders -Members svc-dnsinv   # the collector account
+   ```
+
+   Install the gMSA on every DNS server (`Install-ADServiceAccount gmsa-dnsinv`). Neither account is added to
+   `DnsAdmins`, `Domain Admins` or any other privileged group.
+2. **Grant the read DACL** (AD-integrated zones; Generic Read, inherited, on the `MicrosoftDNS` containers in the
+   DomainDnsZones and ForestDnsZones partitions and in `CN=System`). Check what it would do first:
+
+   ```powershell
+   .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=internal,DC=example' -WhatIf
+   .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=internal,DC=example'
+   ```
+
+   The script uses `dsacls.exe` (RSAT AD DS tools), warns when a container does not exist (for example when the forest
+   partition is not used) and warns when the account is a member of `DnsAdmins`. It grants nothing else: no write, no
+   `DnsAdmins`, no administrative rights on the server. For zones that are **not** AD-integrated (file-backed zones) the DACL does not apply; that
+   the endpoint reads them without further rights is one of the points to [validate on a real server](#what-to-validate-on-a-real-server).
+3. **Check the result** with `dsacls 'CN=MicrosoftDNS,DC=DomainDnsZones,DC=internal,DC=example'`: the account should
+   appear with `Generic Read` only, inherited to descendant objects.
+4. **Prepare WinRM over HTTPS** on the DNS server (listener on 5986 with a certificate for the server's name, no
+   `AllowUnencrypted`).
+5. **Edit and install the JEA endpoint** (elevated PowerShell on the DNS server): set `GroupManagedServiceAccount` and
+   the `RoleDefinitions` group in `DnsInventory.pssc`, then run `Install-DnsInventoryJea.ps1` (use `-WhatIf` first).
+   It copies the role capability, protects the transcript directory and registers the endpoint `DnsInventory`.
+   Check it with `Get-PSSessionConfiguration -Name DnsInventory` and `Get-PSSessionCapability -ConfigurationName DnsInventory -Username 'EXAMPLE\svc-dnsinv'`:
+   the list must contain only the five `Get-DnsServer*` cmdlets.
+6. **Test as the collector account** from a management host:
+
+   ```powershell
+   Enter-PSSession -ComputerName dns1.internal.example -ConfigurationName DnsInventory -UseSSL
+   Get-DnsServerZone
+   ```
+
+   then add the server to `allowed_targets` in NetBox, create a DNS source with provider `windows_dns` and run a
+   **Dry run** ([Operations](../operations.md#troubleshooting-by-symptom)).
+
+Review regularly: the members of `DnsInventoryReaders`, that the service account is still absent from `DnsAdmins`, and
+the transcript directory (not rotated by Windows, see the exporter README).
+
 ## Configuration
 
 | Key | Required | Description |
