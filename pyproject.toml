@@ -46,6 +46,10 @@ docs = [
     "mkdocs-include-markdown-plugin==7.3.2",
 ]
 
+[project.entry-points."netbox_dns_inventory.providers"]
+axfr = "netbox_dns_inventory.providers.axfr:AxfrProvider"
+file_import = "netbox_dns_inventory.providers.file_import:FileImportProvider"
+
 [tool.setuptools.dynamic]
 version = { attr = "netbox_dns_inventory.__version__" }
 
@@ -54,7 +58,7 @@ where = ["."]
 include = ["netbox_dns_inventory*"]
 
 [tool.setuptools.package-data]
-netbox_dns_inventory = ["templates/**", "static/**", "locale/**/*.po", "locale/**/*.mo"]
+netbox_dns_inventory = ["templates/**", "static/**", "locale/**/*.po", "locale/**/*.mo", "providers/schemas/*.json"]
 
 [tool.ruff]
 line-length = 120
