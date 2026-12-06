@@ -163,6 +163,10 @@ jobs:
         run: msgfmt --check --check-format -o /dev/null netbox_dns_inventory/locale/tr/LC_MESSAGES/django.po
       # Only this plugin is installed here, so NetBox's schema generates without warnings of other apps: any warning
       # or error fails the step.
+      # The tests use their own test database; the schema generator reads content types from the main one.
+      - name: Migrate the main database for the schema generator
+        working-directory: netbox/netbox
+        run: python manage.py migrate --no-input
       - name: OpenAPI schema
         working-directory: netbox/netbox
         run: python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
