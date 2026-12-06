@@ -24,7 +24,9 @@ classifiers = [
     "Topic :: Internet :: Name Service (DNS)",
     "Topic :: System :: Networking",
 ]
-dependencies = []
+dependencies = [
+    "dnspython>=2.9,<3",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -35,6 +37,9 @@ dev = [
     "bandit==1.9.4",
     "pip-audit==2.10.1",
     "check-manifest==0.51",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.29",
 ]
 docs = [
     "mkdocs-material==9.8.2",
@@ -78,8 +83,13 @@ disallow_subclassing_any = false
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*"]
+module = ["dns.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*"]
 ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["."]
+addopts = "-q"
 
 [tool.coverage.run]
 source = ["netbox_dns_inventory"]

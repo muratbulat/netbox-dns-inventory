@@ -7,5 +7,6 @@
 | [0003](0003-correlation-scope-vrf-or-prefix-tag.md) | Correlation scope by VRF or prefix tag | Proposed |
 | [0004](0004-no-dns-name-writes-by-default.md) | No writes to `IPAddress.dns_name` by default | Proposed |
 | [0005](0005-repository-privacy-and-attribution-policy.md) | Repository privacy and attribution policy | Proposed |
+| [0006](0006-change-logging-of-sync-owned-models.md) | Change logging only for configuration models | Accepted |
 
 New ADRs use the template: Status, Date, Context, Decision, Consequences, Alternatives considered.

@@ -9,6 +9,9 @@ nav:
       - adr/0003-correlation-scope-vrf-or-prefix-tag.md
       - adr/0004-no-dns-name-writes-by-default.md
       - adr/0005-repository-privacy-and-attribution-policy.md
+      - adr/0006-change-logging-of-sync-owned-models.md
+  - Design notes:
+      - design/0001-phase-1-data-model.md
   - Contributing: contributing.md
   - Changelog: changelog.md
 theme:

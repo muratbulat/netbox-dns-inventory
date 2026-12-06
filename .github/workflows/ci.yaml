@@ -56,6 +56,17 @@ jobs:
       - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
       - run: pip-audit .
 
+  unit:
+    name: Unit tests (no NetBox)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "dnspython==2.9.2" "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
+      - run: pytest --cov=netbox_dns_inventory.normalize --cov-report=term-missing --cov-fail-under=95
+
   docs:
     name: Docs build
     runs-on: ubuntu-latest
