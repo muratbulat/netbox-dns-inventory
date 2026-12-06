@@ -23,6 +23,9 @@ from .models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
@@ -39,6 +42,9 @@ __all__ = (
     "DNSViewTable",
     "DNSZoneTable",
     "IPAssociationTable",
+    "LoadBalancerMemberTable",
+    "LoadBalancerTable",
+    "LoadBalancerVIPTable",
     "SourceZoneStateTable",
     "SyncRunTable",
     "ZoneGroupTable",
@@ -53,14 +59,14 @@ class ViewableObjectColumn(tables.Column):
     The user is the one the table was configured for; a table that was never configured shows nothing.
     """
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, attribute: str = "object", **kwargs: Any) -> None:
         kwargs.setdefault("orderable", False)
         kwargs.setdefault("empty_values", ())
         super().__init__(*args, **kwargs)
+        self.attribute = attribute
 
-    @staticmethod
-    def _visible(record: Any, table: Any) -> Any:
-        obj = record.object
+    def _visible(self, record: Any, table: Any) -> Any:
+        obj = getattr(record, self.attribute)
         if obj is None:
             return None
         return obj if can_view_object(getattr(table, "viewing_user", None), obj) else False
@@ -259,6 +265,130 @@ class DNSFindingTable(ViewingUserMixin, SafeExportTableMixin, NetBoxTable):
             "actions",
         )
         default_columns = ("pk", "id", "kind", "severity", "status", "view", "object", "last_seen")
+
+
+#
+# Load balancing
+#
+
+
+class LoadBalancerTable(ViewingUserMixin, SafeExportTableMixin, PrimaryModelTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
+    host = ViewableObjectColumn(verbose_name=_("Host"), attribute="host")
+    tenant = tables.Column(verbose_name=_("Tenant"), linkify=True)
+    environment_tag = tables.Column(verbose_name=_("Environment tag"), linkify=True)
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    vip_count = columns.LinkedCountColumn(
+        viewname="plugins:netbox_dns_inventory:loadbalancervip_list",
+        url_params={"load_balancer_id": "pk"},
+        verbose_name=_("VIPs"),
+    )
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancer_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancer
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "kind",
+            "host",
+            "tenant",
+            "environment_tag",
+            "origin",
+            "vip_count",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "kind", "host", "environment_tag", "origin", "vip_count")
+
+
+class LoadBalancerVIPTable(SafeExportTableMixin, PrimaryModelTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    load_balancer = tables.Column(verbose_name=_("Load balancer"), linkify=True)
+    kind = columns.ChoiceFieldColumn(
+        verbose_name=_("Kind"),
+        accessor="load_balancer__get_kind_display",
+        color=lambda record: record.load_balancer.get_kind_color(),
+        orderable=False,
+    )
+    ip_address = tables.Column(verbose_name=_("IP address"), linkify=True)
+    protocol = columns.ChoiceFieldColumn(verbose_name=_("Protocol"))
+    hostnames = columns.ArrayColumn(verbose_name=_("Host names"), orderable=False)
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    member_count = columns.LinkedCountColumn(
+        viewname="plugins:netbox_dns_inventory:loadbalancermember_list",
+        url_params={"vip_id": "pk"},
+        verbose_name=_("Members"),
+    )
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancervip_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancerVIP
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "load_balancer",
+            "kind",
+            "ip_address",
+            "protocol",
+            "port",
+            "hostnames",
+            "origin",
+            "member_count",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "id", "name", "load_balancer", "ip_address", "protocol", "port", "member_count")
+
+
+class LoadBalancerMemberTable(ViewingUserMixin, SafeExportTableMixin, PrimaryModelTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    vip = tables.Column(verbose_name=_("VIP"), linkify=True)
+    load_balancer = tables.Column(
+        verbose_name=_("Load balancer"), accessor="vip__load_balancer", linkify=True, orderable=False
+    )
+    target = ViewableObjectColumn(verbose_name=_("Target"), attribute="target")
+    state = columns.ChoiceFieldColumn(verbose_name=_("State"))
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancermember_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancerMember
+        fields = (
+            "pk",
+            "id",
+            "vip",
+            "load_balancer",
+            "target",
+            "address",
+            "port",
+            "weight",
+            "state",
+            "match",
+            "origin",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "id", "vip", "target", "address", "port", "weight", "state", "match")
 
 
 #

@@ -13,6 +13,9 @@ from .types import (
     DNSViewType,
     DNSZoneType,
     IPAssociationType,
+    LoadBalancerMemberType,
+    LoadBalancerType,
+    LoadBalancerVIPType,
     SourceZoneStateType,
     SyncRunType,
     ZoneGroupType,
@@ -58,3 +61,12 @@ class DNSInventoryQuery:
 
     dns_record_change: DNSRecordChangeType = strawberry_django.field()
     dns_record_change_list: list[DNSRecordChangeType] = strawberry_django.field()
+
+    dns_load_balancer: LoadBalancerType = strawberry_django.field()
+    dns_load_balancer_list: list[LoadBalancerType] = strawberry_django.field()
+
+    dns_lb_vip: LoadBalancerVIPType = strawberry_django.field()
+    dns_lb_vip_list: list[LoadBalancerVIPType] = strawberry_django.field()
+
+    dns_lb_member: LoadBalancerMemberType = strawberry_django.field()
+    dns_lb_member_list: list[LoadBalancerMemberType] = strawberry_django.field()

@@ -26,6 +26,9 @@ from netbox_dns_inventory.models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
@@ -110,6 +113,24 @@ class DNSFindingViewSet(NetBoxModelViewSet):
     queryset = DNSFinding.objects.all()
     serializer_class = serializers.DNSFindingSerializer
     filterset_class = filtersets.DNSFindingFilterSet
+
+
+class LoadBalancerViewSet(NetBoxModelViewSet):
+    queryset = LoadBalancer.objects.prefetch_related("host")
+    serializer_class = serializers.LoadBalancerSerializer
+    filterset_class = filtersets.LoadBalancerFilterSet
+
+
+class LoadBalancerVIPViewSet(NetBoxModelViewSet):
+    queryset = LoadBalancerVIP.objects.all()
+    serializer_class = serializers.LoadBalancerVIPSerializer
+    filterset_class = filtersets.LoadBalancerVIPFilterSet
+
+
+class LoadBalancerMemberViewSet(NetBoxModelViewSet):
+    queryset = LoadBalancerMember.objects.prefetch_related("target")
+    serializer_class = serializers.LoadBalancerMemberSerializer
+    filterset_class = filtersets.LoadBalancerMemberFilterSet
 
 
 class SyncRunViewSet(NetBoxReadOnlyModelViewSet):

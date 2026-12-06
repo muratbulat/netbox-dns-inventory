@@ -1,6 +1,6 @@
 """Global search indexes.
 
-Sources, views and zones are indexed when ``global_search`` is enabled (default). Record sets and records are written
+Sources, views, zones, load balancers and VIPs are indexed when ``global_search`` is enabled (default). Record sets and records are written
 with set-based SQL by the sync engine, which bypasses NetBox's search-cache signals, so their indexes are opt-in
 through ``global_search_records`` (default off) and are only as fresh as the last save of each object.
 """
@@ -8,7 +8,7 @@ through ``global_search_records`` (default off) and are only as fresh as the las
 from netbox.plugins import get_plugin_config
 from netbox.search import SearchIndex
 
-from .models import DNSRecord, DNSRRset, DNSSource, DNSView, DNSZone
+from .models import DNSRecord, DNSRRset, DNSSource, DNSView, DNSZone, LoadBalancer, LoadBalancerVIP
 
 
 class DNSSourceIndex(SearchIndex):
@@ -53,7 +53,27 @@ class DNSRecordIndex(SearchIndex):
     display_attrs = ("rrset", "state", "ttl")
 
 
-CONFIG_INDEXES = [DNSSourceIndex, DNSViewIndex, DNSZoneIndex]
+class LoadBalancerIndex(SearchIndex):
+    model = LoadBalancer
+    fields = (
+        ("name", 100),
+        ("description", 500),
+        ("comments", 5000),
+    )
+    display_attrs = ("kind", "origin", "description")
+
+
+class LoadBalancerVIPIndex(SearchIndex):
+    model = LoadBalancerVIP
+    fields = (
+        ("name", 100),
+        ("description", 500),
+        ("comments", 5000),
+    )
+    display_attrs = ("load_balancer", "ip_address", "protocol", "port")
+
+
+CONFIG_INDEXES = [DNSSourceIndex, DNSViewIndex, DNSZoneIndex, LoadBalancerIndex, LoadBalancerVIPIndex]
 RECORD_INDEXES = [DNSRRsetIndex, DNSRecordIndex]
 ALL_INDEXES = CONFIG_INDEXES + RECORD_INDEXES
 

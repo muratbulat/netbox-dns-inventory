@@ -13,7 +13,7 @@ class SearchIndexTest(TestCase):
 
     def test_record_indexes_are_opt_in(self) -> None:
         indexes = search.get_indexes(True, True)
-        self.assertEqual(len(indexes), 5)
+        self.assertEqual(len(indexes), 7)
         for index in indexes:
             self.assertTrue(issubclass(index, SearchIndex))
 
