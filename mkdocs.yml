@@ -8,6 +8,7 @@ nav:
   - Correlation: correlation.md
   - Load balancers: load-balancers.md
   - User interface: ui.md
+  - Reports: reports.md
   - Events and change feed: events.md
   - Architecture decisions:
       - adr/index.md
