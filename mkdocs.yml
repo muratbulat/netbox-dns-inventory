@@ -2,14 +2,29 @@ site_name: NetBox DNS Inventory
 strict: true
 nav:
   - Home: index.md
-  - Data model: models.md
+  - Installation: installation.md
   - Configuration: configuration.md
-  - Synchronization: sync.md
-  - Correlation: correlation.md
-  - Load balancers: load-balancers.md
-  - User interface: ui.md
-  - Reports: reports.md
-  - Events and change feed: events.md
+  - Operations runbook: operations.md
+  - Upgrading: upgrading.md
+  - Concepts:
+      - Data model: models.md
+      - Synchronization: sync.md
+      - Correlation: correlation.md
+      - Load balancers: load-balancers.md
+      - User interface: ui.md
+      - Topology view: topology.md
+      - Dashboards and metrics: dashboards.md
+      - Reports: reports.md
+      - Events and change feed: events.md
+      - Normalization library: normalization.md
+  - Providers:
+      - providers/index.md
+      - providers/axfr.md
+      - providers/windows-dns.md
+      - providers/file-import.md
+      - providers/json-schema-v1.md
+  - API: api.md
+  - Security: security.md
   - Architecture decisions:
       - adr/index.md
       - adr/0001-independent-plugin.md
@@ -26,16 +41,12 @@ nav:
       - adr/0012-change-retention.md
   - Design notes:
       - design/0001-phase-1-data-model.md
-  - Normalization library: normalization.md
-  - Providers:
-      - providers/index.md
-      - providers/axfr.md
-      - providers/windows-dns.md
-      - providers/file-import.md
-      - providers/json-schema-v1.md
-  - Security: security.md
-  - Contributing: contributing.md
-  - Changelog: changelog.md
+  - Project:
+      - Translation: i18n.md
+      - Third-party components: third-party.md
+      - Contributing: contributing.md
+      - Releasing: releasing.md
+      - Changelog: changelog.md
 theme:
   name: material
   language: en
@@ -61,3 +72,6 @@ markdown_extensions:
 plugins:
   - search
   - include-markdown
+validation:
+  links:
+    anchors: warn

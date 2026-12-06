@@ -58,6 +58,11 @@ jobs:
       - run: pip install bandit==1.9.4 pip-audit==2.10.1
       - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
       - run: pip-audit .
+      # The windows extra (pypsrp and its dependencies) is not covered by "pip-audit ." (no extras support).
+      - name: pip-audit the windows extra
+        run: |
+          pip install --quiet --target "$RUNNER_TEMP/audit-windows" ".[windows]"
+          pip-audit --path "$RUNNER_TEMP/audit-windows"
 
   unit:
     name: Unit tests (no NetBox)
@@ -137,6 +142,9 @@ jobs:
                   | awk -F/ '{print $3}' | sort -V | tail -1)
             echo "ref=$tag" >> "$GITHUB_OUTPUT"; fi
       - run: git clone --depth 1 --branch "${{ steps.ref.outputs.ref }}" https://github.com/netbox-community/netbox.git netbox
+      # The translation gate (netbox_dns_inventory.tests.test_i18n) runs Django's makemessages and msgfmt.
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext
       - run: pip install -r netbox/requirements.txt coverage[toml]==7.18.0
       # With dependencies: the plugin needs dnspython[idna], which NetBox does not install.
       - run: pip install -e plugin
@@ -149,3 +157,38 @@ jobs:
         run: |
           coverage run --rcfile=../../plugin/pyproject.toml manage.py test netbox_dns_inventory -v 2
           coverage report --rcfile=../../plugin/pyproject.toml
+      # The Turkish catalog holds every translatable string and has no empty or fuzzy entry (also part of the tests).
+      - name: Translation catalog
+        working-directory: plugin
+        run: msgfmt --check --check-format -o /dev/null netbox_dns_inventory/locale/tr/LC_MESSAGES/django.po
+      # Only this plugin is installed here, so NetBox's schema generates without warnings of other apps: any warning
+      # or error fails the step.
+      # The tests use their own test database; the schema generator reads content types from the main one.
+      - name: Migrate the main database for the schema generator
+        working-directory: netbox/netbox
+        run: python manage.py migrate --no-input
+      - name: OpenAPI schema
+        working-directory: netbox/netbox
+        run: python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
+
+  package:
+    name: Build, SBOM and release checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install build==1.6.1 twine==7.0.0 check-manifest==0.51 cyclonedx-bom==9.0.2
+      # Wheel and sdist (nothing is published or uploaded) and the long-description check.
+      - name: Build and check the distributions
+        run: make BIN= DIST="$RUNNER_TEMP/dist" check-dist
+      - name: Manifest covers every tracked file
+        run: make BIN= check-manifest
+      # Generation is validated only; the SBOM is not kept as an artifact.
+      - name: CycloneDX SBOM can be generated
+        run: make BIN= DIST="$RUNNER_TEMP/dist" SCRATCH="$RUNNER_TEMP/dnsinv" sbom
+      - name: Build is reproducible
+        run: make BIN= reproducible

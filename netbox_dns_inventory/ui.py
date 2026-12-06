@@ -29,8 +29,10 @@ __all__ = (
     "outline_badge",
     "request_cache",
     "vip_badge",
+    "vip_badge_html",
     "vip_badges",
     "vip_label",
+    "vip_url",
 )
 
 APP = "netbox_dns_inventory"
@@ -114,6 +116,13 @@ def vip_label(mark: Any, through_cname: bool = False, *, via_member: bool = Fals
     return " \u00b7 ".join([text, *suffixes])
 
 
+def vip_url(mark: Any) -> str | None:
+    """The page a VIP badge links to (the VIP, when it is a plugin object)."""
+    if mark.vip_id:
+        return str(reverse(f"plugins:{APP}:loadbalancervip", kwargs={"pk": mark.vip_id}))
+    return None
+
+
 def vip_badge(
     mark: Any, through_cname: bool = False, *, via_member: bool = False, url: str | None = None
 ) -> SafeString:
@@ -128,8 +137,11 @@ def vip_badge(
     """
     label = vip_label(mark, through_cname, via_member=via_member)
     title = gettext("Reaches a virtual IP address: %(label)s") % {"label": label}
-    if url is None and mark.vip_id:
-        url = reverse(f"plugins:{APP}:loadbalancervip", kwargs={"pk": mark.vip_id})
+    return vip_badge_html(label, title, url if url is not None else vip_url(mark))
+
+
+def vip_badge_html(label: str, title: str, url: str | None = None) -> SafeString:
+    """The markup of a VIP badge. ``static/netbox_dns_inventory/topology.js`` builds the same markup in the browser."""
     if url:
         return format_html(
             '<a class="{} text-decoration-none" href="{}" title="{}" data-dnsinv-vip="1">'

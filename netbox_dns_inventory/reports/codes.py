@@ -178,7 +178,12 @@ def explain(code: str, facts: Mapping[str, Any] | None = None) -> str:
     template = _WHY.get(code)
     if template is None:
         return str(code)
-    return str(template).format_map(_Facts(facts or {}))
+    text = str(template).format_map(_Facts(facts or {}))
+    hidden = (facts or {}).get("hidden_count")
+    if isinstance(hidden, int) and not isinstance(hidden, bool) and hidden > 0:
+        # Entries the reader may not view were removed from the facts (reports/visibility.py).
+        text += " " + str(_("({count} more not shown: no permission to view them.)")).format(count=hidden)
+    return text
 
 
 def reason_label(code: str) -> str:

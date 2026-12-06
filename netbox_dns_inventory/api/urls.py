@@ -1,8 +1,9 @@
 """REST API URL patterns for NetBox DNS Inventory."""
 
+from django.urls import path
 from netbox.api.routers import NetBoxRouter
 
-from . import views
+from . import topology_views, views
 
 app_name = "netbox_dns_inventory"
 
@@ -24,4 +25,8 @@ router.register("load-balancers", views.LoadBalancerViewSet)
 router.register("lb-vips", views.LoadBalancerVIPViewSet)
 router.register("lb-members", views.LoadBalancerMemberViewSet)
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("topology/", topology_views.TopologyView.as_view(), name="topology"),
+    path("metrics/", topology_views.MetricsView.as_view(), name="metrics"),
+    *router.urls,
+]

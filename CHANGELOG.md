@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse
+  zones, device or VM name and status, IP status, source names, CNAME chains, load balancer names) are removed per
+  user unless the user may view that object; only a count (`hidden_count`) remains. One function
+  (`reports.visibility.details_for_user`) serves REST, GraphQL, the UI, report tables, exports and the "why" text;
+  event payloads carry target-only data. New unused-record findings store the IDs of the IP address and host.
+- Findings of sources, views, runs, VIPs and members are visible to operators with `view` on those objects (they were
+  superuser-only); unknown target types stay hidden. Report pages now honour object permission constraints on findings.
+- The change log of findings omits `fingerprint` as well as `details`, and a finding's text no longer contains a
+  fragment of the fingerprint.
+- Findings are visible only together with their target (ADR-0009 amendment): `details` (FQDN, record data, addresses,
+  zone) no longer reach users who may view findings but not the underlying records, in REST, GraphQL, the UI, exports,
+  search and workflow edits; the change log no longer stores `details` of findings.
+- Windows DNS sources cannot disable TLS (`ssl: false`, `insecure_skip_verify: true`) unless the operator sets
+  `allow_insecure_winrm`, and `ca_bundle` must be inside the new `ca_dirs` setting (empty: denied). Both checks run
+  when the source is saved and at run time.
+- Topology and VIP labels use only data the user may view; the metrics endpoint no longer runs the server aggregation,
+  bounds the runs it reads and caches its output for 30 s per user and permission set.
+- `pip-audit` in CI also audits the `windows` extra.
+- Saving a source no longer hides unexpected errors of the provider configuration check; they surface as a generic
+  validation error and are logged.
 - Derived inventory rows follow record visibility: sightings, IP associations, change records and records are listed,
   searched, exported and returned by REST and GraphQL only when the user may view the record and its record set
   (ADR-0009; permission model in the security page). Existing permission sets for these models also need `view` on
@@ -33,6 +53,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Documentation: installation guide (with a first AXFR source and a file import), complete settings reference with
+  types and defaults, operator runbook (scheduling, held runs, replica divergence, stale and absent records,
+  re-correlation, retention, troubleshooting by symptom, logging, backup and restore, upgrade procedure), REST and
+  GraphQL guide with examples, upgrade notes, translation guide with glossary, and release notes for maintainers.
+  The Windows DNS guide has a step-by-step least-privilege setup (read DACL, JEA endpoint, verification); the AXFR guide
+  covers TSIG key generation for BIND, Knot and NSD, allow-listing, and states that Windows DNS has no TSIG for zone
+  transfers.
+- CI gates: the Turkish catalog must contain every translatable string of the source and have no empty, fuzzy,
+  obsolete or unused entry and valid placeholders (`netbox_dns_inventory.tests.test_i18n`, `msgfmt --check`); NetBox's
+  OpenAPI schema must validate without warnings (`manage.py spectacular --validate --fail-on-warn`, and
+  `netbox_dns_inventory.tests.test_openapi` for the plugin's own endpoints); a package job builds the wheel and sdist,
+  runs `twine check` and `check-manifest`, generates a CycloneDX SBOM and checks that the build is reproducible.
+- Makefile targets `i18n`, `openapi`, `build`, `check-dist`, `check-manifest`, `sbom`, `reproducible` and
+  `release-checks`; release tools (`build`, `twine`, `cyclonedx-bom`) in the `dev` extras.
+- Topology view (Phase 7): a Topology tab on record sets, IP addresses, virtual machines, devices and load balancer VIPs
+  (name, CNAME chain, IP address, NAT, VIP, members, host). Cytoscape.js 3.35.0 is vendored (MIT, no CDN), nodes load
+  lazily on click, and every graph has an equivalent server-rendered table of nodes and relationships with Expand
+  buttons. Bounded REST endpoint `topology/` (depth 3, `topology_max_nodes`, `truncated` flag, constant query count);
+  objects a user may not view are omitted. See `docs/topology.md` and `docs/third-party.md`.
+- Dashboard widgets "DNS source health" and "DNS changes (last 24 hours)", and the source health page
+  (`health/`: per source and per server last success, duration, records, failures, replica divergence) with a
+  formula-safe CSV export.
+- Optional Prometheus metrics endpoint `metrics/` (`metrics_enabled`, default off; `view_dnssource`), hand-written
+  exposition format, aggregate numbers only. See `docs/dashboards.md`.
 - Reports (Phase 6): unused DNS record candidates with eleven reasons (`no_netbox_ip`, `ip_deprecated`,
   `ip_unassigned`, `orphan_ptr`, `orphan_forward`, `dangling_cname`, `cname_loop`, `stale_dynamic`, `not_seen`,
   `name_mismatch`, `empty_zone`), scores, severities and a translated "why"; consistency reports `fwd_rev_mismatch`,
@@ -141,3 +185,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Turkish translation.
 - Documentation of the data model and configuration.
 - Development tooling: ruff, mypy (strict), pre-commit with gitleaks and a commit-message attribution check, CI workflow.
+
+### Fixed
+- Providers written against the documented constructor and `check_source_config` signatures work again: the new
+  `operator` keyword is passed only to providers that declare it (documented, `api_version` stays 1).
+- The "why" column of the report tables no longer raises with Django 6.
+- The GraphQL `object_type` of a finding resolves (it failed for findings that point at an object).

@@ -9,6 +9,8 @@ from __future__ import annotations
 import abc
 import base64
 import enum
+import functools
+import inspect
 import logging
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -17,6 +19,25 @@ from typing import Any, ClassVar
 from .errors import ProviderError, scrub
 from .secrets import Secret
 from .targets import TargetPolicy
+
+
+@functools.lru_cache(maxsize=256)
+def accepts_keyword(target: Any, name: str) -> bool:
+    """Whether the callable ``target`` (a class or a bound method) takes the keyword argument ``name``.
+
+    Keywords added to the provider contract later (such as ``operator``) are passed only to providers that declare
+    them (or ``**kwargs``), so providers written against the first documented signature keep working. Cached per
+    callable: the signature of a provider class does not change while the process runs.
+    """
+    try:
+        parameters = inspect.signature(target).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(
+        p.kind is inspect.Parameter.VAR_KEYWORD
+        or (p.name == name and p.kind in (inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD))
+        for p in parameters
+    )
 
 
 class Capability(enum.Flag):
@@ -136,8 +157,12 @@ class BaseProvider(abc.ABC):
         limits: Limits | None = None,
         logger: logging.Logger | None = None,
         target_policy: TargetPolicy | None = None,
+        operator: Mapping[str, Any] | None = None,
     ) -> None:
         self.config: Mapping[str, Any] = dict(config)
+        # Operator settings (PLUGINS_CONFIG) a provider may need to judge a source configuration; a source's own
+        # ``config`` cannot set them. Missing keys mean the safe (deny) value.
+        self.operator: Mapping[str, Any] = dict(operator or {})
         self._secrets: dict[str, Secret] = {
             k: (v if isinstance(v, Secret) else Secret(str(v))) for k, v in (secrets or {}).items()
         }
@@ -164,7 +189,12 @@ class BaseProvider(abc.ABC):
     # -- interface -----------------------------------------------------------------------------------------
     @classmethod
     def check_source_config(
-        cls, config: Mapping[str, Any], *, secret_supplied: bool, import_roots: Sequence[str] = ()
+        cls,
+        config: Mapping[str, Any],
+        *,
+        secret_supplied: bool,
+        import_roots: Sequence[str] = (),
+        operator: Mapping[str, Any] | None = None,
     ) -> list[str]:
         """Configuration problems of a source, checked when the source is saved (before any run).
 
@@ -173,7 +203,7 @@ class BaseProvider(abc.ABC):
         Providers whose configuration depends on run-time inputs override this.
         """
         placeholders = dict.fromkeys(cls.secret_fields, SECRET_PLACEHOLDER) if secret_supplied else {}
-        return cls(config, placeholders).validate_config()
+        return cls(config, placeholders, operator=operator).validate_config()
 
     @abc.abstractmethod
     def validate_config(self) -> list[str]:

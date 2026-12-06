@@ -1,0 +1,135 @@
+{% extends 'generic/object.html' %}
+{% load i18n static dnsinv_ui %}
+
+{% comment %}
+Topology tab (views_topology.py). Context: payload (graph as in the REST API), node_rows, edge_rows, depth, script_config.
+The canvas is a visual aid and hidden from assistive technology; the two tables below it hold the same nodes and
+relationships and are the accessible equivalent. No inline script or style: the data is a JSON script tag.
+All names are escaped by the template engine.
+{% endcomment %}
+
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'netbox_dns_inventory/topology.css' %}">
+{% endblock head %}
+
+{% block content %}
+  <div class="row">
+    <div class="col col-12">
+      <div class="card mb-3" data-dnsinv-panel="topology">
+        <h2 class="card-header">{% trans "Topology" %}</h2>
+        <div class="card-body">
+          <p class="text-body-secondary">
+            {% trans "How this object is connected: DNS names and CNAME aliases, IP addresses, NAT, load balancer VIPs, members, and the virtual machines and devices behind them. Select a node to load its neighbours." %}
+          </p>
+          <form method="get" class="row g-2 align-items-end mb-3">
+            <div class="col-auto">
+              <label class="form-label" for="dnsinv-depth">{% trans "Hops from this object" %}</label>
+              <select class="form-select" id="dnsinv-depth" name="depth">
+                {% for n in depths %}<option value="{{ n }}"{% if n == depth %} selected{% endif %}>{{ n }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">{% trans "Apply" %}</button></div>
+          </form>
+
+          <div id="dnsinv-topology-status" role="status" aria-live="polite" class="visually-hidden"></div>
+          {% if payload.truncated %}
+            <div class="alert alert-warning" role="status" data-dnsinv-truncated>
+              {% blocktrans with limit=payload.max_nodes %}The graph is truncated: it reached the limit of {{ limit }} nodes. Reduce the number of hops or expand single nodes.{% endblocktrans %}
+            </div>
+          {% endif %}
+          {% if not payload %}
+            <div class="alert alert-info" role="status">{% trans "Nothing to show: you may not view this object." %}</div>
+          {% else %}
+            <p class="text-body-secondary mb-2" id="dnsinv-graph-note">
+              {% trans "The diagram is a visual aid. The tables below list every node and every relationship and offer the same actions." %}
+            </p>
+            <div id="dnsinv-graph" class="dnsinv-graph" data-dnsinv-topology aria-hidden="true"></div>
+            <noscript><p class="text-body-secondary">{% trans "The diagram needs JavaScript. The tables below contain the same information." %}</p></noscript>
+
+            <h3 class="h5 mt-3">{% trans "Legend" %}</h3>
+            <ul class="list-inline mb-0" data-dnsinv-legend>
+              {% for type, label in legend %}
+                <li class="list-inline-item"><span class="dnsinv-swatch dnsinv-swatch-{{ type }}" aria-hidden="true"></span> {{ label }}</li>
+              {% endfor %}
+              <li class="list-inline-item"><span class="{{ vip_badge_class }}"><i class="mdi mdi-lan-connect" aria-hidden="true"></i> VIP</span> {% trans "marks a virtual IP address or a name that reaches one" %}</li>
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if payload %}
+        <div class="card mb-3" data-dnsinv-panel="topology-nodes">
+          <h2 class="card-header">{% trans "Nodes" %} <span class="badge text-bg-secondary ms-2" id="dnsinv-node-count">{{ node_rows|length }}</span></h2>
+          <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0" id="dnsinv-nodes">
+              <caption class="visually-hidden">{% trans "Nodes of the topology graph: the accessible equivalent of the diagram" %}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{% trans "Name" %}</th>
+                  <th scope="col">{% trans "Type" %}</th>
+                  <th scope="col">{% trans "Details" %}</th>
+                  <th scope="col">{% trans "VIP" %}</th>
+                  <th scope="col" class="text-end">{% trans "Hops" %}</th>
+                  <th scope="col">{% trans "Actions" %}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for node in node_rows %}
+                  <tr data-node-id="{{ node.id }}">
+                    <th scope="row">{% if node.url %}<a href="{{ node.url }}">{{ node.label }}</a>{% else %}{{ node.label }}{% endif %}</th>
+                    <td>{{ node.type_label }}</td>
+                    <td>{{ node.detail }}</td>
+                    <td>{% if node.vip %}{% dnsinv_vip_node_badge node.vip %}{% endif %}</td>
+                    <td class="text-end">{{ node.distance }}</td>
+                    <td>
+                      {% if node.expandable %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-dnsinv-expand="{{ node.id }}" data-dnsinv-name="{{ node.label }}" aria-label="{% blocktrans with name=node.label %}Expand {{ name }}{% endblocktrans %}">{% trans "Expand" %}</button>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mb-3" data-dnsinv-panel="topology-edges">
+          <h2 class="card-header">{% trans "Relationships" %} <span class="badge text-bg-secondary ms-2" id="dnsinv-edge-count">{{ edge_rows|length }}</span></h2>
+          <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0" id="dnsinv-edges">
+              <caption class="visually-hidden">{% trans "Relationships between the nodes of the topology graph" %}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{% trans "From" %}</th>
+                  <th scope="col">{% trans "Relationship" %}</th>
+                  <th scope="col">{% trans "To" %}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for edge in edge_rows %}
+                  <tr>
+                    <td>{{ edge.source.label }} <span class="text-body-secondary">({{ edge.source.type_label }})</span></td>
+                    <td>{{ edge.label }}</td>
+                    <td>{{ edge.target.label }} <span class="text-body-secondary">({{ edge.target.type_label }})</span></td>
+                  </tr>
+                {% empty %}
+                  <tr data-dnsinv-empty><td colspan="3" class="text-body-secondary">{% trans "No relationships found." %}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {{ script_config|json_script:"dnsinv-topology-data" }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}
+
+{% block javascript %}
+  {{ block.super }}
+  {% if payload %}
+    <script src="{% static 'netbox_dns_inventory/vendor/cytoscape/cytoscape.min.js' %}"></script>
+    <script src="{% static 'netbox_dns_inventory/topology.js' %}"></script>
+  {% endif %}
+{% endblock javascript %}

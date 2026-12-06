@@ -3,12 +3,13 @@
 import uuid
 from collections.abc import Callable
 from typing import Any
+from unittest import mock
 
 from core.models import ObjectChange, ObjectType
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError, RestrictedError
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from ipam.models import VRF, IPAddress
 from netbox.context_managers import event_tracking
 from netbox.models.features import ChangeLoggingMixin
@@ -178,6 +179,46 @@ class ValidatorTest(TestCase):
         self.assertIn("config", ctx.exception.message_dict)
         source.config = {"format": "json"}
         source.full_clean()
+
+    def test_source_clean_surfaces_unexpected_errors_generically(self) -> None:
+        from netbox_dns_inventory.providers.file_import import FileImportProvider  # noqa: PLC0415
+
+        source = DNSSource(name="s2", provider="file_import", view=make_view(), config={"format": "json"})
+        with (
+            mock.patch.object(FileImportProvider, "check_source_config", side_effect=OSError("/srv/secret/path")),
+            self.assertLogs("netbox_dns_inventory.models.sources", level="ERROR") as logs,
+            self.assertRaises(ValidationError) as ctx,
+        ):
+            source.full_clean()
+        shown = " ".join(ctx.exception.message_dict["config"])
+        self.assertNotIn("/srv/secret/path", shown)
+        self.assertNotIn("/srv/secret/path", " ".join(logs.output))
+        self.assertIn("OSError", " ".join(logs.output))
+        self.assertIsNone(logs.records[0].exc_info)
+
+    def test_source_clean_reports_provider_errors(self) -> None:
+        from netbox_dns_inventory.providers.errors import ConfigError  # noqa: PLC0415
+        from netbox_dns_inventory.providers.file_import import FileImportProvider  # noqa: PLC0415
+
+        source = DNSSource(name="s3", provider="file_import", view=make_view(), config={"format": "json"})
+        with (
+            mock.patch.object(FileImportProvider, "check_source_config", side_effect=ConfigError("bad format")),
+            self.assertRaises(ValidationError) as ctx,
+        ):
+            source.full_clean()
+        self.assertEqual(ctx.exception.message_dict["config"], ["bad format"])
+
+    def test_windows_source_cannot_disable_tls_without_the_operator_setting(self) -> None:
+        config = {"host": "dns1.internal.example", "insecure_skip_verify": True}
+        source = DNSSource(name="w1", provider="windows_dns", view=make_view(), config=config)
+        with self.assertRaises(ValidationError) as ctx:
+            source.full_clean()
+        self.assertTrue(any("allow_insecure_winrm" in m for m in ctx.exception.message_dict["config"]))
+        with override_settings(PLUGINS_CONFIG={"netbox_dns_inventory": {"allow_insecure_winrm": True}}):
+            try:
+                source.full_clean()
+            except ValidationError as exc:  # other problems (for example a missing pypsrp) are not the subject
+                self.assertFalse(any("allow_insecure_winrm" in m for m in exc.message_dict.get("config", [])))
 
 
 class ZoneTest(TestCase):

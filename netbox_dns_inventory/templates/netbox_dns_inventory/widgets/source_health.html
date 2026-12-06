@@ -1,0 +1,33 @@
+{% load i18n dnsinv_ui %}
+{% if not allowed %}
+  <p class="text-body-secondary">{% trans "You do not have permission to view DNS sources." %}</p>
+{% else %}
+  <table class="table table-sm mb-1" data-dnsinv-widget="source-health">
+    <caption class="visually-hidden">{% trans "Health of every DNS source" %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{% trans "Source" %}</th>
+        <th scope="col">{% trans "Status" %}</th>
+        <th scope="col">{% trans "Last success" %}</th>
+        <th scope="col" class="text-end">{% trans "Duration (s)" %}</th>
+        <th scope="col" class="text-end">{% trans "Records" %}</th>
+        <th scope="col" class="text-end">{% blocktrans %}Failed (last {{ window }}){% endblocktrans %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <th scope="row"><a href="{{ row.source_obj.get_absolute_url }}">{{ row.source }}</a></th>
+          <td>{% dnsinv_status_badge row.status row.status_color row.status_value %}</td>
+          <td>{{ row.last_success|date:"Y-m-d H:i"|default:"&mdash;" }}</td>
+          <td class="text-end">{% if row.last_duration is not None %}{{ row.last_duration }}{% else %}&mdash;{% endif %}</td>
+          <td class="text-end">{{ row.records }}</td>
+          <td class="text-end">{{ row.runs_failed }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-body-secondary">{% trans "No DNS source is visible to you." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <a href="{{ health_url }}">{% trans "Source health details" %}</a>
+{% endif %}

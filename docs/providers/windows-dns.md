@@ -70,18 +70,71 @@ a JSON object such as `{"username": "EXAMPLE\\svc-dnsinv", "password": "..."}` i
 with `DNSINV_` or in a file inside a configured secret directory, and reference it with `env:` or `file:` (see
 [Secrets](index.md#secrets) and ADR-0008). They never appear in the API, in logs or in error messages.
 
+## Least-privilege setup, step by step
+
+The following sequence sets up one DNS server and one service account from scratch. Names are reserved examples
+(`EXAMPLE` domain, `internal.example`); replace them. A domain administrator runs steps 1 to 3 once per domain, a
+server administrator steps 4 to 6 on each DNS server. **These scripts change the Windows side only. The plugin never
+writes to DNS.**
+
+1. **Create the accounts.** A group managed service account for the JEA endpoint and an AD group for the collector
+   accounts (names as in `DnsInventory.pssc`):
+
+   ```powershell
+   New-ADServiceAccount -Name gmsa-dnsinv -DNSHostName dns1.internal.example `
+       -PrincipalsAllowedToRetrieveManagedPassword 'DnsServers'
+   New-ADGroup -Name DnsInventoryReaders -GroupScope Global
+   Add-ADGroupMember -Identity DnsInventoryReaders -Members svc-dnsinv   # the collector account
+   ```
+
+   Install the gMSA on every DNS server (`Install-ADServiceAccount gmsa-dnsinv`). Neither account is added to
+   `DnsAdmins`, `Domain Admins` or any other privileged group.
+2. **Grant the read DACL** (AD-integrated zones; Generic Read, inherited, on the `MicrosoftDNS` containers in the
+   DomainDnsZones and ForestDnsZones partitions and in `CN=System`). Check what it would do first:
+
+   ```powershell
+   .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=internal,DC=example' -WhatIf
+   .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=internal,DC=example'
+   ```
+
+   The script uses `dsacls.exe` (RSAT AD DS tools), warns when a container does not exist (for example when the forest
+   partition is not used) and warns when the account is a member of `DnsAdmins`. It grants nothing else: no write, no
+   `DnsAdmins`, no administrative rights on the server. For zones that are **not** AD-integrated (file-backed zones) the DACL does not apply; that
+   the endpoint reads them without further rights is one of the points to [validate on a real server](#what-to-validate-on-a-real-server).
+3. **Check the result** with `dsacls 'CN=MicrosoftDNS,DC=DomainDnsZones,DC=internal,DC=example'`: the account should
+   appear with `Generic Read` only, inherited to descendant objects.
+4. **Prepare WinRM over HTTPS** on the DNS server (listener on 5986 with a certificate for the server's name, no
+   `AllowUnencrypted`).
+5. **Edit and install the JEA endpoint** (elevated PowerShell on the DNS server): set `GroupManagedServiceAccount` and
+   the `RoleDefinitions` group in `DnsInventory.pssc`, then run `Install-DnsInventoryJea.ps1` (use `-WhatIf` first).
+   It copies the role capability, protects the transcript directory and registers the endpoint `DnsInventory`.
+   Check it with `Get-PSSessionConfiguration -Name DnsInventory` and `Get-PSSessionCapability -ConfigurationName DnsInventory -Username 'EXAMPLE\svc-dnsinv'`:
+   the list must contain only the five `Get-DnsServer*` cmdlets.
+6. **Test as the collector account** from a management host:
+
+   ```powershell
+   Enter-PSSession -ComputerName dns1.internal.example -ConfigurationName DnsInventory -UseSSL
+   Get-DnsServerZone
+   ```
+
+   then add the server to `allowed_targets` in NetBox, create a DNS source with provider `windows_dns` and run a
+   **Dry run** ([Operations](../operations.md#troubleshooting-by-symptom)).
+
+Review regularly: the members of `DnsInventoryReaders`, that the service account is still absent from `DnsAdmins`, and
+the transcript directory (not rotated by Windows, see the exporter README).
+
 ## Configuration
 
 | Key | Required | Description |
 | --- | --- | --- |
 | `host` | yes | host name (preferred) or IP address of the DNS server. The name is used to verify the TLS certificate and to build the Kerberos service name |
 | `port` | no | default 5986 (HTTPS) or 5985 when `ssl` is false; must be allowed (see below) |
-| `ssl` | no | default `true`. `false` uses HTTP with mandatory WinRM message encryption (no plain text); prefer HTTPS |
+| `ssl` | no | default `true`. `false` uses HTTP with mandatory WinRM message encryption (no plain text); prefer HTTPS. Refused unless the operator sets `allow_insecure_winrm` |
 | `auth` | no | `negotiate` (default), `kerberos` or `ntlm` |
 | `configuration_name` | no | JEA endpoint name, default `DnsInventory` |
 | `service` | no | Kerberos service class, default `WSMAN` |
-| `ca_bundle` | no | absolute path of a PEM CA bundle that signed the server certificates (default: the system trust store) |
-| `insecure_skip_verify` | no | `true` disables certificate verification. Logs a warning on every connection; cannot be combined with `ca_bundle`. Do not use outside a lab |
+| `ca_bundle` | no | absolute path of a PEM CA bundle that signed the server certificates (default: the system trust store). The file must lie inside a directory listed in the operator setting `ca_dirs` (default: none, so the option is denied) |
+| `insecure_skip_verify` | no | `true` disables certificate verification. Refused unless the operator sets `allow_insecure_winrm` in `PLUGINS_CONFIG` (default `false`; checked when the source is saved and at every run). Logs a warning on every connection; cannot be combined with `ca_bundle`. Do not use outside a lab |
 | `zone_scopes` | no | default `true`: also read named zone scopes (Windows Server 2016+). Set `false` for older servers |
 | `zones` | no | only these zones (default: every zone) |
 | `exclude_zones` | no | zones to skip, default `TrustAnchors`, `..roothints`, `..cache`; auto-created zones are always skipped |
