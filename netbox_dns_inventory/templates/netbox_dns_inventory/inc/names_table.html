@@ -1,0 +1,41 @@
+{% load i18n dnsinv_ui %}
+{% comment %}
+Table of DNS names (list of NameRef). Parameters: names, caption, show_through.
+Every value is escaped by the template engine; DNS data is never marked safe.
+{% endcomment %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm mb-0">
+    <caption class="visually-hidden">{{ caption }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{% trans "Name" %}</th>
+        <th scope="col">{% trans "Type" %}</th>
+        <th scope="col">{% trans "Address" %}</th>
+        <th scope="col">{% trans "Association" %}</th>
+        {% if show_through %}<th scope="col">{% trans "Through" %}</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for name in names %}
+        <tr>
+          <td>
+            {% if name.rrset.url %}<a href="{{ name.rrset.url }}">{{ name.fqdn }}</a>{% else %}{{ name.fqdn }}{% endif %}
+            {% if name.alias_of %}
+              <div class="text-muted small">{% blocktrans with target=name.alias_of %}alias of {{ target }}{% endblocktrans %}</div>
+            {% endif %}
+          </td>
+          <td>{{ name.rrtype|dnsinv_rrtype }}</td>
+          <td class="font-monospace">{{ name.address }}</td>
+          <td>{% dnsinv_association_badge name.association_state %}</td>
+          {% if show_through %}
+            <td>
+              {% if name.through %}
+                {% if name.through.url %}<a href="{{ name.through.url }}">{{ name.through.display }}</a>{% else %}{{ name.through.display }}{% endif %}
+              {% else %}&mdash;{% endif %}
+            </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,7 @@
+{% load i18n dnsinv_ui %}
+<div class="card" data-dnsinv-panel="vip-marks">
+  <h2 class="card-header">{{ title }}</h2>
+  <div class="card-body">
+    {% dnsinv_vip_badges marks %}
+  </div>
+</div>

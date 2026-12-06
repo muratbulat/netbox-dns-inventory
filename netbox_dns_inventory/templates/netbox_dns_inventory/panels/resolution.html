@@ -1,0 +1,99 @@
+{% load i18n dnsinv_ui %}
+{% comment %}
+Resolution chain of a record set (ResolutionChain). All DNS data is escaped; nothing here is marked safe.
+{% endcomment %}
+<div class="card" data-dnsinv-panel="resolution">
+  <h2 class="card-header">{{ title }}</h2>
+  <div class="card-body">
+    <p class="mb-2">
+      {% trans "Status" %}:
+      {% dnsinv_status_badge status_label status_color chain.status %}
+    </p>
+
+    <ol class="list-unstyled mb-3" aria-label="{% trans "CNAME chain" %}">
+      <li class="mb-1">
+        <span class="font-monospace">{{ chain.fqdn }}</span>
+        {% if chain.cname_chain %}<span class="badge text-bg-secondary ms-1">CNAME</span>{% endif %}
+      </li>
+      {% for step in chain.cname_chain %}
+        <li class="mb-1">
+          <i class="mdi mdi-arrow-right-bottom" aria-hidden="true"></i>
+          <span class="visually-hidden">{% trans "points to" %}</span>
+          <span class="font-monospace">{{ step.target }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+
+    {% if chain.truncated %}
+      <div class="alert alert-warning" role="status">{% trans "More addresses exist than are shown." %}</div>
+    {% endif %}
+  </div>
+
+  {% if chain.addresses %}
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0">
+        <caption class="visually-hidden">{% trans "Addresses of the resolved name and the NetBox objects behind them" %}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{% trans "Address" %}</th>
+            <th scope="col">{% trans "Association" %}</th>
+            <th scope="col">{% trans "IP address" %}</th>
+            <th scope="col">{% trans "Interface" %}</th>
+            <th scope="col">{% trans "Host" %}</th>
+            <th scope="col">{% trans "NAT" %}</th>
+            <th scope="col">{% trans "VIP" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for hop in chain.addresses %}
+            <tr>
+              <td class="font-monospace">{% if hop.record and hop.record.url %}<a href="{{ hop.record.url }}">{{ hop.address }}</a>{% else %}{{ hop.address }}{% endif %}</td>
+              <td>{% dnsinv_association_badge hop.association_state %}</td>
+              <td>{% if hop.ip and hop.ip.url %}<a href="{{ hop.ip.url }}">{{ hop.ip.display }}</a>{% else %}&mdash;{% endif %}</td>
+              <td>{% if hop.interface %}{{ hop.interface.display }}{% else %}&mdash;{% endif %}</td>
+              <td>
+                {% if hop.host and hop.host.url %}<a href="{{ hop.host.url }}">{{ hop.host.display }}</a>
+                {% elif hop.fhrp_group and hop.fhrp_group.url %}<a href="{{ hop.fhrp_group.url }}">{{ hop.fhrp_group.display }}</a>
+                {% else %}&mdash;{% endif %}
+              </td>
+              <td>
+                {% if hop.nat_inside %}
+                  <div>
+                    <span class="badge text-bg-secondary">{% trans "NAT inside" %}</span>
+                    {% if hop.nat_inside.ip and hop.nat_inside.ip.url %}<a class="font-monospace" href="{{ hop.nat_inside.ip.url }}">{{ hop.nat_inside.ip.display }}</a>{% else %}<span class="font-monospace">{{ hop.nat_inside.address }}</span>{% endif %}
+                  </div>
+                  <div class="small">
+                    {% if hop.nat_inside.host and hop.nat_inside.host.url %}<i class="mdi mdi-arrow-right-bottom" aria-hidden="true"></i> <a href="{{ hop.nat_inside.host.url }}">{{ hop.nat_inside.host.display }}</a>{% endif %}
+                  </div>
+                {% endif %}
+                {% for outside in hop.nat_outside %}
+                  <div>
+                    <span class="badge text-bg-secondary">{% trans "NAT outside" %}</span>
+                    {% if outside.url %}<a class="font-monospace" href="{{ outside.url }}">{{ outside.display }}</a>{% else %}{{ outside.display }}{% endif %}
+                  </div>
+                {% endfor %}
+                {% if not hop.nat_inside and not hop.nat_outside %}&mdash;{% endif %}
+              </td>
+              <td>
+                {% for vip in hop.vips %}{% dnsinv_hop_badge vip %} {% endfor %}
+                {% if hop.nat_inside %}{% for vip in hop.nat_inside.vips %}{% dnsinv_hop_badge vip True %} {% endfor %}{% endif %}
+                {% if not hop.is_vip %}&mdash;{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% for hop in chain.addresses %}
+      {% for vip in hop.vips %}
+        {% include "netbox_dns_inventory/inc/vip_hop.html" with hop=vip via_nat=False %}
+      {% endfor %}
+      {% if hop.nat_inside %}
+        {% for vip in hop.nat_inside.vips %}
+          {% include "netbox_dns_inventory/inc/vip_hop.html" with hop=vip via_nat=True %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</div>

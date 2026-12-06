@@ -1,0 +1,22 @@
+{% load i18n dnsinv_ui %}
+<div class="card" data-dnsinv-panel="vip-names">
+  <h2 class="card-header">{{ title }}</h2>
+  {% if result.direct %}
+    <h3 class="px-3 pt-3 fs-5">{% trans "Pointing at the VIP address" %} <span class="badge text-bg-secondary ms-1">{{ result.direct|length }}</span></h3>
+    {% trans "Names that point at the VIP address" as caption %}
+    {% include "netbox_dns_inventory/inc/names_table.html" with names=result.direct caption=caption show_through=False %}
+  {% endif %}
+  {% if result.via_nat %}
+    <h3 class="px-3 pt-3 fs-5">{% trans "Pointing at a NAT outside address" %} <span class="badge text-bg-secondary ms-1">{{ result.via_nat|length }}</span></h3>
+    {% trans "Names that reach the VIP through NAT" as caption %}
+    {% include "netbox_dns_inventory/inc/names_table.html" with names=result.via_nat caption=caption show_through=True %}
+  {% endif %}
+  {% if result.ptr %}
+    <h3 class="px-3 pt-3 fs-5">{% trans "Reverse (PTR) records" %} <span class="badge text-bg-secondary ms-1">{{ result.ptr|length }}</span></h3>
+    {% trans "PTR records of the VIP address" as caption %}
+    {% include "netbox_dns_inventory/inc/names_table.html" with names=result.ptr caption=caption show_through=False %}
+  {% endif %}
+  {% if not result.direct and not result.via_nat and not result.ptr %}
+    <div class="card-body text-muted">{% trans "No DNS name points at this VIP." %}</div>
+  {% endif %}
+</div>

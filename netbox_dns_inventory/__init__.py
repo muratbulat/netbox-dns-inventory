@@ -18,6 +18,8 @@ class DNSInventoryConfig(PluginConfig):
     # Every setting and its default is documented in conf.py (deny-by-default values) and docs/configuration.md.
     default_settings: dict[str, object] = dict(DEFAULTS)
     graphql_schema = "graphql.schema"
+    # Remembers the requesting user for the badge of the DNS tab (ViewTab badges receive only the object).
+    middleware = ["netbox_dns_inventory.ui.UserCacheMiddleware"]
 
     def ready(self) -> None:
         super().ready()

@@ -3,7 +3,7 @@
 from django.urls import include, path
 from utilities.urls import get_model_urls
 
-from . import views
+from . import core_views, views  # noqa: F401  (core_views registers the DNS tabs on IP, VM and device pages)
 
 # (URL prefix, model name). The views register themselves with @register_model_view in views.py.
 MODEL_ROUTES = (

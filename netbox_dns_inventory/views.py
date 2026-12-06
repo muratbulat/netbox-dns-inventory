@@ -484,6 +484,7 @@ class LoadBalancerVIPView(generic.ObjectView):
         left_panels=[panels.LoadBalancerVIPPanel(), panels.TagsPanel(), CommentsPanel()],
         right_panels=[panels.CustomFieldsPanel()],
         bottom_panels=[
+            panels.VipNamesPanel(),
             ObjectsTablePanel(
                 model="netbox_dns_inventory.LoadBalancerMember",
                 filters={"vip_id": _pk},
@@ -668,8 +669,10 @@ class DNSRRsetListView(InventoryListView):
 class DNSRRsetView(InventoryObjectView):
     queryset = DNSRRset.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRRsetPanel()],
+        left_panels=[panels.DNSRRsetPanel(), panels.VipMarksPanel("rrset")],
+        right_panels=[panels.SplitHorizonPanel()],
         bottom_panels=[
+            panels.ResolutionChainPanel(),
             ObjectsTablePanel(
                 model="netbox_dns_inventory.DNSRecord",
                 filters={"rrset_id": _pk},
@@ -696,7 +699,7 @@ class DNSRecordListView(InventoryListView):
 class DNSRecordView(InventoryObjectView):
     queryset = DNSRecord.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordPanel()],
+        left_panels=[panels.DNSRecordPanel(), panels.VipMarksPanel("record")],
         right_panels=[JSONPanel("provider_meta", title=_("Provider metadata"))],
         bottom_panels=[
             ObjectsTablePanel(
@@ -730,7 +733,7 @@ class DNSRecordSightingListView(InventoryListView):
 class DNSRecordSightingView(InventoryObjectView):
     queryset = DNSRecordSighting.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordSightingPanel()],
+        left_panels=[panels.DNSRecordSightingPanel(), panels.VipMarksPanel("record", "record_id")],
         right_panels=[JSONPanel("meta", title=_("Metadata"))],
     )
 
@@ -746,7 +749,7 @@ class IPAssociationListView(InventoryListView):
 @register_model_view(IPAssociation)
 class IPAssociationView(InventoryObjectView):
     queryset = IPAssociation.objects.all()
-    layout = layout.SimpleLayout(left_panels=[panels.IPAssociationPanel()])
+    layout = layout.SimpleLayout(left_panels=[panels.IPAssociationPanel(), panels.VipMarksPanel("record", "record_id")])
 
 
 @register_model_view(DNSRecordChange, "list", path="", detail=False)
@@ -761,6 +764,6 @@ class DNSRecordChangeListView(InventoryListView):
 class DNSRecordChangeView(InventoryObjectView):
     queryset = DNSRecordChange.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordChangePanel()],
+        left_panels=[panels.DNSRecordChangePanel(), panels.VipMarksPanel("rrset", "rrset_id")],
         right_panels=[JSONPanel("before", title=_("Before")), JSONPanel("after", title=_("After"))],
     )

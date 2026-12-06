@@ -94,7 +94,7 @@ msgid "Confirmed"
 msgstr "Doğrulandı"
 
 msgid "Inferred"
-msgstr "Çıkarıldı"
+msgstr "Çıkarım yapıldı"
 
 msgid "Ambiguous"
 msgstr "Belirsiz"
@@ -1334,3 +1334,192 @@ msgstr "{name} geçerli bir DNS adı değil."
 
 msgid "{value} is not an IP address."
 msgstr "{value} bir IP adresi değil."
+
+msgid "Addresses of the resolved name and the NetBox objects behind them"
+msgstr "Çözümlenen adın adresleri ve arkasındaki NetBox nesneleri"
+
+msgid "An address of this object is a VIP. The members are the backends behind it."
+msgstr "Bu nesnenin bir adresi VIP'tir. Üyeler, VIP'in arkasındaki arka uçlardır."
+
+msgid "Answers are identical in all views"
+msgstr "Yanıtlar tüm görünümlerde aynı"
+
+msgid "Answers differ between views"
+msgstr "Yanıtlar görünümler arasında farklı"
+
+msgid "Answers for this name in every DNS view"
+msgstr "Bu ad için her DNS görünümündeki yanıtlar"
+
+msgid "Association"
+msgstr "İlişkilendirme"
+
+msgid "CNAME chain"
+msgstr "CNAME zinciri"
+
+msgid "CNAME chain too long"
+msgstr "CNAME zinciri çok uzun"
+
+msgid "CNAME loop"
+msgstr "CNAME döngüsü"
+
+msgid "DNS names"
+msgstr "DNS adları"
+
+msgid "DNS names pointing at this VIP"
+msgstr "Bu VIP'i gösteren DNS adları"
+
+msgid "Dangling CNAME target"
+msgstr "Karşılığı olmayan CNAME hedefi"
+
+msgid "FHRP"
+msgstr "FHRP"
+
+msgid "FHRP group"
+msgstr "FHRP grubu"
+
+msgid "IP addresses"
+msgstr "IP adresleri"
+
+msgid "Interface"
+msgstr "Arayüz"
+
+msgid "More addresses exist than are shown."
+msgstr "Gösterilenden daha fazla adres var."
+
+msgid "More members exist than are shown."
+msgstr "Gösterilenden daha fazla üye var."
+
+msgid "More names exist than are shown."
+msgstr "Gösterilenden daha fazla ad var."
+
+msgid "NAT"
+msgstr "NAT"
+
+msgid "NAT inside"
+msgstr "NAT iç"
+
+msgid "NAT outside"
+msgstr "NAT dış"
+
+msgid "Names pointing here"
+msgstr "Buraya işaret eden adlar"
+
+msgid "Names that point at the VIP address"
+msgstr "VIP adresine işaret eden adlar"
+
+msgid "Names that point at the addresses of this object"
+msgstr "Bu nesnenin adreslerine işaret eden adlar"
+
+msgid "Names that reach the VIP through NAT"
+msgstr "VIP'e NAT üzerinden ulaşan adlar"
+
+msgid "Names that reach this object through NAT"
+msgstr "Bu nesneye NAT üzerinden ulaşan adlar"
+
+msgid "Names that reach this object through a VIP"
+msgstr "Bu nesneye bir VIP üzerinden ulaşan adlar"
+
+msgid "Names through NAT"
+msgstr "NAT üzerinden gelen adlar"
+
+msgid "No DNS name is linked to the addresses of this service."
+msgstr "Bu hizmetin adreslerine bağlı DNS adı yok."
+
+msgid "No DNS name is linked to this object."
+msgstr "Bu nesneye bağlı DNS adı yok."
+
+msgid "No DNS name points at this VIP."
+msgstr "Bu VIP'e işaret eden DNS adı yok."
+
+msgid "No address"
+msgstr "Adres yok"
+
+msgid "No members are visible for this VIP."
+msgstr "Bu VIP için görünür üye yok."
+
+msgid "Not an address record set"
+msgstr "Adres kayıt kümesi değil"
+
+msgid "Open the DNS tab of the IP address"
+msgstr "IP adresinin DNS sekmesini aç"
+
+msgid "PTR records of the VIP address"
+msgstr "VIP adresinin PTR kayıtları"
+
+msgid "PTR records of the addresses of this object"
+msgstr "Bu nesnenin adreslerinin PTR kayıtları"
+
+msgid "Pointing at a NAT outside address"
+msgstr "NAT dış adresine işaret eden"
+
+msgid "Pointing at the VIP address"
+msgstr "VIP adresine işaret eden"
+
+msgid "Reaches a virtual IP address: %(label)s"
+msgstr "Bir sanal IP adresine ulaşır: %(label)s"
+
+msgid "Resolution chain"
+msgstr "Çözümleme zinciri"
+
+msgid "Reverse (PTR) records"
+msgstr "Ters (PTR) kayıtlar"
+
+msgid "Split-horizon comparison"
+msgstr "Bölünmüş görünüm (split-horizon) karşılaştırması"
+
+msgid "Target outside the inventoried zones"
+msgstr "Hedef envanterdeki bölgelerin dışında"
+
+msgid "The list is truncated: more DNS names exist than are shown. Narrow the search with the DNS record set list filters."
+msgstr "Liste kısaltıldı: gösterilenden daha fazla DNS adı var. Aramayı DNS kayıt kümesi listesi filtreleriyle daraltın."
+
+msgid "These names point at a NAT outside address that translates to an address of this object."
+msgstr "Bu adlar, bu nesnenin bir adresine çevrilen bir NAT dış adresine işaret eder."
+
+msgid "This is expected for split-horizon DNS and is not an error."
+msgstr "Bu, split-horizon DNS için beklenen bir durumdur ve hata değildir."
+
+msgid "This object is a member of the VIP. These names point at the VIP and therefore reach this object."
+msgstr "Bu nesne VIP'in üyesidir. Bu adlar VIP'e işaret eder ve bu nedenle bu nesneye ulaşır."
+
+msgid "Through"
+msgstr "Aracı"
+
+msgid "VIP %(lb)s (%(kind)s)"
+msgstr "VIP %(lb)s (%(kind)s)"
+
+msgid "VIP (%(kind)s)"
+msgstr "VIP (%(kind)s)"
+
+msgid "Virtual IP (VIP)"
+msgstr "Sanal IP (VIP)"
+
+msgid "alias of %(target)s"
+msgstr "%(target)s için takma ad"
+
+msgid "anycast"
+msgstr "anycast"
+
+msgid "points to"
+msgstr "şuna işaret eder"
+
+msgid "this record set"
+msgstr "bu kayıt kümesi"
+
+msgid "via CNAME"
+msgstr "CNAME üzerinden"
+
+msgid "via NAT"
+msgstr "NAT üzerinden"
+
+msgid "via VIP"
+msgstr "VIP üzerinden"
+
+msgid "via VIP %(lb)s (%(kind)s)"
+msgstr "VIP üzerinden %(lb)s (%(kind)s)"
+
+msgid "via VIP (%(kind)s)"
+msgstr "VIP üzerinden (%(kind)s)"
+
+msgid "vip"
+msgstr "vip"

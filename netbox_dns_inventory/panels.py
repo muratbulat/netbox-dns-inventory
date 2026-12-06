@@ -6,6 +6,15 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from netbox.ui import attrs, panels
 
+from . import ui
+from .correlation import (
+    compare_views,
+    names_for_object,
+    resolve_rrset,
+    views_differ,
+    vip_marks_for_records,
+    vip_marks_for_rrsets,
+)
 from .visibility import can_view_object
 
 
@@ -245,3 +254,123 @@ class LoadBalancerMemberPanel(panels.ObjectAttributesPanel):
     match = attrs.TextAttr("match", label=_("Match"), style="font-monospace")
     origin = attrs.ChoiceAttr("origin", label=_("Origin"))
     description = attrs.TextAttr("description", label=_("Description"))
+
+
+#
+# Correlation panels (Phase 5): resolution chain, split-horizon comparison, VIP marks, names pointing at a VIP
+#
+
+_CHAIN_STATUS_LABELS = {
+    "resolved": _("Resolved"),
+    "no_address": _("No address"),
+    "dangling": _("Dangling CNAME target"),
+    "external": _("Target outside the inventoried zones"),
+    "loop": _("CNAME loop"),
+    "depth_exceeded": _("CNAME chain too long"),
+    "not_address_type": _("Not an address record set"),
+}
+_CHAIN_STATUS_COLORS = {
+    "resolved": "green",
+    "no_address": "orange",
+    "dangling": "red",
+    "external": "blue",
+    "loop": "red",
+    "depth_exceeded": "red",
+}
+
+
+class _CorrelationPanel(panels.Panel):
+    """Panel that needs DNS visibility: it renders nothing for users without ``view_dnsrecord`` (A15)."""
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        ctx = super().get_context(context)
+        request = context.get("request")
+        user = getattr(request, "user", None)
+        ctx["dns_visible"] = ui.can_view_dns(user)
+        ctx["user"] = user
+        return dict(ctx)
+
+    def should_render(self, context: Any) -> bool:
+        return bool(context.get("dns_visible"))
+
+
+class ResolutionChainPanel(_CorrelationPanel):
+    """Forward resolution of a record set: CNAME chain, addresses, NetBox IP and host, NAT hop, VIP hop and members."""
+
+    template_name = "netbox_dns_inventory/panels/resolution.html"
+    title = _("Resolution chain")
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        ctx = super().get_context(context)
+        chain = resolve_rrset(context["object"], ctx["user"]) if ctx["dns_visible"] else None
+        ctx["chain"] = chain
+        if chain is not None:
+            ctx["status_label"] = _CHAIN_STATUS_LABELS.get(chain.status, chain.status)
+            ctx["status_color"] = _CHAIN_STATUS_COLORS.get(chain.status, "secondary")
+        return ctx
+
+    def should_render(self, context: Any) -> bool:
+        chain = context.get("chain")
+        return super().should_render(context) and chain is not None and chain.status != "not_address_type"
+
+
+class SplitHorizonPanel(_CorrelationPanel):
+    """The same name in the other DNS views (split horizon): answers side by side. Shown only when another view has it."""
+
+    template_name = "netbox_dns_inventory/panels/split_horizon.html"
+    title = _("Split-horizon comparison")
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        ctx = super().get_context(context)
+        answers = compare_views(context["object"].fqdn, ctx["user"]) if ctx["dns_visible"] else []
+        ctx["answers"] = answers
+        ctx["differ"] = views_differ(answers)
+        ctx["current_view_id"] = context["object"].zone.view_id
+        return ctx
+
+    def should_render(self, context: Any) -> bool:
+        return super().should_render(context) and len(context.get("answers") or ()) > 1
+
+
+class VipMarksPanel(_CorrelationPanel):
+    """VIP badges of a record set or record (detail pages); renders nothing when there is no VIP."""
+
+    template_name = "netbox_dns_inventory/panels/vip_marks.html"
+    title = _("VIP")
+
+    def __init__(self, subject: str = "rrset", attr: str = "pk", **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.subject = subject
+        self.attr = attr
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        ctx = super().get_context(context)
+        marks: list[Any] = []
+        if ctx["dns_visible"]:
+            key = getattr(context["object"], self.attr, None)
+            lookup = vip_marks_for_rrsets if self.subject == "rrset" else vip_marks_for_records
+            marks = lookup([key], ctx["user"]).get(key, []) if key is not None else []
+        ctx["marks"] = marks
+        return ctx
+
+    def should_render(self, context: Any) -> bool:
+        return super().should_render(context) and bool(context.get("marks"))
+
+
+class VipNamesPanel(_CorrelationPanel):
+    """Names that point at a load balancer VIP (directly or through NAT, with their aliases), grouped by kind."""
+
+    template_name = "netbox_dns_inventory/panels/vip_names.html"
+    title = _("DNS names pointing at this VIP")
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        ctx = super().get_context(context)
+        result = None
+        if ctx["dns_visible"] and context["object"].ip_address_id:
+            ip = context["object"].ip_address
+            result = names_for_object(ip, ctx["user"])
+        ctx["result"] = result
+        return ctx
+
+    def should_render(self, context: Any) -> bool:
+        return super().should_render(context) and context.get("result") is not None
