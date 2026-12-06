@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: netbox-dns-inventory\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 05:40+0300\n"
+"POT-Creation-Date: 2026-12-06 03:19+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Turkish\n"
@@ -14,6 +14,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "This user does not have permission to synchronize this DNS source."
+msgstr "Bu kullanıcının bu DNS kaynağını eşitleme izni yok."
+
+msgid "Only held sync runs can be approved."
+msgstr "Yalnızca bekletilen eşitleme çalıştırmaları onaylanabilir."
 
 msgid "New"
 msgstr "Yeni"
@@ -26,6 +32,9 @@ msgstr "Kısmi"
 
 msgid "Failed"
 msgstr "Başarısız"
+
+msgid "Held"
+msgstr "Beklemede"
 
 msgid "Disabled"
 msgstr "Devre dışı"
@@ -69,8 +78,8 @@ msgstr "Deneme çalıştırması"
 msgid "Running"
 msgstr "Çalışıyor"
 
-msgid "Held"
-msgstr "Beklemede"
+msgid "Skipped"
+msgstr "Atlandı"
 
 msgid "Present"
 msgstr "Mevcut"
@@ -144,6 +153,24 @@ msgstr "Bastırıldı"
 msgid "Resolved"
 msgstr "Çözüldü"
 
+msgid "DNS record added"
+msgstr "DNS kaydı eklendi"
+
+msgid "DNS record removed"
+msgstr "DNS kaydı kaldırıldı"
+
+msgid "DNS record changed"
+msgstr "DNS kaydı değişti"
+
+msgid "DNS record of a VIP changed"
+msgstr "Bir VIP'nin DNS kaydı değişti"
+
+msgid "DNS synchronization failed"
+msgstr "DNS eşitlemesi başarısız oldu"
+
+msgid "DNS replica divergence"
+msgstr "DNS replika tutarsızlığı"
+
 msgid "Address"
 msgstr "Adres"
 
@@ -176,6 +203,9 @@ msgstr "Ara"
 
 msgid "Source (ID)"
 msgstr "Kaynak (ID)"
+
+msgid "Approved by (ID)"
+msgstr "Onaylayan (ID)"
 
 msgid "Job (ID)"
 msgstr "İş (ID)"
@@ -363,7 +393,9 @@ msgstr "Yapılandırma"
 msgid ""
 "Provider settings as a JSON object. Must not contain secrets; use a secret "
 "reference instead."
-msgstr "JSON nesnesi olarak sağlayıcı ayarları. Gizli bilgi içermemelidir; bunun yerine gizli bilgi referansı kullanın."
+msgstr ""
+"JSON nesnesi olarak sağlayıcı ayarları. Gizli bilgi içermemelidir; bunun "
+"yerine gizli bilgi referansı kullanın."
 
 msgid "Connection"
 msgstr "Bağlantı"
@@ -382,6 +414,18 @@ msgstr "Tespit"
 
 msgid "record set"
 msgstr "kayıt kümesi"
+
+msgid "FQDN"
+msgstr "FQDN"
+
+msgid "record type"
+msgstr "kayıt türü"
+
+msgid "zone name"
+msgstr "bölge adı"
+
+msgid "view name"
+msgstr "görünüm adı"
 
 msgid "record"
 msgstr "kayıt"
@@ -469,7 +513,8 @@ msgstr "görünüm"
 
 msgid ""
 "Absolute name in A-label form with a trailing dot, for example example.com."
-msgstr "Sonunda nokta bulunan, A-etiketi biçiminde mutlak ad; örneğin example.com."
+msgstr ""
+"Sonunda nokta bulunan, A-etiketi biçiminde mutlak ad; örneğin example.com."
 
 msgid "name (case-folded)"
 msgstr "ad (büyük/küçük harf birleştirilmiş)"
@@ -492,9 +537,6 @@ msgstr "Bu görünümde bu ada sahip bir bölge zaten var."
 msgid "zone"
 msgstr "bölge"
 
-msgid "FQDN"
-msgstr "FQDN"
-
 msgid "FQDN (case-folded)"
 msgstr "FQDN (büyük/küçük harf birleştirilmiş)"
 
@@ -504,10 +546,9 @@ msgstr "FQDN (ters etiketler)"
 msgid ""
 "Labels in reverse order, so that everything below a domain is a prefix "
 "search."
-msgstr "Etiketler ters sırada tutulur; böylece bir alan adının altındaki her şey önek araması olur."
-
-msgid "record type"
-msgstr "kayıt türü"
+msgstr ""
+"Etiketler ters sırada tutulur; böylece bir alan adının altındaki her şey "
+"önek araması olur."
 
 msgid "Numeric DNS type code."
 msgstr "Sayısal DNS tür kodu."
@@ -551,13 +592,21 @@ msgstr "standart"
 msgid ""
 "False for provider-specific record types that are not part of the DNS "
 "standards."
-msgstr "DNS standartlarının parçası olmayan, sağlayıcıya özgü kayıt türleri için yanlıştır."
+msgstr ""
+"DNS standartlarının parçası olmayan, sağlayıcıya özgü kayıt türleri için "
+"yanlıştır."
 
 msgid "first seen"
 msgstr "ilk görülme"
 
 msgid "last seen"
 msgstr "son görülme"
+
+msgid "stale since"
+msgstr "eskime zamanı"
+
+msgid "When the record lost its last sighting or was last seen too long ago."
+msgstr "Kaydın son gözlemini kaybettiği veya çok uzun süre önce görüldüğü zaman."
 
 msgid "provider metadata"
 msgstr "sağlayıcı üst verisi"
@@ -569,7 +618,15 @@ msgid "scope"
 msgstr "kapsam"
 
 msgid "Zone scope or view name on the server. Empty means the default scope."
-msgstr "Sunucudaki bölge kapsamı veya görünüm adı. Boş değer varsayılan kapsam anlamına gelir."
+msgstr ""
+"Sunucudaki bölge kapsamı veya görünüm adı. Boş değer varsayılan kapsam "
+"anlamına gelir."
+
+msgid "last changed"
+msgstr "son değişiklik"
+
+msgid "When the sync engine last wrote this sighting (created or changed)."
+msgstr "Eşitleme motorunun bu gözlemi en son yazdığı zaman (oluşturma veya değişiklik)."
 
 msgid "last run"
 msgstr "son çalıştırma"
@@ -604,7 +661,9 @@ msgstr "parmak izi"
 msgid ""
 "Stable identifier of the finding, so that repeated detections update one "
 "finding."
-msgstr "Bulgunun kararlı tanımlayıcısı; tekrarlanan tespitler tek bir bulguyu günceller."
+msgstr ""
+"Bulgunun kararlı tanımlayıcısı; tekrarlanan tespitler tek bir bulguyu "
+"günceller."
 
 msgid "details"
 msgstr "ayrıntılar"
@@ -642,7 +701,9 @@ msgstr "gizli bilgi referansı"
 msgid ""
 "Reference to a secret, either env:NAME (environment variable) or file:/"
 "absolute/path. Never enter the secret itself."
-msgstr "Bir gizli bilgiye referans: env:NAME (ortam değişkeni) veya file:/absolute/path. Gizli bilginin kendisini asla girmeyin."
+msgstr ""
+"Bir gizli bilgiye referans: env:NAME (ortam değişkeni) veya file:/absolute/"
+"path. Gizli bilginin kendisini asla girmeyin."
 
 msgid "enabled"
 msgstr "etkin"
@@ -652,7 +713,9 @@ msgstr "eşitleme aralığı"
 
 msgid ""
 "Minutes between scheduled synchronizations. Leave empty for manual runs only."
-msgstr "Zamanlanmış eşitlemeler arasındaki dakika. Yalnızca elle çalıştırma için boş bırakın."
+msgstr ""
+"Zamanlanmış eşitlemeler arasındaki dakika. Yalnızca elle çalıştırma için boş "
+"bırakın."
 
 msgid "Lower values win when sources disagree."
 msgstr "Kaynaklar çeliştiğinde düşük değerler öncelikli olur."
@@ -663,7 +726,9 @@ msgstr "eskime süresi"
 msgid ""
 "Hours without a successful synchronization after which the data of this "
 "source is stale."
-msgstr "Başarılı eşitleme olmadan geçmesi halinde bu kaynağın verisinin eskimiş sayılacağı saat sayısı."
+msgstr ""
+"Başarılı eşitleme olmadan geçmesi halinde bu kaynağın verisinin eskimiş "
+"sayılacağı saat sayısı."
 
 msgid "last success"
 msgstr "son başarı"
@@ -689,8 +754,17 @@ msgstr "sayaçlar"
 msgid "snapshot digest"
 msgstr "anlık görüntü özeti"
 
+msgid "approved by"
+msgstr "onaylayan"
+
+msgid "approved at"
+msgstr "onay zamanı"
+
 msgid "sync runs"
 msgstr "eşitleme çalıştırmaları"
+
+msgid "Zone scope on the server. Empty means the default scope."
+msgstr "Sunucudaki bölge kapsamı. Boş değer varsayılan kapsam anlamına gelir."
 
 msgid "last serial"
 msgstr "son seri numarası"
@@ -701,14 +775,38 @@ msgstr "son tamamlanan çalıştırma"
 msgid "last attempt status"
 msgstr "son deneme durumu"
 
+msgid "last complete at"
+msgstr "son tam doğrulama zamanı"
+
+msgid ""
+"When a complete snapshot last confirmed the data (reconciled or serial "
+"unchanged)."
+msgstr "Tam bir anlık görüntünün verileri en son doğruladığı zaman (uzlaştırıldı veya seri numarası değişmedi)."
+
 msgid "record count"
 msgstr "kayıt sayısı"
+
+msgid "skipped runs"
+msgstr "atlanan çalıştırmalar"
+
+msgid ""
+"Consecutive runs that skipped this zone because its serial was unchanged."
+msgstr "Seri numarası değişmediği için bu bölgeyi atlayan ardışık çalıştırmalar."
 
 msgid "source zone state"
 msgstr "kaynak bölge durumu"
 
 msgid "source zone states"
 msgstr "kaynak bölge durumları"
+
+msgid "provider view"
+msgstr "sağlayıcı görünümü"
+
+msgid "staged record"
+msgstr "hazırlanan kayıt"
+
+msgid "staged records"
+msgstr "hazırlanan kayıtlar"
 
 msgid "Add"
 msgstr "Ekle"
@@ -803,14 +901,26 @@ msgstr "Bitiş"
 msgid "Snapshot digest"
 msgstr "Anlık görüntü özeti"
 
+msgid "Approved by"
+msgstr "Onaylayan"
+
+msgid "Approved at"
+msgstr "Onay zamanı"
+
 msgid "Last serial"
 msgstr "Son seri numarası"
 
 msgid "Last complete run"
 msgstr "Son tamamlanan çalıştırma"
 
+msgid "Last complete at"
+msgstr "Son tam doğrulama zamanı"
+
 msgid "Record count"
 msgstr "Kayıt sayısı"
+
+msgid "Skipped runs"
+msgstr "Atlanan çalıştırmalar"
 
 msgid "Type"
 msgstr "Tür"
@@ -839,6 +949,12 @@ msgstr "Bağlantı noktası"
 msgid "Data digest"
 msgstr "Veri özeti"
 
+msgid "Last changed"
+msgstr "Son değişiklik"
+
+msgid "Last confirmed"
+msgstr "Son doğrulama"
+
 msgid "Last run"
 msgstr "Son çalıştırma"
 
@@ -857,6 +973,9 @@ msgstr "Hesaplanma zamanı"
 msgid "At"
 msgstr "Zaman"
 
+msgid "Zone name"
+msgstr "Bölge adı"
+
 msgid "Reverse"
 msgstr "Ters"
 
@@ -866,39 +985,64 @@ msgstr "DNSSEC"
 msgid "ID"
 msgstr "ID"
 
+msgid "Approve and apply"
+msgstr "Onayla ve uygula"
+
+msgid "Sync now"
+msgstr "Şimdi eşitle"
+
 #, python-format
 msgid ""
 "Read-only, vendor-independent DNS inventory for NetBox. Version %(version)s."
-msgstr "NetBox için salt okunur, üreticiden bağımsız DNS envanteri. Sürüm %(version)s."
+msgstr ""
+"NetBox için salt okunur, üreticiden bağımsız DNS envanteri. Sürüm "
+"%(version)s."
 
 msgid "No DNS sources are configured yet."
 msgstr "Henüz yapılandırılmış bir DNS kaynağı yok."
 
 msgid ""
-"Enter a reference of the form env:NAME or file:/absolute/path. Never enter "
-"the secret itself."
-msgstr "env:NAME veya file:/absolute/path biçiminde bir referans girin. Gizli bilginin kendisini asla girmeyin."
-
-msgid "Configuration must be a JSON object."
-msgstr "Yapılandırma bir JSON nesnesi olmalıdır."
-
-msgid ""
 "This reference is not permitted by the secret reference policy of this "
 "installation."
-msgstr "Bu referansa, bu kurulumun gizli bilgi referansı politikası izin vermiyor."
+msgstr ""
+"Bu referansa, bu kurulumun gizli bilgi referansı politikası izin vermiyor."
+
+msgid ""
+"Enter a reference of the form env:NAME or file:/absolute/path. Never enter "
+"the secret itself."
+msgstr ""
+"env:NAME veya file:/absolute/path biçiminde bir referans girin. Gizli "
+"bilginin kendisini asla girmeyin."
 
 #, python-format
 msgid "Configuration is nested more than %(depth)s levels deep."
 msgstr "Yapılandırma %(depth)s düzeyden daha derin iç içe geçmiş."
 
+msgid "Configuration must be a JSON object."
+msgstr "Yapılandırma bir JSON nesnesi olmalıdır."
+
 #, python-format
 msgid ""
 "Configuration must not hold secrets. Move these keys to a secret reference: "
 "%(keys)s"
-msgstr "Yapılandırma gizli bilgi içermemelidir. Bu anahtarları bir gizli bilgi referansına taşıyın: %(keys)s"
+msgstr ""
+"Yapılandırma gizli bilgi içermemelidir. Bu anahtarları bir gizli bilgi "
+"referansına taşıyın: %(keys)s"
+
+#, python-brace-format
+msgid "Dry run of {source} queued as job {job}."
+msgstr "{source} için deneme çalıştırması {job} işi olarak kuyruğa alındı."
+
+#, python-brace-format
+msgid "Synchronization of {source} queued as job {job}."
+msgstr "{source} eşitlemesi {job} işi olarak kuyruğa alındı."
 
 msgid "Counters"
 msgstr "Sayaçlar"
+
+#, python-brace-format
+msgid "Approval of sync run {run} queued as job {job}."
+msgstr "{run} eşitleme çalıştırmasının onayı {job} işi olarak kuyruğa alındı."
 
 msgid "Provider metadata"
 msgstr "Sağlayıcı üst verisi"

@@ -20,11 +20,31 @@ extensions (or the extension created beforehand by an administrator).
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `global_search` | `True` | Index DNS sources, views, zones, record sets and records in NetBox global search. Set to `False` to register no search indexes, for example if record data must not appear in search results. Takes effect after a restart. |
+| `global_search` | `True` | Index DNS sources, views and zones in NetBox global search. Set to `False` to register no search indexes. Takes effect after a restart. |
+| `global_search_records` | `False` | Also index record sets and records (requires `global_search`). Opt-in because the sync engine writes records with set-based SQL that bypasses NetBox's search cache updates; see [Synchronization](sync.md#global-search). Takes effect after a restart. |
+| `allowed_targets` | `[]` | Host names, IP addresses or CIDRs providers may connect to. Empty denies every target. |
+| `import_roots` | `[]` | Directories from which file imports may read by path. Empty allows uploaded payloads only. |
 | `secret_env_prefix` | `"DNSINV_"` | `env:NAME` secret references may only read variables whose name starts with this prefix. An empty value denies all `env:` references. |
 | `secret_dirs` | `[]` | Directories that `file:/path` secret references may point into (resolved with `realpath`; the file must lie inside). An empty list denies all `file:` references. |
 | `allowed_ports` | `None` | Destination ports providers may connect to. `None` means each provider's own default (AXFR: 53). |
 | `allowed_target_suffixes` | `[]` | Domain suffixes (for example `internal.example`) whose host names may be resolved and matched against CIDR entries of the target allow-list. Host names that are neither listed nor under a suffix are denied without being resolved. |
+
+### Sync engine
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `mass_delete_threshold` | `0.30` | Hold a zone snapshot that has more than this fraction fewer records than the last complete snapshot (0.0 to 1.0). |
+| `forced_full_refresh_runs` | `24` | In scheduled runs, fetch a zone in full after this many runs skipped because of an unchanged serial. |
+| `max_events_per_run` | `100` | Maximum events per run; above it, one summary event per event type is emitted. |
+| `retry_attempts` | `3` | Retries of a zone after a transient error. |
+| `retry_backoff_seconds` | `2.0` | Base delay of the exponential backoff (doubled per retry, plus jitter). |
+| `failure_finding_after` | `3` | Consecutive failed runs before a `source_unreachable` finding is opened. |
+| `require_soa` | `True` | Reject a snapshot of a primary or secondary zone without SOA record. |
+| `dnssec_drop_types` | `None` | Record types not stored. `None` uses the default DNSSEC policy (RRSIG, NSEC, NSEC3, NSEC3PARAM). |
+| `staging_chunk_size` | `5000` | Staged records written per database statement. |
+| `max_import_bytes` | `33554432` | Largest file `dnsinv_import` queues as a background job (32 MiB); larger files need `--inline`. |
+
+See [Synchronization](sync.md) for how these settings are used.
 
 ## Secrets
 
@@ -46,5 +66,10 @@ field keep using the raw value.
 ## Permissions
 
 Standard NetBox object permissions apply, one set per model (`view`, `add`, `change`, `delete`). Inventory models only
-need `view`, because no interface writes them. Grant `view` on the record models carefully: records can reveal
+need `view`, because no interface writes them. Two additional actions control the sync engine:
+
+- `run_sync` on DNS sources (`netbox_dns_inventory.run_sync_dnssource`): start a sync or dry run from the UI or REST API.
+- `approve` on sync runs (`netbox_dns_inventory.approve_syncrun`): approve a held run and apply its snapshot.
+
+Add them as additional actions of an object permission. Grant `view` on the record models carefully: records can reveal
 internal host names and addresses.

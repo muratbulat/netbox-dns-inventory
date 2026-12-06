@@ -23,6 +23,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Sync engine (`netbox_dns_inventory.sync`, see the Synchronization docs): per (source, zone, scope) units, persistent staging,
+  completeness and SOA validation, mass-deletion guard with held runs and approval, set-based reconciliation with a
+  constant number of statements per zone and no writes for unchanged data, stale/absent/reappeared handling, TTL per
+  sighting, serial gating with forced full refresh, retries with backoff and jitter, advisory locks, dry runs,
+  replica-divergence, unmapped view/zone, mass-deletion and source-unreachable findings (ADR-0007).
+- Event types `dns_record_added`, `dns_record_removed`, `dns_record_changed`, `dns_vip_record_changed`,
+  `dns_sync_failed` and `dns_replica_divergence`, emitted after commit and bounded per run.
+- Scheduled sync jobs from `sync_interval`, "Sync now"/"Dry run" and "Approve and apply" buttons,
+  `POST .../sources/{id}/sync/` and `POST .../sync-runs/{id}/approve/` API actions, permissions `run_sync` and
+  `approve`, management commands `dnsinv_sync` and `dnsinv_import`.
+- New settings for the sync engine and `global_search_records`.
+
+### Changed
+- Migration 0002: staging model, `SyncRun.approved_by`/`approved_at`, `SourceZoneState.scope`/`last_complete_at`/
+  `skipped_runs`, `DNSRecord.stale_since`, `DNSRecordSighting.ttl`; change rows keep FQDN, type, zone and view and
+  survive record-set deletion; names up to 1024 characters; `fqdn_rev` index with `text_pattern_ops`;
+  `IPAssociation.vrf` is protected.
+- Record sets and records are indexed in global search only with `global_search_records` (default off).
+- Migration 0001 creates `pg_trgm` with `CREATE EXTENSION IF NOT EXISTS` and never drops it on reverse.
+
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
 - Architecture decision records 0001–0005.
