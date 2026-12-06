@@ -2,6 +2,9 @@ include LICENSE README.md CHANGELOG.md COMPATIBILITY.md SECURITY.md CONTRIBUTING
 recursive-include netbox_dns_inventory/templates *
 recursive-include netbox_dns_inventory/static *
 recursive-include netbox_dns_inventory/locale *.po *.mo
+recursive-include netbox_dns_inventory/tests *.json
+recursive-include scripts *.py
+recursive-include exporters *.ps1 *.psrc *.pssc *.md
 recursive-exclude * __pycache__
 recursive-exclude * *.py[co]
 prune docs
