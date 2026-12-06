@@ -49,6 +49,7 @@ from netbox_dns_inventory.providers import (
     guarded_fetch,
     resolve_secret_fields,
 )
+from netbox_dns_inventory.providers.base import accepts_keyword
 
 from . import findings, guards, locks, reconcile, staging
 from .settings import SyncSettings, get_settings
@@ -135,6 +136,8 @@ def build_provider(source: DNSSource, settings: SyncSettings, payload: bytes | s
     }
     if issubclass(cls, FileImportProvider):
         kwargs.update(payload=payload, import_roots=settings.import_roots)
+    if accepts_keyword(cls, "operator"):  # additive keyword: providers of the first documented signature lack it
+        kwargs["operator"] = {"allow_insecure_winrm": settings.allow_insecure_winrm, "ca_dirs": settings.ca_dirs}
     provider = cls(source.config or {}, secrets, **kwargs)
     problems = provider.validate_config()
     if problems:

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 from django.urls import NoReverseMatch, reverse
 from extras.models import Tag
@@ -235,14 +236,26 @@ class DNSFindingTestCase(
     def setUpTestData(cls) -> None:
         cls.view = make_view("internal.example")
         tags = (Tag.objects.create(name="Tag 1", slug="tag-1"), Tag.objects.create(name="Tag 2", slug="tag-2"))
+        # A finding is visible together with its target, so every finding points at a zone (see setUp).
+        zone = make_zone(view=cls.view, name="findings.example.com.")
         for index in range(3):
-            make_finding(kind="stale_record", fingerprint=f"fp-{index}", view=cls.view)
+            make_finding(
+                kind="stale_record",
+                fingerprint=f"fp-{index}",
+                view=cls.view,
+                object_type=ContentType.objects.get_for_model(DNSZone),
+                object_id=zone.pk,
+            )
         cls.form_data = {
             "status": "acknowledged",
             "ack_comment": "known",
             "tags": [t.pk for t in tags],
         }
         cls.bulk_edit_data = {"status": "acknowledged", "ack_comment": "Bulk edited"}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.add_permissions(f"{APP}.view_dnszone")
 
     def _grant(self, *actions: str) -> None:
         self.add_permissions(*(f"{APP}.{action}_dnsfinding" for action in actions))

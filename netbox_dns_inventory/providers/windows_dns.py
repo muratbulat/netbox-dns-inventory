@@ -35,7 +35,7 @@ from .errors import (
 from .guard import record_size
 from .json_records import raw_record_from_json, safe_text, zone_key
 from .plugin_json import validate_plugin_record, validate_plugin_zone_header
-from .secrets import Secret
+from .secrets import Secret, path_inside_dirs
 from .winrm_runner import SUPPORTED_AUTH, PypsrpRunner, WinRMConnection, WinRMRunner
 
 DEFAULT_CONFIGURATION = "DnsInventory"
@@ -408,6 +408,12 @@ class WindowsDnsProvider(BaseProvider):
         ca = cfg.get("ca_bundle")
         if ca is not None and (not isinstance(ca, str) or not os.path.isabs(ca)):
             problems.append("ca_bundle must be an absolute path")
+        elif isinstance(ca, str) and not path_inside_dirs(ca, self.operator.get("ca_dirs") or ()):
+            problems.append("ca_bundle must be inside one of the operator's ca_dirs")
+        if not self._ssl and self.operator.get("allow_insecure_winrm") is not True:
+            problems.append("ssl: false is refused unless the operator sets allow_insecure_winrm")
+        if cfg.get("insecure_skip_verify") is True and self.operator.get("allow_insecure_winrm") is not True:
+            problems.append("insecure_skip_verify is refused unless the operator sets allow_insecure_winrm")
         if ca is not None and cfg.get("insecure_skip_verify"):
             problems.append("ca_bundle and insecure_skip_verify cannot be combined")
         if "view" in cfg and not isinstance(cfg["view"], str):
@@ -438,6 +444,7 @@ class WindowsDnsProvider(BaseProvider):
     # -- connection ----------------------------------------------------------------------------------------
     def _connect(self) -> WinRMRunner:
         """Allow-list check, address pinning, then open a session on the first address that answers."""
+        self._require_valid()  # also at run time: the operator setting may have changed since the source was saved
         host = str(self.config["host"])
         port = int(self.config.get("port", 5986 if self._ssl else 5985))
         addresses = self.target_policy.resolve_and_check(host, port, default_ports=self.DEFAULT_PORTS)

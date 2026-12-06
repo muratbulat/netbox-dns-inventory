@@ -62,6 +62,7 @@ from netbox_dns_inventory.models import (
     ZoneGroup,
 )
 from netbox_dns_inventory.models.loadbalancing import LB_HOST_MODELS, LB_MEMBER_TARGET_MODELS
+from netbox_dns_inventory.reports.visibility import details_for_user
 from netbox_dns_inventory.visibility import can_view_object
 
 __all__ = (
@@ -247,6 +248,15 @@ class DNSFindingSerializer(NetBoxModelSerializer):
     object = ViewableGFKSerializerField(read_only=True, allow_missing_serializer=True)
     view = DNSViewSerializer(nested=True, read_only=True)
     assigned_to = UserSerializer(nested=True, required=False, allow_null=True)
+
+    def to_representation(self, instance: Any, **kwargs: Any) -> Any:
+        data = super().to_representation(instance, **kwargs)
+        if isinstance(data, dict) and "details" in data:
+            # Redaction of ``details`` per user (single source of truth: reports.visibility). Findings loaded through
+            # ``restrict()`` are redacted already; without a request (event rule payloads) only target data is kept.
+            user = getattr(self.context.get("request"), "user", None)
+            data["details"] = details_for_user(instance, user)
+        return data
 
     class Meta:
         model = DNSFinding

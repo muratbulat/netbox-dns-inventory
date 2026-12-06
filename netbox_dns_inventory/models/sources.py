@@ -1,5 +1,6 @@
 """Sources and synchronization bookkeeping models."""
 
+import logging
 from typing import Any
 
 from django.conf import settings
@@ -13,6 +14,8 @@ from netbox.models.features import JobsMixin
 from netbox_dns_inventory.choices import DNSSourceStatusChoices, SyncRunModeChoices, SyncRunStatusChoices
 from netbox_dns_inventory.models.base import InventoryModel, choice_color
 from netbox_dns_inventory.validators import validate_non_secret_config, validate_secret_ref
+
+logger = logging.getLogger(__name__)
 
 __all__ = ("DNSSource", "SourceZoneState", "SyncRun")
 
@@ -130,15 +133,31 @@ class DNSSource(JobsMixin, PrimaryModel):
             # The provider's own configuration rules run here, so a bad source is refused when it is saved rather
             # than failing at its first run. Secrets and run-time inputs are not resolved (see check_source_config).
             from netbox_dns_inventory.conf import plugin_setting  # noqa: PLC0415
+            from netbox_dns_inventory.providers.base import accepts_keyword  # noqa: PLC0415
+            from netbox_dns_inventory.providers.errors import ProviderError  # noqa: PLC0415
 
+            extra: dict[str, Any] = {}
+            if accepts_keyword(provider_class.check_source_config, "operator"):  # additive keyword (api_version 1)
+                extra["operator"] = {
+                    "allow_insecure_winrm": plugin_setting("allow_insecure_winrm") is True,
+                    "ca_dirs": tuple(plugin_setting("ca_dirs") or ()),
+                }
             try:
                 problems = provider_class.check_source_config(
                     self.config,
                     secret_supplied=bool(self.secret_ref),
                     import_roots=tuple(plugin_setting("import_roots") or ()),
+                    **extra,
                 )
-            except Exception:
-                problems = []
+            except ProviderError as exc:  # the expected failure: the provider's own, secret-scrubbed message
+                problems = [str(exc)]
+            except Exception as exc:
+                # Anything else is a bug or an environment problem. The text of the exception may name paths or
+                # values, so it is neither shown nor logged; the class name is enough to find the cause.
+                logger.error("source configuration check failed unexpectedly (%s)", type(exc).__name__)
+                raise ValidationError(
+                    {"config": _("The configuration could not be checked. See the server log for details.")}
+                ) from None
             if problems:
                 raise ValidationError({"config": [str(problem) for problem in problems]})
 

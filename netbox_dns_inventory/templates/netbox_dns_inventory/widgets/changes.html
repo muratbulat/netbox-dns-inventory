@@ -1,0 +1,19 @@
+{% load i18n %}
+{% if not allowed %}
+  <p class="text-body-secondary">{% trans "You do not have permission to view DNS record changes." %}</p>
+{% else %}
+  <table class="table table-sm mb-1" data-dnsinv-widget="changes">
+    <caption class="visually-hidden">{% trans "DNS record changes per action in the last 24 hours" %}</caption>
+    <thead><tr><th scope="col">{% trans "Action" %}</th><th scope="col" class="text-end">{% trans "Changes" %}</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><a href="{{ feed_url }}?action={{ row.action }}">{{ row.label }}</a></td>
+          <td class="text-end">{{ row.count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">{% trans "Total" %}</th><td class="text-end">{{ total }}</td></tr></tfoot>
+  </table>
+  <a href="{{ feed_url }}">{% trans "Change feed" %}</a>
+{% endif %}

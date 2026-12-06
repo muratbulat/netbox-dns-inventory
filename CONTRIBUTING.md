@@ -34,7 +34,17 @@ ruff check . && ruff format --check .
 mypy
 cd /opt/netbox/netbox && python manage.py test netbox_dns_inventory --keepdb
 mkdocs build --strict
+make i18n openapi          # translation gate and OpenAPI schema (see below)
+make release-checks        # lint, types, translations, wheel/sdist, manifest, docs
 ```
+
+- **Translations**: every new user-facing string needs `gettext_lazy` and an entry in
+  `netbox_dns_inventory/locale/tr/LC_MESSAGES/django.po` (no empty or fuzzy entries). The test
+  `netbox_dns_inventory.tests.test_i18n` fails when a string is missing; it needs GNU gettext (`apt-get install gettext`).
+  Terminology: `docs/i18n.md`.
+- **OpenAPI**: `manage.py spectacular --validate` must pass, and `netbox_dns_inventory.tests.test_openapi` fails on any
+  schema warning of the plugin's endpoints. Fix them with the documented drf-spectacular decorators
+  (`extend_schema`, `extend_schema_field`).
 
 ## Pull requests
 

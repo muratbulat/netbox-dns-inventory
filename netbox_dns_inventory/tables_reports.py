@@ -9,7 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 import django_tables2 as tables
-from django.utils.html import format_html, format_html_join
+from django.utils.html import format_html_join
+from django.utils.safestring import SafeString
 from django.utils.translation import gettext_lazy as _
 from netbox.tables import NetBoxTable, columns
 
@@ -110,7 +111,7 @@ class WhyColumn(tables.Column):
         super().__init__(*args, **kwargs)
 
     def render(self, record: Any) -> Any:
-        return format_html_join(format_html("<br>"), "{}", ((line,) for line in why_lines(record)))
+        return format_html_join(SafeString("<br>"), "{}", ((line,) for line in why_lines(record)))
 
     def value(self, record: Any) -> str:
         return " | ".join(why_lines(record))

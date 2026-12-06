@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Read-only, vendor-independent DNS inventory for NetBox."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 requires-python = ">=3.12"
 keywords = ["netbox", "netbox-plugin", "dns", "inventory"]
 classifiers = [
@@ -43,6 +43,9 @@ dev = [
     "bandit==1.9.4",
     "pip-audit==2.10.1",
     "check-manifest==0.51",
+    "build==1.6.1",
+    "twine==7.0.0",
+    "cyclonedx-bom==9.0.2",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "hypothesis==6.170.29",
@@ -96,7 +99,7 @@ disallow_subclassing_any = false
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*", "playwright.*"]
+module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*", "playwright.*", "requests.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

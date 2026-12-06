@@ -44,6 +44,11 @@ menu = PluginMenu(
             (
                 _item("dnssource", _("Sources"), add=True),
                 _item("syncrun", _("Sync runs")),
+                PluginMenuItem(
+                    link=f"plugins:{APP}:health",
+                    link_text=_("Source health"),
+                    permissions=[f"{APP}.view_dnssource"],
+                ),
             ),
         ),
         (

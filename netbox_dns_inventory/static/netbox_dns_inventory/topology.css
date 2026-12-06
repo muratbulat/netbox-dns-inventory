@@ -1,0 +1,23 @@
+/* NetBox DNS Inventory: topology tab. Colours come from NetBox's theme variables, so light and dark mode follow. */
+.dnsinv-graph {
+  height: 28rem;
+  border: 1px solid var(--tblr-border-color, #dce1e7);
+  border-radius: var(--tblr-border-radius, 4px);
+  background: var(--tblr-bg-surface, #fff);
+}
+
+.dnsinv-swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.1rem;
+  border: 2px solid var(--tblr-body-color, #1d273b);
+}
+
+.dnsinv-swatch-rrset { background: var(--tblr-blue, #206bc4); border-radius: 3px; }
+.dnsinv-swatch-ipaddress { background: var(--tblr-green, #2fb344); border-radius: 50%; }
+.dnsinv-swatch-vm { background: var(--tblr-cyan, #17a2b8); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); border: 0; }
+.dnsinv-swatch-device { background: var(--tblr-orange, #f76707); border-radius: 30% / 15%; }
+.dnsinv-swatch-lb_vip { background: var(--tblr-purple, #ae3ec9); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
+.dnsinv-swatch-address { background: var(--tblr-gray-500, #667382); border-radius: 50%; }
+.dnsinv-swatch-name { background: var(--tblr-gray-500, #667382); }
