@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
+from dns import rdatatype
 from netbox.models import NetBoxModel, OrganizationalModel, PrimaryModel
 
 from netbox_dns_inventory.choices import DNSRecordStateChoices, DNSViewKindChoices, DNSZoneKindChoices
@@ -181,7 +182,15 @@ class DNSRRset(InventoryModel):
         )
 
     def __str__(self) -> str:
-        return f"{self.fqdn} ({self.rrtype})"
+        return f"{self.fqdn} {self.rrtype_name}"
+
+    @property
+    def rrtype_name(self) -> str:
+        """Mnemonic of the record type, for example ``A``; ``TYPEnnn`` for unknown types (RFC 3597)."""
+        try:
+            return str(rdatatype.to_text(self.rrtype))
+        except (ValueError, TypeError):
+            return f"TYPE{self.rrtype}"
 
     @property
     def content_hash_hex(self) -> str | None:

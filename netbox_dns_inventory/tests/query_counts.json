@@ -1,0 +1,14 @@
+{
+  "dnsfinding:list_objects_with_permission": 17,
+  "dnsrecord:list_objects_with_permission": 16,
+  "dnsrecordchange:list_objects_with_permission": 16,
+  "dnsrecordsighting:list_objects_with_permission": 20,
+  "dnsrrset:list_objects_with_permission": 16,
+  "dnssource:list_objects_with_permission": 17,
+  "dnsview:list_objects_with_permission": 16,
+  "dnszone:list_objects_with_permission": 17,
+  "ipassociation:list_objects_with_permission": 19,
+  "sourcezonestate:list_objects_with_permission": 17,
+  "syncrun:list_objects_with_permission": 16,
+  "zonegroup:list_objects_with_permission": 16
+}
