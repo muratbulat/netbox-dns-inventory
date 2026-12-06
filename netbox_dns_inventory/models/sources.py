@@ -133,17 +133,21 @@ class DNSSource(JobsMixin, PrimaryModel):
             # The provider's own configuration rules run here, so a bad source is refused when it is saved rather
             # than failing at its first run. Secrets and run-time inputs are not resolved (see check_source_config).
             from netbox_dns_inventory.conf import plugin_setting  # noqa: PLC0415
+            from netbox_dns_inventory.providers.base import accepts_keyword  # noqa: PLC0415
             from netbox_dns_inventory.providers.errors import ProviderError  # noqa: PLC0415
 
+            extra: dict[str, Any] = {}
+            if accepts_keyword(provider_class.check_source_config, "operator"):  # additive keyword (api_version 1)
+                extra["operator"] = {
+                    "allow_insecure_winrm": plugin_setting("allow_insecure_winrm") is True,
+                    "ca_dirs": tuple(plugin_setting("ca_dirs") or ()),
+                }
             try:
                 problems = provider_class.check_source_config(
                     self.config,
                     secret_supplied=bool(self.secret_ref),
                     import_roots=tuple(plugin_setting("import_roots") or ()),
-                    operator={
-                        "allow_insecure_winrm": plugin_setting("allow_insecure_winrm") is True,
-                        "ca_dirs": tuple(plugin_setting("ca_dirs") or ()),
-                    },
+                    **extra,
                 )
             except ProviderError as exc:  # the expected failure: the provider's own, secret-scrubbed message
                 problems = [str(exc)]

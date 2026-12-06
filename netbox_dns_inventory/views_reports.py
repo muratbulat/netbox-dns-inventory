@@ -107,7 +107,9 @@ class _ReportListView(generic.ObjectListView):
         return self.report_kinds
 
     def get_queryset(self, request: HttpRequest) -> Any:
-        queryset = DNSFinding.objects.filter(kind__in=self.kinds()).select_related("view", "assigned_to")
+        # ``self.queryset`` is the class queryset restricted by ``ObjectPermissionRequiredMixin`` (object permissions of
+        # the findings, target gate and per-user redaction of ``details`` via ``DNSFindingQuerySet.restrict``).
+        queryset = self.queryset.filter(kind__in=self.kinds()).select_related("view", "assigned_to")
         if "status" not in request.GET:
             queryset = queryset.filter(status__in=OPEN_LIKE)
         return visible_findings(queryset, request.user).order_by("-score", "-last_seen", "-id")

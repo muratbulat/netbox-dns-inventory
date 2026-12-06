@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse
+  zones, device or VM name and status, IP status, source names, CNAME chains, load balancer names) are removed per
+  user unless the user may view that object; only a count (`hidden_count`) remains. One function
+  (`reports.visibility.details_for_user`) serves REST, GraphQL, the UI, report tables, exports and the "why" text;
+  event payloads carry target-only data. New unused-record findings store the IDs of the IP address and host.
+- Findings of sources, views, runs, VIPs and members are visible to operators with `view` on those objects (they were
+  superuser-only); unknown target types stay hidden. Report pages now honour object permission constraints on findings.
+- The change log of findings omits `fingerprint` as well as `details`, and a finding's text no longer contains a
+  fragment of the fingerprint.
 - Findings are visible only together with their target (ADR-0009 amendment): `details` (FQDN, record data, addresses,
   zone) no longer reach users who may view findings but not the underlying records, in REST, GraphQL, the UI, exports,
   search and workflow edits; the change log no longer stores `details` of findings.
@@ -178,4 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Development tooling: ruff, mypy (strict), pre-commit with gitleaks and a commit-message attribution check, CI workflow.
 
 ### Fixed
+- Providers written against the documented constructor and `check_source_config` signatures work again: the new
+  `operator` keyword is passed only to providers that declare it (documented, `api_version` stays 1).
+- The "why" column of the report tables no longer raises with Django 6.
 - The GraphQL `object_type` of a finding resolves (it failed for findings that point at an object).

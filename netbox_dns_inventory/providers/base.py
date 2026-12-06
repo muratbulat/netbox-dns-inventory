@@ -9,6 +9,8 @@ from __future__ import annotations
 import abc
 import base64
 import enum
+import functools
+import inspect
 import logging
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -17,6 +19,25 @@ from typing import Any, ClassVar
 from .errors import ProviderError, scrub
 from .secrets import Secret
 from .targets import TargetPolicy
+
+
+@functools.lru_cache(maxsize=256)
+def accepts_keyword(target: Any, name: str) -> bool:
+    """Whether the callable ``target`` (a class or a bound method) takes the keyword argument ``name``.
+
+    Keywords added to the provider contract later (such as ``operator``) are passed only to providers that declare
+    them (or ``**kwargs``), so providers written against the first documented signature keep working. Cached per
+    callable: the signature of a provider class does not change while the process runs.
+    """
+    try:
+        parameters = inspect.signature(target).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(
+        p.kind is inspect.Parameter.VAR_KEYWORD
+        or (p.name == name and p.kind in (inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD))
+        for p in parameters
+    )
 
 
 class Capability(enum.Flag):

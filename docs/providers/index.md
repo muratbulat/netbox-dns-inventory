@@ -30,12 +30,19 @@ class BaseProvider(abc.ABC):
 A provider is constructed with its configuration, its secrets (a mapping of name to `Secret` or string), `Limits`,
 an optional logger and a `TargetPolicy`. Settings always come from the caller.
 
+**Operator settings (additive keyword).** A provider that needs operator settings (for example the Windows provider's
+`allow_insecure_winrm` and `ca_dirs`) can declare an optional keyword argument `operator: Mapping[str, Any] | None =
+None` on `__init__` and on `check_source_config`. The plugin passes it only to providers that declare it (or accept
+`**kwargs`); it inspects the signature once per class. Providers written against the signature above keep working
+unchanged, and `api_version` stays 1 because the keyword is additive. `BaseProvider` already stores it as
+`self.operator`.
+
 `RawRecord(owner, rrtype, ttl, rdata_text, scope=None, server=None, meta={})` carries one record as text.
 Providers do not normalize: the core does that for every vendor in the same way
 (see [Normalization library](../normalization.md)). Provider-specific fields belong in `meta`.
 
 **Checking a source.** When a DNS source is saved (form, REST API or bulk import), the plugin calls the classmethod
-`check_source_config(config, *, secret_supplied, import_roots=())` and refuses the source if it returns problems. The
+`check_source_config(config, *, secret_supplied, import_roots=())` (plus `operator=` for providers that declare it) and refuses the source if it returns problems. The
 default builds the provider with a placeholder for each declared secret field when the source has a secret reference
 (the real secret is never resolved) and returns `validate_config()`. A provider whose configuration depends on
 run-time inputs overrides it; `file_import` expects an uploaded file at run time when its configuration has no `path`.
