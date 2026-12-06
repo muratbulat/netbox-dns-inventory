@@ -30,8 +30,19 @@ Two ways to collect Windows DNS Server data. Both are strictly read-only and use
 - The role capability lists every cmdlet with an explicit parameter list. `-ComputerName` and `-CimSession` are not
   allowed, so a JEA session can read only the server it runs on.
 
+## Record types and tests
+
+The exporter writes A, AAAA, CNAME, DNAME, MX, NS, PTR, SOA, SRV, TXT, WINS and WINSR. Records of any other type
+(DNSSEC types, CAA, NAPTR, ...) are skipped, counted in the zone `meta.skipped_types` and reported with a warning;
+nothing is guessed. TXT strings longer than 255 bytes are split and control characters are written as `\DDD`.
+
+The live `windows_dns` provider (WinRM and the JEA endpoint) produces the same records for the same data. The unit
+tests compare the committed result of running this script on PowerShell 7 against a stub `DnsServer` module
+(`tests/unit/providers/fixtures/windows/exporter_harness/`, regenerate with `run.sh` after changing the script) with the
+provider's output for the same synthetic dataset.
+
 ## Status
 
-Scripts parse and pass PSScriptAnalyzer (1.22, no warnings). They have not yet been run against a Windows DNS
-server in this project's lab: the record-type mapping for WINS, WINS-R and unknown types, and whether the read DACL
+Scripts parse and pass PSScriptAnalyzer (1.22, no findings). They have not yet been run against a Windows DNS
+server in this project's lab: the record-type mapping for WINS, WINS-R, multi-string TXT, and whether the read DACL
 alone is sufficient for every `Get-DnsServer*` cmdlet, must be confirmed on a Windows Server evaluation VM.
