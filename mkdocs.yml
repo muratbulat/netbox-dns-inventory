@@ -13,6 +13,12 @@ nav:
   - Design notes:
       - design/0001-phase-1-data-model.md
   - Normalization library: normalization.md
+  - Providers:
+      - providers/index.md
+      - providers/axfr.md
+      - providers/file-import.md
+      - providers/json-schema-v1.md
+  - Security: security.md
   - Contributing: contributing.md
   - Changelog: changelog.md
 theme:
