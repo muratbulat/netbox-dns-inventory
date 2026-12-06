@@ -46,6 +46,17 @@ extensions (or the extension created beforehand by an administrator).
 
 See [Synchronization](sync.md) for how these settings are used.
 
+### Correlation
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `correlate_after_sync` | `True` | Correlate each zone right after the sync reconciled it. |
+| `correlation_interval` | `60` | Minutes between runs of the `DNS correlation` system job (full recompute, mapping adapter, load balancer findings). `0` disables the schedule. Read at start-up. |
+| `correlation_prefer_vip_role` | `True` | When an A/AAAA address matches several IP addresses and exactly one has role `vip` or `anycast`, link that one (state inferred). |
+| `lb_mapping` | `None` | Mapping adapter for load balancer data written into NetBox by another tool. Disabled by default; configure it once the fields are confirmed. See [Load balancers](load-balancers.md#mapping-adapter-disabled-by-default). |
+
+See [Correlation](correlation.md).
+
 ## Secrets
 
 The plugin never stores a secret in the database or returns one through an interface. A DNS source holds only a
@@ -73,3 +84,7 @@ need `view`, because no interface writes them. Two additional actions control th
 
 Add them as additional actions of an object permission. Grant `view` on the record models carefully: records can reveal
 internal host names and addresses.
+
+Load balancers, VIPs and members use the standard actions. The resolution views and the VIP badges show only what you
+may view: names need `view` on records, record sets and IP associations; IP objects need `view` on IP addresses; VIPs
+need `view` on load balancers and VIPs.

@@ -5,6 +5,8 @@ from typing import Any
 
 import django_filters
 from core.models import Job, ObjectType
+from dcim.models import Device
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import BooleanField, Func, Q, QuerySet
 from django.db.models.expressions import Value
 from django.db.models.fields import GenericIPAddressField
@@ -22,6 +24,7 @@ from tenancy.models import Tenant
 from users.models import User
 from utilities.filters import MultiValueCharFilter, MultiValueContentTypeFilter
 from utilities.filtersets import register_filterset
+from virtualization.models import VirtualMachine
 
 from . import normalize
 from .choices import (
@@ -34,6 +37,10 @@ from .choices import (
     DNSZoneKindChoices,
     IPAssociationPinChoices,
     IPAssociationStateChoices,
+    LoadBalancerKindChoices,
+    LoadBalancerMemberStateChoices,
+    LoadBalancerOriginChoices,
+    LoadBalancerProtocolChoices,
     SyncRunModeChoices,
     SyncRunStatusChoices,
 )
@@ -47,6 +54,9 @@ from .models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
@@ -62,6 +72,9 @@ __all__ = (
     "DNSViewFilterSet",
     "DNSZoneFilterSet",
     "IPAssociationFilterSet",
+    "LoadBalancerFilterSet",
+    "LoadBalancerMemberFilterSet",
+    "LoadBalancerVIPFilterSet",
     "SourceZoneStateFilterSet",
     "SyncRunFilterSet",
     "ZoneGroupFilterSet",
@@ -257,6 +270,145 @@ class DNSFindingFilterSet(NetBoxModelFilterSet):
             | Q(fingerprint__icontains=value)
             | Q(ack_comment__icontains=value)
         )
+
+
+#
+# Load balancing
+#
+
+
+def _host_filter(queryset: QuerySet[Any], prefix: str, model: Any, value: Any) -> QuerySet[Any]:
+    """Rows whose generic relation ``prefix`` points at one of the given objects of ``model``."""
+    if not value:
+        return queryset
+    ct = ContentType.objects.get_for_model(model)
+    pks = [obj.pk for obj in value]
+    return queryset.filter(**{f"{prefix}_object_type": ct, f"{prefix}_object_id__in": pks})
+
+
+@register_filterset
+class LoadBalancerFilterSet(PrimaryModelFilterSet):
+    kind = django_filters.MultipleChoiceFilter(choices=LoadBalancerKindChoices)
+    origin = django_filters.MultipleChoiceFilter(choices=LoadBalancerOriginChoices)
+    tenant_id = _multi(Tenant, _("Tenant (ID)"))
+    environment_tag_id = _multi(Tag, _("Environment tag (ID)"))
+    host_object_type = MultiValueContentTypeFilter()
+    device_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=Device.objects.all(), method="filter_device", label=_("Device (ID)")
+    )
+    virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=VirtualMachine.objects.all(), method="filter_virtual_machine", label=_("Virtual machine (ID)")
+    )
+
+    class Meta:
+        model = LoadBalancer
+        fields = ("id", "name", "description", "host_object_id")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        if not value.strip():
+            return queryset
+        return queryset.filter(
+            Q(name__icontains=value) | Q(description__icontains=value) | Q(comments__icontains=value)
+        )
+
+    def filter_device(self, queryset: QuerySet[Any], name: str, value: Any) -> QuerySet[Any]:
+        return _host_filter(queryset, "host", Device, value)
+
+    def filter_virtual_machine(self, queryset: QuerySet[Any], name: str, value: Any) -> QuerySet[Any]:
+        return _host_filter(queryset, "host", VirtualMachine, value)
+
+
+@register_filterset
+class LoadBalancerVIPFilterSet(PrimaryModelFilterSet):
+    load_balancer_id = _multi(LoadBalancer, _("Load balancer (ID)"))
+    load_balancer = django_filters.ModelMultipleChoiceFilter(
+        queryset=LoadBalancer.objects.all(),
+        field_name="load_balancer__name",
+        to_field_name="name",
+        label=_("Load balancer (name)"),
+    )
+    ip_address_id = _multi(IPAddress, _("IP address (ID)"))
+    address = MultiValueCharFilter(method="filter_address", label=_("Address"))
+    protocol = django_filters.MultipleChoiceFilter(choices=LoadBalancerProtocolChoices)
+    origin = django_filters.MultipleChoiceFilter(choices=LoadBalancerOriginChoices)
+    kind = django_filters.MultipleChoiceFilter(field_name="load_balancer__kind", choices=LoadBalancerKindChoices)
+    hostname = django_filters.CharFilter(method="filter_hostname", label=_("Host name"))
+
+    class Meta:
+        model = LoadBalancerVIP
+        fields = ("id", "name", "port", "description")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        value = value.strip()
+        if not value:
+            return queryset
+        return queryset.filter(
+            Q(name__icontains=value) | Q(description__icontains=value) | Q(load_balancer__name__icontains=value)
+        )
+
+    def filter_address(self, queryset: QuerySet[Any], name: str, value: list[str]) -> QuerySet[Any]:
+        if not value:
+            return queryset
+        query = Q()
+        for item in value:
+            try:
+                query |= Q(ip_address__address__net_host=str(ipaddress.ip_address(item.strip())))
+            except ValueError:
+                continue
+        return queryset.filter(query) if query else queryset.none()
+
+    def filter_hostname(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        if not value.strip():
+            return queryset
+        try:
+            hostname = normalize.fqdn_ci(value.strip())
+        except normalize.NormalizationError:
+            return queryset.none()
+        return queryset.filter(hostnames__contains=[hostname])
+
+
+@register_filterset
+class LoadBalancerMemberFilterSet(AddressFilterMixin, PrimaryModelFilterSet):
+    vip_id = _multi(LoadBalancerVIP, _("VIP (ID)"))
+    load_balancer_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=LoadBalancer.objects.all(), field_name="vip__load_balancer_id", label=_("Load balancer (ID)")
+    )
+    state = django_filters.MultipleChoiceFilter(choices=LoadBalancerMemberStateChoices)
+    origin = django_filters.MultipleChoiceFilter(choices=LoadBalancerOriginChoices)
+    target_object_type = MultiValueContentTypeFilter()
+    ip_address_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=IPAddress.objects.all(), method="filter_ip_address", label=_("Target IP address (ID)")
+    )
+    device_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=Device.objects.all(), method="filter_device", label=_("Target device (ID)")
+    )
+    virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=VirtualMachine.objects.all(), method="filter_virtual_machine", label=_("Target virtual machine (ID)")
+    )
+
+    class Meta:
+        model = LoadBalancerMember
+        fields = ("id", "port", "weight", "match", "target_object_id", "description")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        value = value.strip()
+        if not value:
+            return queryset
+        return queryset.filter(
+            Q(match__icontains=value)
+            | Q(description__icontains=value)
+            | Q(vip__name__icontains=value)
+            | Q(vip__load_balancer__name__icontains=value)
+        )
+
+    def filter_ip_address(self, queryset: QuerySet[Any], name: str, value: Any) -> QuerySet[Any]:
+        return _host_filter(queryset, "target", IPAddress, value)
+
+    def filter_device(self, queryset: QuerySet[Any], name: str, value: Any) -> QuerySet[Any]:
+        return _host_filter(queryset, "target", Device, value)
+
+    def filter_virtual_machine(self, queryset: QuerySet[Any], name: str, value: Any) -> QuerySet[Any]:
+        return _host_filter(queryset, "target", VirtualMachine, value)
 
 
 #

@@ -1088,3 +1088,249 @@ msgstr "Etiket atanmamış"
 
 msgid "Findings are created by synchronizations; import can only update them (id column)."
 msgstr "Bulgular eşitlemelerle oluşturulur; içe aktarma yalnızca mevcut bulguları güncelleyebilir (id sütunu)."
+
+msgid "A member needs a target object or an address."
+msgstr "Bir üyenin hedef nesnesi veya adresi olmalıdır."
+
+msgid "Address of the VIP, for example 192.0.2.10"
+msgstr "VIP adresi, örneğin 192.0.2.10"
+
+msgid "Any"
+msgstr "Tümü"
+
+msgid "At most {count} host names are allowed."
+msgstr "En fazla {count} ana bilgisayar adına izin verilir."
+
+msgid "Backend address as configured on the load balancer, when it is not an IP address in NetBox."
+msgstr "Arka uç NetBox'ta bir IP adresi değilse, yük dengeleyicide yapılandırıldığı biçimiyle arka uç adresi."
+
+msgid "Device (ID)"
+msgstr "Cihaz (ID)"
+
+msgid "Device or virtual machine the load balancer runs on (optional)."
+msgstr "Yük dengeleyicinin çalıştığı cihaz veya sanal makine (isteğe bağlı)."
+
+msgid "Drain"
+msgstr "Boşaltma"
+
+msgid "Environment of the load balancer, the same tag that scopes DNS sources (for example dmz)."
+msgstr "Yük dengeleyicinin ortamı; DNS kaynaklarının kapsamını belirleyen etiketin aynısı (örneğin dmz)."
+
+msgid "F5"
+msgstr "F5"
+
+msgid "Give both host_type and host."
+msgstr "host_type ve host alanlarının ikisini birden girin."
+
+msgid "HAProxy"
+msgstr "HAProxy"
+
+msgid "Host"
+msgstr "Ana bilgisayar"
+
+msgid "Host name"
+msgstr "Ana bilgisayar adı"
+
+msgid "Host names"
+msgstr "Ana bilgisayar adları"
+
+msgid "Host names routed by this VIP (host header or SNI), one per line, for example app.example.com"
+msgstr "Bu VIP'nin yönlendirdiği ana bilgisayar adları (host başlığı veya SNI), her satıra bir tane, örneğin app.example.com"
+
+msgid "Host names separated by commas or spaces"
+msgstr "Virgül veya boşlukla ayrılmış ana bilgisayar adları"
+
+msgid "Host names this VIP routes (host header or SNI), for example app.example.com."
+msgstr "Bu VIP'nin yönlendirdiği ana bilgisayar adları (host başlığı veya SNI), örneğin app.example.com."
+
+msgid "Host type"
+msgstr "Ana bilgisayar türü"
+
+msgid "IP address, or the name of the virtual machine or device. An address that is no IP address in NetBox is stored as the member address."
+msgstr "IP adresi veya sanal makinenin ya da cihazın adı. NetBox'ta IP adresi olarak bulunmayan bir adres üye adresi olarak kaydedilir."
+
+msgid "IP address, virtual machine or device behind the VIP. Leave empty and enter an address instead when the backend is not in NetBox."
+msgstr "VIP'nin arkasındaki IP adresi, sanal makine veya cihaz. Arka uç NetBox'ta yoksa boş bırakın ve bunun yerine bir adres girin."
+
+msgid "Import"
+msgstr "İçe aktarma"
+
+msgid "Leave empty for all ports."
+msgstr "Tüm portlar için boş bırakın."
+
+msgid "Load balancer"
+msgstr "Yük dengeleyici"
+
+msgid "Load balancer (ID)"
+msgstr "Yük dengeleyici (ID)"
+
+msgid "Load balancer (name)"
+msgstr "Yük dengeleyici (ad)"
+
+msgid "Load balancer name"
+msgstr "Yük dengeleyici adı"
+
+msgid "Load balancer name, when the VIP name is not unique"
+msgstr "VIP adı benzersiz değilse yük dengeleyici adı"
+
+msgid "Load balancers"
+msgstr "Yük dengeleyiciler"
+
+msgid "Load balancing"
+msgstr "Yük dengeleme"
+
+msgid "Manual"
+msgstr "Elle"
+
+msgid "Match"
+msgstr "Eşleşme"
+
+msgid "Member"
+msgstr "Üye"
+
+msgid "Members"
+msgstr "Üyeler"
+
+msgid "NGINX"
+msgstr "NGINX"
+
+msgid "Name of the device or virtual machine"
+msgstr "Cihazın veya sanal makinenin adı"
+
+msgid "NetBox mapping"
+msgstr "NetBox eşlemesi"
+
+msgid "No IP address with this address exists in NetBox."
+msgstr "NetBox'ta bu adrese sahip bir IP adresi yok."
+
+msgid "No unique VIP {value}; add the load_balancer column."
+msgstr "Benzersiz bir VIP {value} yok; load_balancer sütununu ekleyin."
+
+msgid "No unique object named {name}."
+msgstr "{name} adında benzersiz bir nesne yok."
+
+msgid "Objects of this type cannot be assigned here."
+msgstr "Bu türdeki nesneler buraya atanamaz."
+
+msgid "Origin"
+msgstr "Köken"
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Routing"
+msgstr "Yönlendirme"
+
+msgid "Routing rule of a reverse proxy, for example host:app.example.com, sni:app.example.com or path:/api."
+msgstr "Ters vekil sunucunun yönlendirme kuralı, örneğin host:app.example.com, sni:app.example.com veya path:/api."
+
+msgid "Several IP addresses have this address; give the VRF."
+msgstr "Bu adrese sahip birden çok IP adresi var; VRF'yi belirtin."
+
+msgid "TCP"
+msgstr "TCP"
+
+msgid "Target"
+msgstr "Hedef"
+
+msgid "Target IP address (ID)"
+msgstr "Hedef IP adresi (ID)"
+
+msgid "Target device (ID)"
+msgstr "Hedef cihaz (ID)"
+
+msgid "Target type"
+msgstr "Hedef türü"
+
+msgid "Target virtual machine (ID)"
+msgstr "Hedef sanal makine (ID)"
+
+msgid "The address must match the target IP address."
+msgstr "Adres, hedef IP adresiyle eşleşmelidir."
+
+msgid "This field is required."
+msgstr "Bu alan zorunludur."
+
+msgid "UDP"
+msgstr "UDP"
+
+msgid "Unsupported object type."
+msgstr "Desteklenmeyen nesne türü."
+
+msgid "VIP"
+msgstr "VIP"
+
+msgid "VIP (ID)"
+msgstr "VIP (ID)"
+
+msgid "VIP name, or the address of the VIP"
+msgstr "VIP adı veya VIP adresi"
+
+msgid "VIPs"
+msgstr "VIP'ler"
+
+msgid "VRF of the IP address, when the address exists in several VRFs"
+msgstr "Adres birden çok VRF'de bulunuyorsa IP adresinin VRF'si"
+
+msgid "Virtual machine (ID)"
+msgstr "Sanal makine (ID)"
+
+msgid "Weight"
+msgstr "Ağırlık"
+
+msgid "device or virtual_machine (or dcim.device and so on)"
+msgstr "device veya virtual_machine (ya da dcim.device vb.)"
+
+msgid "host ID"
+msgstr "ana bilgisayar ID"
+
+msgid "host names"
+msgstr "ana bilgisayar adları"
+
+msgid "host type"
+msgstr "ana bilgisayar türü"
+
+msgid "ip_address (default), virtual_machine or device"
+msgstr "ip_address (varsayılan), virtual_machine veya device"
+
+msgid "load balancer"
+msgstr "yük dengeleyici"
+
+msgid "load balancer VIP"
+msgstr "yük dengeleyici VIP'si"
+
+msgid "load balancer VIPs"
+msgstr "yük dengeleyici VIP'leri"
+
+msgid "load balancer member"
+msgstr "yük dengeleyici üyesi"
+
+msgid "load balancer members"
+msgstr "yük dengeleyici üyeleri"
+
+msgid "load balancers"
+msgstr "yük dengeleyiciler"
+
+msgid "match"
+msgstr "eşleşme"
+
+msgid "origin"
+msgstr "köken"
+
+msgid "protocol"
+msgstr "protokol"
+
+msgid "target ID"
+msgstr "hedef ID"
+
+msgid "target type"
+msgstr "hedef türü"
+
+msgid "weight"
+msgstr "ağırlık"
+
+msgid "{name} is not a valid DNS name."
+msgstr "{name} geçerli bir DNS adı değil."
+
+msgid "{value} is not an IP address."
+msgstr "{value} bir IP adresi değil."

@@ -62,6 +62,14 @@ menu = PluginMenu(
             (_item("ipassociation", _("IP associations")),),
         ),
         (
+            _("Load balancing"),
+            (
+                _item("loadbalancer", _("Load balancers"), add=True),
+                _item("loadbalancervip", _("VIPs"), add=True),
+                _item("loadbalancermember", _("Members"), add=True),
+            ),
+        ),
+        (
             _("Activity"),
             (
                 _item("dnsrecordchange", _("Record changes")),

@@ -33,6 +33,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Load balancing (ADR-0010): `LoadBalancer`, `LoadBalancerVIP` and `LoadBalancerMember` models (F5, HAProxy, NGINX,
+  other) with origin `manual`, `import` or `netbox_mapping`; list, detail, edit, bulk edit/delete and CSV/JSON/YAML
+  import views (members importable by VIP name or address and target address or name), REST (`load-balancers/`,
+  `lb-vips/`, `lb-members/`), GraphQL (`dns_load_balancer`, `dns_lb_vip`, `dns_lb_member`), filters, global search and
+  a "Load balancing" menu group. Migration `0003_load_balancing`.
+- Correlation engine: set-based computation of IP associations per zone (one statement, constant per zone, writes only
+  changes, keeps pinned and rejected rows) after each reconciled zone, on a schedule (`DNS correlation` system job,
+  `correlation_interval`) and with `manage.py dnsinv_correlate --all | --source`. Scope from the source, else the view
+  (VRF or environment tag; IP addresses tagged directly win over prefix tags); states confirmed, inferred, ambiguous
+  and unresolved with a reason; never links across scopes and never writes `ipam` objects.
+- Read-only resolution service for the UI and API (`netbox_dns_inventory.correlation`): forward chains (CNAME with
+  loop, dangling and depth detection, IP, interface, host, NAT, VIP and members), reverse lookups for IP addresses,
+  virtual machines, devices and services (direct, via NAT, via VIP grouped by load balancer or FHRP group), VIP badges
+  for record sets, records and IP addresses, and split-horizon comparison of a name across views. Every lookup is
+  restricted to what the user may view, sizes are bounded and query counts do not grow with the result.
+- NetBox-native VIP signals: IP role `vip`/`anycast` and FHRP group addresses (origin `netbox_native`).
+- Findings `ambiguous_association`, `vip_without_dns`, `dns_to_vip_without_members` and `member_ip_not_in_netbox`, with
+  stable fingerprints and automatic resolution.
+- Settings `correlate_after_sync`, `correlation_interval`, `correlation_prefer_vip_role` and `lb_mapping` (a read-only
+  mapping adapter for load balancer data written into NetBox by another tool; disabled by default).
 - `windows_dns` provider (optional extra `windows`, `pypsrp`): read-only collection of zones, zone scopes, record
   timestamps and the types A, AAAA, CNAME, DNAME, MX, NS, PTR, SOA, SRV, TXT, WINS and WINS-R from Windows DNS through a
   WinRM JEA endpoint, with the target allow-list and address pinning, HTTPS with certificate verification, Kerberos

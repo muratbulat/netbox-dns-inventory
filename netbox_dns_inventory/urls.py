@@ -19,6 +19,9 @@ MODEL_ROUTES = (
     ("ip-associations", "ipassociation"),
     ("record-changes", "dnsrecordchange"),
     ("findings", "dnsfinding"),
+    ("load-balancers", "loadbalancer"),
+    ("lb-vips", "loadbalancervip"),
+    ("lb-members", "loadbalancermember"),
 )
 
 urlpatterns = [

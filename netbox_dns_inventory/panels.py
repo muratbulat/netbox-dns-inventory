@@ -208,3 +208,40 @@ class DNSRecordChangePanel(panels.ObjectAttributesPanel):
     run = attrs.RelatedObjectAttr("run", label=_("Sync run"), linkify=True)
     source = attrs.RelatedObjectAttr("source", label=_("Source"), linkify=True)
     server = attrs.TextAttr("server", label=_("Server"))
+
+
+class LoadBalancerPanel(panels.ObjectAttributesPanel):
+    title = _("Load balancer")
+    name = attrs.TextAttr("name", label=_("Name"))
+    kind = attrs.ChoiceAttr("kind", label=_("Kind"))
+    host = ViewableObjectAttr("host", label=_("Host"), linkify=True)
+    tenant = attrs.RelatedObjectAttr("tenant", label=_("Tenant"), linkify=True)
+    environment_tag = attrs.RelatedObjectAttr("environment_tag", label=_("Environment tag"), linkify=True)
+    origin = attrs.ChoiceAttr("origin", label=_("Origin"))
+    description = attrs.TextAttr("description", label=_("Description"))
+
+
+class LoadBalancerVIPPanel(panels.ObjectAttributesPanel):
+    title = _("VIP")
+    name = attrs.TextAttr("name", label=_("Name"))
+    load_balancer = attrs.RelatedObjectAttr("load_balancer", label=_("Load balancer"), linkify=True)
+    ip_address = attrs.RelatedObjectAttr("ip_address", label=_("IP address"), linkify=True)
+    protocol = attrs.ChoiceAttr("protocol", label=_("Protocol"))
+    port = attrs.NumericAttr("port", label=_("Port"))
+    hostnames = attrs.ArrayAttr("hostnames", label=_("Host names"))
+    origin = attrs.ChoiceAttr("origin", label=_("Origin"))
+    description = attrs.TextAttr("description", label=_("Description"))
+
+
+class LoadBalancerMemberPanel(panels.ObjectAttributesPanel):
+    title = _("Member")
+    vip = attrs.RelatedObjectAttr("vip", label=_("VIP"), linkify=True)
+    load_balancer = attrs.RelatedObjectAttr("vip.load_balancer", label=_("Load balancer"), linkify=True)
+    target = ViewableObjectAttr("target", label=_("Target"), linkify=True)
+    address = attrs.TextAttr("address", label=_("Address"), style="font-monospace")
+    port = attrs.NumericAttr("port", label=_("Port"))
+    weight = attrs.NumericAttr("weight", label=_("Weight"))
+    state = attrs.ChoiceAttr("state", label=_("State"))
+    match = attrs.TextAttr("match", label=_("Match"), style="font-monospace")
+    origin = attrs.ChoiceAttr("origin", label=_("Origin"))
+    description = attrs.TextAttr("description", label=_("Description"))
