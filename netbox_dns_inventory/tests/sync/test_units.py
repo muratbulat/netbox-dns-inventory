@@ -29,6 +29,8 @@ class GuardTest(SimpleTestCase):
         guards.validate_snapshot(complete=True, has_soa=True, zone_kind="primary", require_soa=True)
         guards.validate_snapshot(complete=True, has_soa=False, zone_kind="stub", require_soa=True)
         guards.validate_snapshot(complete=True, has_soa=False, zone_kind="primary", require_soa=False)
+        # A named Windows zone scope has no SOA of its own; only the default scope must carry one.
+        guards.validate_snapshot(complete=True, has_soa=False, zone_kind="primary", require_soa=True, scope="branch-a")
         with self.assertRaises(guards.ValidationFailed) as ctx:
             guards.validate_snapshot(complete=False, has_soa=True, zone_kind="primary", require_soa=True)
         self.assertEqual(ctx.exception.code, "incomplete")
