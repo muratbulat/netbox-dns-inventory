@@ -9,7 +9,7 @@
     Run once per domain by a domain administrator. Uses dsacls.exe (RSAT AD DS tools).
 
 .EXAMPLE
-    .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=example,DC=internal' -WhatIf
+    .\Grant-DnsInventoryReadAccess.ps1 -Account 'EXAMPLE\gmsa-dnsinv$' -DomainDN 'DC=internal,DC=example' -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(

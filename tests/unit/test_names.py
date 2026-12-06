@@ -49,6 +49,12 @@ def test_idn_round_trip():
     assert to_unicode("bücher.example.") == "bücher.example."
 
 
+@pytest.mark.parametrize("label", ["xn--99999999999", "xn---", "xn--zz-", "xn--ab-"])
+def test_to_unicode_never_raises_on_bad_punycode(label):
+    result = to_unicode(f"{label}.example.test.")
+    assert result == f"{label}.example.test."  # no U-label form: the A-label is returned unchanged
+
+
 def test_fqdn_rev():
     assert fqdn_rev("www.example.com.") == "com.example.www"
     assert fqdn_rev("WWW.Example.com") == "com.example.www"

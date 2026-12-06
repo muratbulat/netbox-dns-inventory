@@ -56,8 +56,16 @@ def fqdn_ci(text: str, origin: str | dns.name.Name | None = None) -> str:
 
 
 def to_unicode(text: str, origin: str | dns.name.Name | None = None) -> str:
-    """U-label form for display (absolute, trailing dot)."""
-    return str(to_name(text, origin).to_unicode())
+    """U-label form for display (absolute, trailing dot).
+
+    A name that is valid in DNS but whose ``xn--`` label is not valid punycode has no U-label form; such a name is
+    returned in its A-label form unchanged instead of raising (display must not fail on stored data).
+    """
+    name = to_name(text, origin)
+    try:
+        return str(name.to_unicode())
+    except (dns.exception.DNSException, UnicodeError, ValueError):
+        return str(name.to_text())
 
 
 def fqdn_rev(text: str, origin: str | dns.name.Name | None = None) -> str:

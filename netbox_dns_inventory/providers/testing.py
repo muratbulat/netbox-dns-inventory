@@ -3,6 +3,10 @@
 Config keys: ``zones`` (``{name: [[owner, type, ttl, rdata], ...]}``), ``serial`` (int) and ``mode``, which injects
 faults: ``ok``, ``no_complete``, ``bad_count``, ``raise_midway``, ``double_complete``, ``data_after_complete``,
 ``leak_secret`` (an error message that contains the secret; it must be scrubbed).
+
+This is a test helper. It ships inside the package on purpose, as a reusable contract for third-party providers
+(see ``tests/unit/providers/contract.py``), but it is not a data source: it is never registered and must not be
+configured as a source in production.
 """
 
 from __future__ import annotations

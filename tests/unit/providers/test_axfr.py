@@ -45,7 +45,7 @@ www IN A 192.0.2.10
 www IN AAAA 2001:db8::10
 """
 SECRET = base64.b64encode(stdlib_secrets.token_bytes(32)).decode()
-POLICY = TargetPolicy(["192.0.2.0/24"])
+POLICY = TargetPolicy(["192.0.2.0/24"], allowed_ports=[53, 5353])
 
 
 class FakeTransport:
@@ -59,7 +59,14 @@ class FakeTransport:
         self.rcode = dns.rcode.Rcode.NOERROR
 
     def transfer(  # noqa: PLR0917
-        self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+        self,
+        address: str,
+        port: int,
+        zone: str,
+        query: dns.message.Message,
+        timeout: float,
+        lifetime: float,
+        **limits: int,
     ) -> dns.zone.Zone:
         self.transfers.append((address, port, zone, query))
         if self.error is not None:
@@ -116,7 +123,9 @@ class TestFetch:
                 "tsig_key_name": "key.example.test.",
             },
             {"tsig_secret": SECRET},
-            target_policy=TargetPolicy(["ns1.example.test"], resolver=lambda h, p: ["192.0.2.53"]),
+            target_policy=TargetPolicy(
+                ["ns1.example.test", "192.0.2.0/24"], allowed_ports=[5353], resolver=lambda h, p: ["192.0.2.53"]
+            ),
             transport=transport,
         )
         fetch_snapshot(provider, VIEW, ZONE)
@@ -148,12 +157,19 @@ class TestFetch:
 
         class Flaky(FakeTransport):
             def transfer(  # noqa: PLR0917
-                self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+                self,
+                address: str,
+                port: int,
+                zone: str,
+                query: dns.message.Message,
+                timeout: float,
+                lifetime: float,
+                **limits: int,
             ) -> dns.zone.Zone:
                 calls.append(address)
                 if address == "192.0.2.1":
                     raise TimeoutError
-                return super().transfer(address, port, zone, query, timeout, lifetime)
+                return super().transfer(address, port, zone, query, timeout, lifetime, **limits)
 
         provider = make(Flaky(), servers=[{"host": "192.0.2.1"}, {"host": "192.0.2.2"}])
         assert fetch_snapshot(provider, VIEW, ZONE).complete.count == 5
@@ -162,7 +178,14 @@ class TestFetch:
     def test_all_servers_fail_prefers_non_transient_error(self) -> None:
         class Mixed(FakeTransport):
             def transfer(  # noqa: PLR0917
-                self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+                self,
+                address: str,
+                port: int,
+                zone: str,
+                query: dns.message.Message,
+                timeout: float,
+                lifetime: float,
+                **limits: int,
             ) -> dns.zone.Zone:
                 if address == "192.0.2.1":
                     raise TimeoutError
@@ -214,7 +237,8 @@ class TestSerial:
         assert make().test_connection().ok
         failed = make(FakeTransport(TimeoutError())).test_connection()
         assert not failed.ok
-        assert failed.details == {"error": "TransientError"}
+        assert dict(failed.details) == {}
+        assert failed.message == "The connection test failed."
 
 
 class TestErrorMapping:
@@ -331,10 +355,17 @@ class TestAllowList:
 
         class Spy(FakeTransport):
             def transfer(  # noqa: PLR0917
-                self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+                self,
+                address: str,
+                port: int,
+                zone: str,
+                query: dns.message.Message,
+                timeout: float,
+                lifetime: float,
+                **limits: int,
             ) -> dns.zone.Zone:
                 seen.update(timeout=timeout, lifetime=lifetime)
-                return super().transfer(address, port, zone, query, timeout, lifetime)
+                return super().transfer(address, port, zone, query, timeout, lifetime, **limits)
 
         provider = AxfrProvider(
             {"servers": [{"host": "192.0.2.53"}], "zones": ["example.test."]},

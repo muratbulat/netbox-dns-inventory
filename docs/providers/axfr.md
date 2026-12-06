@@ -101,8 +101,16 @@ address together with IPsec, or use the offline exporter and the [file import](f
 
 ## Limits and caveats
 
-* dnspython receives the whole transfer before the provider sees it; the record and size limits are applied
-  afterwards, the time limit applies during the transfer.
+* The transfer is applied to a bounded zone: `max_records_per_zone` and `max_bytes_per_zone` are checked for every
+  rdataset before it is stored and abort the transfer with `LimitExceeded`; the transport receives both limits.
+  `max_seconds_per_zone` is the total transfer lifetime. A server that only sends empty messages is bounded by the
+  lifetime alone.
+* Sightings carry a stable server identity, the first entry of `servers` exactly as configured (`host:port`). If that
+  server is down and another answers, the records keep the same identity; the server that answered is in the
+  `ZoneComplete.meta["answered_by"]` value and in the log.
+* Only port 53 is allowed unless the `allowed_ports` setting says otherwise.
+* `test_connection` reports a generic failure and no error class, so it cannot be used to scan hosts or ports; the
+  class is logged on the worker.
 * `zone_serial` sends a signed SOA query when a key is configured and otherwise an unsigned one. Servers that restrict
   SOA queries by key reject an unsigned query.
 * Some servers do not maintain serial numbers reliably, so the core also refreshes zones periodically even when the
