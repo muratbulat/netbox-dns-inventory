@@ -7,6 +7,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.query import ModelIterable
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel
@@ -30,6 +31,7 @@ FINDING_OBJECT_TARGETS = (
     ("virtualization", "virtualmachine"),
 )
 PLUGIN_APP_LABEL = "netbox_dns_inventory"
+REDACTION_BATCH = 500
 
 
 def finding_object_types() -> Any:
@@ -42,20 +44,65 @@ def finding_object_types() -> Any:
     return ContentType.objects.filter(query)
 
 
+_NOT_SET: Any = object()
+
+
 class DNSFindingQuerySet(RestrictedQuerySet):
     """
-    ``RestrictedQuerySet`` that shows a finding only together with its target (A15, ADR-0009 amendment).
+    ``RestrictedQuerySet`` that shows a finding only together with its target and with ``details`` redacted for the
+    user (A15, ADR-0009 amendment).
 
-    ``details`` copy names and data of the target record, so every path that goes through ``restrict()`` (REST,
-    GraphQL, UI list and detail, filters, exports, bulk edit, search) also applies ``visible_findings``, the single
-    source of truth for this rule. ``visible_findings`` is called on the already restricted queryset and only
-    restricts the target models, never findings, so it cannot recurse.
+    ``details`` copy names and data of the target record and of other objects, so every path that goes through
+    ``restrict()`` (REST, GraphQL, UI list and detail, filters, exports, bulk edit, search) applies
+    ``visible_findings`` (the target gate) and, when the findings are loaded, ``redact_findings`` (per-user
+    redaction, one batch per loaded page). Both live in ``reports/visibility.py``, the single source of truth.
+    ``visible_findings`` is called on the already restricted queryset and only restricts the target models, never
+    findings, so it cannot recurse.
     """
+
+    _redact_for: Any = _NOT_SET
 
     def restrict(self, user: Any, action: str = "view") -> Any:
         from netbox_dns_inventory.reports.visibility import visible_findings  # noqa: PLC0415
 
-        return visible_findings(super().restrict(user, action), user)
+        queryset = visible_findings(super().restrict(user, action), user)
+        if user is not None and not (user.is_active and user.is_superuser):
+            queryset = queryset.all()  # a copy: ``restrict`` may have returned the queryset itself
+            queryset._redact_for = user
+        return queryset
+
+    def _clone(self) -> Any:
+        clone = super()._clone()
+        clone._redact_for = self._redact_for
+        return clone
+
+    def _redacting(self) -> bool:
+        return self._redact_for is not _NOT_SET and self._iterable_class is ModelIterable
+
+    def _fetch_all(self) -> None:
+        fresh = self._result_cache is None
+        super()._fetch_all()
+        if fresh and self._redacting() and self._result_cache:
+            from netbox_dns_inventory.reports.visibility import redact_findings  # noqa: PLC0415
+
+            redact_findings(self._result_cache, self._redact_for)
+
+    def iterator(self, chunk_size: int | None = None) -> Any:
+        rows = super().iterator(chunk_size=chunk_size)
+        if not self._redacting():
+            yield from rows
+            return
+        from netbox_dns_inventory.reports.visibility import redact_findings  # noqa: PLC0415
+
+        batch: list[Any] = []
+        for row in rows:
+            batch.append(row)
+            if len(batch) >= REDACTION_BATCH:
+                redact_findings(batch, self._redact_for)
+                yield from batch
+                batch = []
+        redact_findings(batch, self._redact_for)
+        yield from batch
 
 
 class DNSFinding(NetBoxModel):
@@ -138,14 +185,31 @@ class DNSFinding(NetBoxModel):
         )
 
     def __str__(self) -> str:
-        return f"{self.kind} ({self.fingerprint[:12]})"
+        # No record data: this text is the ``object_repr`` of the change log and the display of the finding. The
+        # fingerprint of some kinds contains an address, so it is not part of it.
+        return f"{self.kind} #{self.pk}" if self.pk else str(self.kind)
 
     def serialize_object(self, exclude: Any = None) -> dict[str, Any]:
         """
-        Change-log snapshot without ``details``: it copies the data of the finding's target, and the change log is
-        readable with ``core.view_objectchange`` alone. ``exclude`` is the documented ``ChangeLoggingMixin`` hook.
+        Change-log snapshot without ``details`` and ``fingerprint``: ``details`` copies the data of the finding's
+        target and other objects, the fingerprint of some kinds contains an address, and the change log is readable
+        with ``core.view_objectchange`` alone. ``exclude`` is the documented ``ChangeLoggingMixin`` hook.
         """
-        return dict(super().serialize_object(exclude=[*(exclude or []), "details"]))
+        return dict(super().serialize_object(exclude=[*(exclude or []), "details", "fingerprint"]))
+
+    def refresh_from_db(self, *args: Any, **kwargs: Any) -> None:
+        super().refresh_from_db(*args, **kwargs)
+        self.__dict__.pop("_dnsinv_redacted_for", None)  # the stored details are loaded again
+        self.__dict__.pop("_dnsinv_stored_details", None)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """A finding loaded through ``restrict()`` holds the redacted ``details``; saving never writes them back."""
+        if getattr(self, "_dnsinv_redacted_for", None) is not None and not self._state.adding:
+            names = kwargs.get("update_fields")
+            if names is None:
+                names = [f.name for f in self._meta.concrete_fields if not f.primary_key]
+            kwargs["update_fields"] = [name for name in names if name != "details"]
+        super().save(*args, **kwargs)
 
     def get_absolute_url(self) -> str:
         return str(reverse("plugins:netbox_dns_inventory:dnsfinding", args=[self.pk]))

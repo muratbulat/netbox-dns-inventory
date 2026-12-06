@@ -68,6 +68,11 @@ class UnusedRuleTest(ReportTestCase):
         facts = self.finding(offline).details["reasons"][codes.IP_DEPRECATED]  # type: ignore[union-attr]
         self.assertEqual(facts["host"], "offline")
         self.assertEqual(facts["host_status"], "offline")
+        # the keys of the NetBox objects behind the facts, for the per-user redaction (visibility.py)
+        self.assertEqual((facts["host_id"], facts["host_model"]), (vm.pk, "virtualmachine"))
+        self.assertIsNotNone(facts["ip_id"])
+        planned_facts = self.finding(planned).details["reasons"][codes.IP_DEPRECATED]  # type: ignore[union-attr]
+        self.assertEqual((planned_facts["host_id"], planned_facts["host_model"]), (device.pk, "device"))
 
     def test_ip_unassigned_and_the_signals_that_mean_in_use(self) -> None:
         lone = self.rec(self.fwd, "lone.example.com.", "A", "192.0.2.20")

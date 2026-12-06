@@ -2045,3 +2045,6 @@ msgstr "şu VIP'e sahiptir:"
 
 msgid "has the member"
 msgstr "şu üyeye sahiptir:"
+
+msgid "({count} more not shown: no permission to view them.)"
+msgstr "(görüntüleme izniniz olmayan {count} kayıt daha gösterilmiyor.)"

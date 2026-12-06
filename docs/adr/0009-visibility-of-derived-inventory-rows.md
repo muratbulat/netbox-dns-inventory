@@ -53,9 +53,23 @@ A finding points at an arbitrary object through a generic relation. If users cou
 - Row-level visibility inside every serializer and table: misses filters, search and exports.
 
 ## Amendment (Gate 7 review)
-Findings are derived rows too: `details` copies the FQDN, data, addresses and zone of the finding's target. They
-follow the rule above. `DNSFinding.objects` is a `RestrictedQuerySet` whose `restrict()` also applies
-`reports.visibility.visible_findings` (single source of truth; it restricts only the target models and cannot
-recurse), so every path that uses `restrict()` is covered. `DNSFinding.serialize_object()` (the documented
-`ChangeLoggingMixin` hook) omits `details` from change-log snapshots. A user who may view findings but not their
-targets sees no findings; findings without a target are visible to superusers only.
+Findings are derived rows too, and they copy data into `details`: the FQDN, data, address and zone of their target, and
+for some kinds the names of other objects (other record sets on the address, PTR names of reverse zones, the device or
+virtual machine behind an IP address, source names of a divergence, CNAME chain members). Two rules apply.
+
+1. **Target gate.** `DNSFinding.objects` is a `RestrictedQuerySet` whose `restrict()` also applies
+   `reports.visibility.visible_findings` (single source of truth; it restricts only the target models and cannot
+   recurse). A finding is visible if the user may view its target through the target type's own `restrict(user,
+   "view")`: record, record set, zone, view, source, sync run, VIP or member. Any other target type, and findings
+   without a target, are visible to superusers only (fail closed).
+2. **Redaction.** `reports.visibility.details_for_user` removes every entry about another object that the user may
+   not view (checked against that object's restricted queryset, by key where the row stores one, by name for older
+   rows) and records only the number of removed entries in `details.hidden_count`. `restrict()` applies it to every
+   finding it loads, in one batch per object type; superusers and users without constraints pay no query. The
+   redacted copy is never written back (`save()` omits `details`). Without a request user (event rule payloads) only
+   target data is kept. The count is accepted because the finding already states that the other entries exist and a
+   number names nothing; `other_count` stays for the same reason.
+
+`DNSFinding.serialize_object()` (the documented `ChangeLoggingMixin` hook) omits `details` and `fingerprint` from
+change-log snapshots, and `__str__` (the logged `object_repr`) is the kind and the ID. Fingerprint values are unchanged,
+so open findings keep matching.

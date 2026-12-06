@@ -126,7 +126,8 @@ ipinfo AS (
                                   OR (m.target_object_type_id IS NULL AND m.address = CAST(host(ip.address) AS inet)))
                AS unassigned,
            COALESCE(dev.name, vm.name) AS host_name,
-           COALESCE(dev.status, vm.status) AS host_status
+           COALESCE(dev.status, vm.status) AS host_status,
+           dev.id AS device_id, vm.id AS vm_id
     FROM assoc s
     JOIN {IP} ip ON ip.id = s.ip_id
     LEFT JOIN {IFACE} i ON ip.assigned_object_type_id = %(iface_ct)s AND i.id = ip.assigned_object_id
@@ -161,7 +162,7 @@ loops AS (
 facts AS (
     SELECT rec.*,
            s.matched, s.reason AS assoc_reason, s.record_id IS NOT NULL AS correlated,
-           ii.ip_id, ii.ip_text, ii.ip_status, ii.is_vip, ii.unassigned, ii.host_name, ii.host_status,
+           ii.ip_id, ii.ip_text, ii.ip_status, ii.is_vip, ii.unassigned, ii.host_name, ii.host_status, ii.device_id, ii.vm_id,
            dyn.ts AS dyn_ts, loops.chain,
            CASE WHEN rec.rrtype = %(ptr)s AND rec.target_ci IS NOT NULL AND rec.address IS NOT NULL THEN NOT EXISTS (
                SELECT 1 FROM {D} f JOIN {R} fr ON fr.id = f.rrset_id JOIN {Z} fz ON fz.id = fr.zone_id
@@ -205,7 +206,7 @@ SELECT id, fqdn, rrtype, rdata_text, state, stale_since, host(address), target_c
             OR left(CASE WHEN rrtype = %(ptr)s THEN target_ci ELSE fqdn_ci END, length(host_name) + 1)
                = lower(host_name) || '.'
         )),
-       ip_text, ip_status, host_name, host_status,
+       ip_text, ip_status, host_name, host_status, ip_id, device_id, vm_id,
        -- orphan_ptr, orphan_forward
        (state <> %(absent)s AND COALESCE(orphan_ptr, FALSE)),
        (state <> %(absent)s AND COALESCE(orphan_forward, FALSE)),
@@ -272,6 +273,9 @@ def _reasons_of(row: tuple[Any, ...], settings: ReportSettings) -> dict[str, dic
         ip_status,
         host_name,
         host_status,
+        ip_id,
+        device_id,
+        vm_id,
         orphan_ptr,
         orphan_forward,
         dangling,
@@ -281,6 +285,13 @@ def _reasons_of(row: tuple[Any, ...], settings: ReportSettings) -> dict[str, dic
         dyn_ts,
         not_seen,
     ) = row
+    # Primary keys of the NetBox objects behind ``ip_status``, ``host`` and ``host_status``: the per-user redaction
+    # (reports/visibility.py) checks those objects by key. Rows written before these keys existed are checked by name.
+    _ids = {"ip_id": ip_id, "host_id": device_id if device_id is not None else vm_id}
+    if device_id is not None:
+        _ids["host_model"] = "device"
+    elif vm_id is not None:
+        _ids["host_model"] = "virtualmachine"
     fired: dict[str, dict[str, Any]] = {}
     if no_ip:
         fired[codes.NO_NETBOX_IP] = {"address": address, "reason": assoc_reason}
@@ -290,6 +301,7 @@ def _reasons_of(row: tuple[Any, ...], settings: ReportSettings) -> dict[str, dic
             "ip_status": ip_status,
             "host": host_name,
             "host_status": host_status,
+            **_ids,
         }
     if unassigned:
         fired[codes.IP_UNASSIGNED] = {"ip": ip_text}
@@ -307,7 +319,7 @@ def _reasons_of(row: tuple[Any, ...], settings: ReportSettings) -> dict[str, dic
         fired[codes.NOT_SEEN] = {"since": _iso(stale_since), "state": state, "days": settings.not_seen_days}
     if mismatch:
         name = target if rrtype == RRTYPE_PTR else fqdn
-        fired[codes.NAME_MISMATCH] = {"ip": ip_text, "host": host_name, "name": name}
+        fired[codes.NAME_MISMATCH] = {"ip": ip_text, "host": host_name, "name": name, **_ids}
     return {code: facts for code, facts in fired.items() if code in settings.enabled_reasons}
 
 
