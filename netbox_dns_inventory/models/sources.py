@@ -122,8 +122,25 @@ class DNSSource(JobsMixin, PrimaryModel):
         super().clean()
         from netbox_dns_inventory.providers.registry import available_providers  # noqa: PLC0415
 
-        if self.provider and self.provider not in available_providers():
+        providers = available_providers()
+        if self.provider and self.provider not in providers:
             raise ValidationError({"provider": _("Unknown provider. Install the provider or pick an available one.")})
+        provider_class = providers.get(self.provider)
+        if provider_class is not None and isinstance(self.config, dict):
+            # The provider's own configuration rules run here, so a bad source is refused when it is saved rather
+            # than failing at its first run. Secrets and run-time inputs are not resolved (see check_source_config).
+            from netbox_dns_inventory.conf import plugin_setting  # noqa: PLC0415
+
+            try:
+                problems = provider_class.check_source_config(
+                    self.config,
+                    secret_supplied=bool(self.secret_ref),
+                    import_roots=tuple(plugin_setting("import_roots") or ()),
+                )
+            except Exception:
+                problems = []
+            if problems:
+                raise ValidationError({"config": [str(problem) for problem in problems]})
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         super().save(*args, **kwargs)

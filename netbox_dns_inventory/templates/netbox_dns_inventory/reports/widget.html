@@ -1,0 +1,33 @@
+{% load i18n %}
+{% if not allowed %}
+  <p class="text-body-secondary">{% trans "You do not have permission to view findings." %}</p>
+{% else %}
+  <div class="row">
+    <div class="col">
+      <table class="table table-sm mb-0">
+        <caption class="visually-hidden">{% trans "Open unused-record candidates per reason" %}</caption>
+        <thead><tr><th scope="col">{% trans "Reason" %}</th><th scope="col" class="text-end">{% trans "Candidates" %}</th></tr></thead>
+        <tbody>
+          {% for row in reasons %}
+            <tr><td><a href="{{ report_url }}?reason={{ row.code }}">{{ row.label }}</a></td><td class="text-end">{{ row.count }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="text-body-secondary">{% trans "No candidates." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <table class="table table-sm mb-0">
+        <caption class="visually-hidden">{% trans "Open unused-record candidates per zone" %}</caption>
+        <thead><tr><th scope="col">{% trans "Zone" %}</th><th scope="col" class="text-end">{% trans "Candidates" %}</th></tr></thead>
+        <tbody>
+          {% for row in zones %}
+            <tr><td><a href="{{ report_url }}?zone_id={{ row.zone_id }}">{{ row.zone }}</a></td><td class="text-end">{{ row.count }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="text-body-secondary">{% trans "No candidates." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}

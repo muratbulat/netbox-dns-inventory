@@ -7,6 +7,7 @@ A provider reads DNS data from one kind of source and yields :class:`RawRecord` 
 from __future__ import annotations
 
 import abc
+import base64
 import enum
 import logging
 from collections.abc import Iterator, Mapping, Sequence
@@ -112,6 +113,11 @@ class _ScrubbingLogger(logging.LoggerAdapter[logging.Logger]):
         self.logger.log(level, "%s", scrub(text, self._secrets), **kwargs)
 
 
+# Stands for "a secret will be supplied" when a configuration is checked without resolving secrets
+# (base64 of "placeholder", so base64 format checks pass).
+SECRET_PLACEHOLDER = base64.b64encode(b"placeholder").decode("ascii")
+
+
 class BaseProvider(abc.ABC):
     """Abstract read-only provider."""
 
@@ -156,6 +162,19 @@ class BaseProvider(abc.ABC):
         return cls(message, secrets=self._secret_values())
 
     # -- interface -----------------------------------------------------------------------------------------
+    @classmethod
+    def check_source_config(
+        cls, config: Mapping[str, Any], *, secret_supplied: bool, import_roots: Sequence[str] = ()
+    ) -> list[str]:
+        """Configuration problems of a source, checked when the source is saved (before any run).
+
+        Secrets are not resolved: when the source has a secret reference, a placeholder stands for every declared
+        secret field (valid base64, so format checks pass); without one, missing-secret problems are reported.
+        Providers whose configuration depends on run-time inputs override this.
+        """
+        placeholders = dict.fromkeys(cls.secret_fields, SECRET_PLACEHOLDER) if secret_supplied else {}
+        return cls(config, placeholders).validate_config()
+
     @abc.abstractmethod
     def validate_config(self) -> list[str]:
         """Return a list of human-readable configuration problems (empty list = valid)."""

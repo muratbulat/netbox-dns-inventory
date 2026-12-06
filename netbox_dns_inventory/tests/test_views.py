@@ -126,13 +126,13 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
         cls.vrf = VRF.objects.create(name="dmz-test")
         tags = (Tag.objects.create(name="Tag 1", slug="tag-1"), Tag.objects.create(name="Tag 2", slug="tag-2"))
         for name in ("dns1", "dns2", "dns3"):
-            make_source(cls.view, name, provider="axfr")
+            make_source(cls.view, name, provider="file_import", config={"format": "json"})
         cls.form_data = {
             "name": "dns4",
-            "provider": "axfr",
+            "provider": "file_import",
             "view": cls.view.pk,
             "zone_group": cls.group.pk,
-            "config": '{"servers": ["dns4.internal.example"]}',
+            "config": '{"format": "json"}',
             "secret_ref": "env:DNSINV_DNS4_CREDENTIAL",
             "vrf": cls.vrf.pk,
             "enabled": True,
@@ -143,10 +143,10 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
             "tags": [t.pk for t in tags],
         }
         cls.csv_data = (
-            "name,provider,view,secret_ref,enabled",
-            "import-1,axfr,internal.example,env:DNSINV_IMPORT_ONE,true",
-            "import-2,axfr,external.example,env:DNSINV_IMPORT_TWO,false",
-            "import-3,axfr,internal.example,,true",
+            "name,provider,view,secret_ref,enabled,config",
+            'import-1,file_import,internal.example,env:DNSINV_IMPORT_ONE,true,"{""format"": ""json""}"',
+            'import-2,file_import,external.example,env:DNSINV_IMPORT_TWO,false,"{""format"": ""csv""}"',
+            'import-3,file_import,internal.example,,true,"{""format"": ""zone""}"',
         )
         cls.csv_update_data = (
             "id,description,priority",
@@ -269,7 +269,9 @@ class DNSFindingTestCase(
 
     def test_edit_form_has_workflow_fields_only(self) -> None:
         form_fields = set(forms.DNSFindingForm().fields) - {"changelog_message", "_init_time"}
-        self.assertEqual(form_fields, {"status", "assigned_to", "suppressed_until", "ack_comment", "tags"})
+        self.assertEqual(
+            form_fields, {"status", "disposition", "assigned_to", "suppressed_until", "ack_comment", "tags"}
+        )
 
     def test_import_updates_workflow_fields_only(self) -> None:
         self._grant("view", "add", "change")

@@ -36,6 +36,8 @@ from netbox_dns_inventory.providers import (
     resolve_secret_ref,
     scrub,
 )
+from netbox_dns_inventory.providers.axfr import AxfrProvider
+from netbox_dns_inventory.providers.file_import import FileImportProvider
 from netbox_dns_inventory.providers.testing import MockProvider
 
 from .contract import Case, ProviderContract
@@ -334,3 +336,13 @@ class TestBase:
             mock().zone_serial(VIEW, ZoneRef("other.example.test."))
         with pytest.raises(ZoneError):
             list(mock().fetch_zone(VIEW, ZoneRef("other.example.test.")))
+
+
+def test_check_source_config_uses_placeholders_and_run_time_inputs() -> None:
+    axfr = {"servers": [{"host": "192.0.2.53"}], "zones": ["example.test."], "tsig_key_name": "k.example.test."}
+    assert AxfrProvider.check_source_config(axfr, secret_supplied=True) == []
+    assert any("tsig_secret" in p for p in AxfrProvider.check_source_config(axfr, secret_supplied=False))
+    assert FileImportProvider.check_source_config({"format": "json"}, secret_supplied=False) == []
+    assert FileImportProvider.check_source_config({}, secret_supplied=False)
+    path_cfg = {"format": "zone", "path": "/srv/dns-import/example.test.zone"}
+    assert any("disabled" in p for p in FileImportProvider.check_source_config(path_cfg, secret_supplied=False))

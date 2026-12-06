@@ -60,6 +60,12 @@ class DNSRecordChange(InventoryModel):
     before = models.JSONField(verbose_name=_("before"), blank=True, null=True)
     after = models.JSONField(verbose_name=_("after"), blank=True, null=True)
     at = models.DateTimeField(verbose_name=_("at"))
+    is_vip = models.BooleanField(
+        verbose_name=_("VIP when changed"),
+        default=False,
+        db_default=False,
+        help_text=_("The record set resolved to a load balancer or other VIP when the change was recorded."),
+    )
 
     class Meta:
         ordering = ("-at", "-id")
@@ -68,6 +74,7 @@ class DNSRecordChange(InventoryModel):
         indexes = (
             models.Index(fields=("rrset", "-at"), name="dnsinv_change_rrset_at"),
             models.Index(fields=("at",), name="dnsinv_change_at"),
+            models.Index(fields=("source", "-at"), name="dnsinv_change_source_at"),
         )
 
     def __str__(self) -> str:

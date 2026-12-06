@@ -46,6 +46,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "hypothesis==6.170.29",
+    "playwright==1.65.3",  # opt-in browser tests (DNSINV_UI_TESTS=1), see docs/ui.md
 ]
 docs = [
     "mkdocs-material==9.8.2",
@@ -95,7 +96,7 @@ disallow_subclassing_any = false
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*"]
+module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*", "playwright.*", "requests.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

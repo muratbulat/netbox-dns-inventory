@@ -18,10 +18,15 @@ class DNSInventoryConfig(PluginConfig):
     # Every setting and its default is documented in conf.py (deny-by-default values) and docs/configuration.md.
     default_settings: dict[str, object] = dict(DEFAULTS)
     graphql_schema = "graphql.schema"
+    # Remembers the requesting user for the badge of the DNS tab (ViewTab badges receive only the object).
+    middleware = ["netbox_dns_inventory.ui.UserCacheMiddleware"]
 
     def ready(self) -> None:
         super().ready()
+        from . import retention, widgets  # noqa: PLC0415  (prune system job, dashboard widget)
+        from .correlation import jobs as correlation_jobs  # noqa: PLC0415  (registers the system job)
         from .events import register_event_types  # noqa: PLC0415  (needs the app registry)
+        from .reports import jobs as report_jobs  # noqa: PLC0415  (report and digest system jobs)
         from .sync import jobs  # noqa: PLC0415  (imports the job runner)
 
         register_event_types()

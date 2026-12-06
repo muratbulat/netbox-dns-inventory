@@ -5,6 +5,11 @@ nav:
   - Data model: models.md
   - Configuration: configuration.md
   - Synchronization: sync.md
+  - Correlation: correlation.md
+  - Load balancers: load-balancers.md
+  - User interface: ui.md
+  - Reports: reports.md
+  - Events and change feed: events.md
   - Architecture decisions:
       - adr/index.md
       - adr/0001-independent-plugin.md
@@ -16,6 +21,9 @@ nav:
       - adr/0007-persistent-staging-and-held-runs.md
       - adr/0008-secret-reference-restrictions.md
       - adr/0009-visibility-of-derived-inventory-rows.md
+      - adr/0010-load-balancer-models.md
+      - adr/0011-correlation-refinements.md
+      - adr/0012-change-retention.md
   - Design notes:
       - design/0001-phase-1-data-model.md
   - Normalization library: normalization.md

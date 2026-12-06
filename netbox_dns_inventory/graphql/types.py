@@ -19,6 +19,7 @@ from netbox.graphql.types import (
 )
 
 from netbox_dns_inventory import models
+from netbox_dns_inventory.visibility import can_view_object
 
 from .filters import (
     DNSFindingFilter,
@@ -30,17 +31,22 @@ from .filters import (
     DNSViewFilter,
     DNSZoneFilter,
     IPAssociationFilter,
+    LoadBalancerFilter,
+    LoadBalancerMemberFilter,
+    LoadBalancerVIPFilter,
     SourceZoneStateFilter,
     SyncRunFilter,
     ZoneGroupFilter,
 )
 
 if TYPE_CHECKING:
+    from dcim.graphql.types import DeviceType
     from extras.graphql.types import TagType
     from ipam.graphql.types import IPAddressType, PrefixType, VRFType
-    from netbox.graphql.types import ObjectTypeType
+    from netbox.graphql.types import ContentTypeType, ObjectTypeType
     from tenancy.graphql.types import TenantType
     from users.graphql.types import UserType
+    from virtualization.graphql.types import VirtualMachineType
 
 __all__ = (
     "DNSFindingType",
@@ -52,6 +58,9 @@ __all__ = (
     "DNSViewType",
     "DNSZoneType",
     "IPAssociationType",
+    "LoadBalancerMemberType",
+    "LoadBalancerType",
+    "LoadBalancerVIPType",
     "SourceZoneStateType",
     "SyncRunType",
     "ZoneGroupType",
@@ -174,3 +183,59 @@ class DNSRecordChangeType(BaseObjectType):
     record: Annotated["DNSRecordType", strawberry.lazy(_HERE)] | None
     run: Annotated["SyncRunType", strawberry.lazy(_HERE)] | None
     source: Annotated["DNSSourceType", strawberry.lazy(_HERE)] | None
+
+
+def _visible_target(obj: Any, info: Any) -> Any:
+    """A generic-relation target, or None when the requesting user may not view it."""
+    if obj is None:
+        return None
+    return obj if can_view_object(info.context.request.user, obj) else None
+
+
+@register_type(models.LoadBalancer, fields="__all__", filters=LoadBalancerFilter, pagination=True)
+class LoadBalancerType(PrimaryObjectType):
+    host_object_type: Annotated["ContentTypeType", strawberry.lazy("netbox.graphql.types")] | None
+    tenant: Annotated["TenantType", strawberry.lazy("tenancy.graphql.types")] | None
+    environment_tag: Annotated["TagType", strawberry.lazy("extras.graphql.types")] | None
+    vips: list[Annotated["LoadBalancerVIPType", strawberry.lazy(_HERE)]]
+
+    @strawberry_django.field(only=["host_object_type", "host_object_id"])
+    def host(
+        self, info: strawberry.Info
+    ) -> (
+        Annotated[
+            Annotated["DeviceType", strawberry.lazy("dcim.graphql.types")]
+            | Annotated["VirtualMachineType", strawberry.lazy("virtualization.graphql.types")],
+            strawberry.union("DNSLoadBalancerHostType"),
+        ]
+        | None
+    ):
+        return _visible_target(self.host, info)
+
+
+@register_type(models.LoadBalancerVIP, fields="__all__", filters=LoadBalancerVIPFilter, pagination=True)
+class LoadBalancerVIPType(PrimaryObjectType):
+    load_balancer: Annotated["LoadBalancerType", strawberry.lazy(_HERE)] | None
+    ip_address: Annotated["IPAddressType", strawberry.lazy("ipam.graphql.types")] | None
+    hostnames: list[str]
+    members: list[Annotated["LoadBalancerMemberType", strawberry.lazy(_HERE)]]
+
+
+@register_type(models.LoadBalancerMember, fields="__all__", filters=LoadBalancerMemberFilter, pagination=True)
+class LoadBalancerMemberType(PrimaryObjectType):
+    vip: Annotated["LoadBalancerVIPType", strawberry.lazy(_HERE)] | None
+    target_object_type: Annotated["ContentTypeType", strawberry.lazy("netbox.graphql.types")] | None
+
+    @strawberry_django.field(only=["target_object_type", "target_object_id"])
+    def target(
+        self, info: strawberry.Info
+    ) -> (
+        Annotated[
+            Annotated["IPAddressType", strawberry.lazy("ipam.graphql.types")]
+            | Annotated["VirtualMachineType", strawberry.lazy("virtualization.graphql.types")]
+            | Annotated["DeviceType", strawberry.lazy("dcim.graphql.types")],
+            strawberry.union("DNSLoadBalancerMemberTargetType"),
+        ]
+        | None
+    ):
+        return _visible_target(self.target, info)

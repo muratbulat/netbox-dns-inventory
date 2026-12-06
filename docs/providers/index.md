@@ -34,6 +34,12 @@ an optional logger and a `TargetPolicy`. Settings always come from the caller.
 Providers do not normalize: the core does that for every vendor in the same way
 (see [Normalization library](../normalization.md)). Provider-specific fields belong in `meta`.
 
+**Checking a source.** When a DNS source is saved (form, REST API or bulk import), the plugin calls the classmethod
+`check_source_config(config, *, secret_supplied, import_roots=())` and refuses the source if it returns problems. The
+default builds the provider with a placeholder for each declared secret field when the source has a secret reference
+(the real secret is never resolved) and returns `validate_config()`. A provider whose configuration depends on
+run-time inputs overrides it; `file_import` expects an uploaded file at run time when its configuration has no `path`.
+
 ## Capabilities
 
 Capability flags are declared honestly: a flag is set only when the implementation backs it, and the shared

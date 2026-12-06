@@ -33,6 +33,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Reports (Phase 6): unused DNS record candidates with eleven reasons (`no_netbox_ip`, `ip_deprecated`,
+  `ip_unassigned`, `orphan_ptr`, `orphan_forward`, `dangling_cname`, `cname_loop`, `stale_dynamic`, `not_seen`,
+  `name_mismatch`, `empty_zone`), scores, severities and a translated "why"; consistency reports `fwd_rev_mismatch`,
+  `ip_multi_name`, `name_multi_env`, `ttl_low`, `ttl_high`, `ttl_inconsistent` and `naming_policy`. Rules run after
+  each zone's correlation, as the `DNS reports` system job and with `manage.py dnsinv_report`, set-based per zone.
+- Report pages ("Unused DNS Records", one page per consistency report, an overview), filters, bulk actions "Mark as
+  keep" (comment and expiry required), "Mark as removal candidate" and "Assign to user", CSV and XLSX exports that
+  neutralize formulas, a "Report findings" panel on record and record set pages and an "Unused DNS records" dashboard
+  widget. Report data is shown only with the finding's target (A15).
+- REST: `GET reports/unused/` (read-only, filters, `why`) and `POST findings/{id}/keep/`, `.../removal-candidate/`,
+  `.../assign/`; `disposition` on findings and `is_vip` on record changes (REST, GraphQL, filters, forms).
+- Change feed page with zone, view, source, action, type, VIP and time filters, and "DNS changes" tabs on record
+  sets, IP addresses, virtual machines and devices.
+- `dns_vip_record_changed` events for changes of names that reach a VIP; such changes are flagged `is_vip`.
+- Optional daily digest (`digest_enabled`): NetBox notifications for users subscribed to DNS zones or sources.
+- Retention (ADR-0012): `dnsinv_prune [--dry-run]` and the daily `DNS inventory housekeeping` job delete old record
+  changes, resolved findings, staging rows of finished runs and old sync runs in batches.
+- New settings `reports_after_correlation`, `reports_interval`, `unused_rules`, `consistency_rules`, `ttl_low`,
+  `ttl_high`, `naming_policies`, `change_retention_days`, `finding_retention_days`, `syncrun_retention_days`,
+  `prune_batch_size`, `prune_interval`, `digest_enabled`. Migration `0004_reports_workflow`.
+- Load balancing (ADR-0010): `LoadBalancer`, `LoadBalancerVIP` and `LoadBalancerMember` models (F5, HAProxy, NGINX,
+  other) with origin `manual`, `import` or `netbox_mapping`; list, detail, edit, bulk edit/delete and CSV/JSON/YAML
+  import views (members importable by VIP name or address and target address or name), REST (`load-balancers/`,
+  `lb-vips/`, `lb-members/`), GraphQL (`dns_load_balancer`, `dns_lb_vip`, `dns_lb_member`), filters, global search and
+  a "Load balancing" menu group. Migration `0003_load_balancing`.
+- Correlation engine: set-based computation of IP associations per zone (one statement, constant per zone, writes only
+  changes, keeps pinned and rejected rows) after each reconciled zone, on a schedule (`DNS correlation` system job,
+  `correlation_interval`) and with `manage.py dnsinv_correlate --all | --source`. Scope from the source, else the view
+  (VRF or environment tag; IP addresses tagged directly win over prefix tags); states confirmed, inferred, ambiguous
+  and unresolved with a reason; never links across scopes and never writes `ipam` objects.
+- Read-only resolution service for the UI and API (`netbox_dns_inventory.correlation`): forward chains (CNAME with
+  loop, dangling and depth detection, IP, interface, host, NAT, VIP and members), reverse lookups for IP addresses,
+  virtual machines, devices and services (direct, via NAT, via VIP grouped by load balancer or FHRP group), VIP badges
+  for record sets, records and IP addresses, and split-horizon comparison of a name across views. Every lookup is
+  restricted to what the user may view, sizes are bounded and query counts do not grow with the result.
+- User interface (Phase 5, `docs/ui.md`): a **DNS** tab with a name count on IP addresses, virtual machines and devices
+  (direct names, PTR, names through NAT, "via VIP" grouped by load balancer with members), a DNS names panel on
+  services, a resolution chain panel (CNAME chain, addresses, NAT hop, VIP hop with members, status) and a split-horizon
+  comparison panel on record sets, VIP badges ("VIP <load balancer> (<kind>)", "via CNAME", "via NAT", "via VIP") in the
+  record set, record, sighting, association and change lists, on their detail pages, in the IP tab and on the VIP and
+  load balancer pages, and a DNS names column on VIP lists. Everything is hidden for users without `view_dnsrecord`
+  and restricted per object. Badges have text, a title and meet the 4.5:1 contrast ratio in light and dark mode; the
+  Turkish catalog is complete.
+- Opt-in browser tests (`DNSINV_UI_TESTS=1`, Playwright for Python in the `dev` extras): tabs and badges in English
+  and Turkish, light and dark mode, with basic accessibility and contrast checks.
+- NetBox-native VIP signals: IP role `vip`/`anycast` and FHRP group addresses (origin `netbox_native`).
+- Findings `ambiguous_association`, `vip_without_dns`, `dns_to_vip_without_members` and `member_ip_not_in_netbox`, with
+  stable fingerprints and automatic resolution.
+- Settings `correlate_after_sync`, `correlation_interval`, `correlation_prefer_vip_role` and `lb_mapping` (a read-only
+  mapping adapter for load balancer data written into NetBox by another tool; disabled by default).
 - `windows_dns` provider (optional extra `windows`, `pypsrp`): read-only collection of zones, zone scopes, record
   timestamps and the types A, AAAA, CNAME, DNAME, MX, NS, PTR, SOA, SRV, TXT, WINS and WINS-R from Windows DNS through a
   WinRM JEA endpoint, with the target allow-list and address pinning, HTTPS with certificate verification, Kerberos
@@ -54,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New settings for the sync engine and `global_search_records`.
 
 ### Changed
+- A DNS source's provider configuration is checked when the source is saved (form, REST, bulk import), not only
+  at its first run. Secrets are not resolved for the check, and uploaded files are expected at run time.
 - `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records
   are skipped and counted in the zone `meta.skipped_types`; TXT strings longer than 255 bytes are split and control
   characters escaped; WINS and WINS-R timeouts and the replicate flag go to the record `meta`; zone scopes carry no serial.
@@ -72,7 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
-- Architecture decision records 0001–0009.
+- Architecture decision records 0001–0012.
 - DNS normalization library (`netbox_dns_inventory.normalize`): IDNA 2008 names, RDATA digests, RRset content hash, DNSSEC record policy.
 - Provider framework (`netbox_dns_inventory.providers`): capability flags, typed errors, SSRF target allow-list with address pinning, secret references (`env:` and `file:`), registry with entry-point discovery (`netbox_dns_inventory.providers`), and a core guard that enforces limits and the completeness marker.
 - Read-only `axfr` provider (AXFR with optional TSIG, TSIG-signed SOA serial check) and `file_import` provider (zone files with `$INCLUDE` disabled, CSV, plugin JSON schema v1).

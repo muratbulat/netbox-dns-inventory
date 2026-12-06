@@ -8,6 +8,7 @@ requesting user's object permissions inside NetBox's generic views.
 from typing import Any
 
 from django.contrib import messages
+from django.db.models import Count
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
@@ -30,6 +31,9 @@ from .models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
@@ -400,6 +404,181 @@ class DNSFindingBulkDeleteView(generic.BulkDeleteView):
 
 
 #
+# Load balancing
+#
+
+
+@register_model_view(LoadBalancer, "list", path="", detail=False)
+class LoadBalancerListView(generic.ObjectListView):
+    queryset = LoadBalancer.objects.prefetch_related("host").annotate(vip_count=Count("vips"))
+    filterset = filtersets.LoadBalancerFilterSet
+    filterset_form = forms.LoadBalancerFilterForm
+    table = tables.LoadBalancerTable
+
+
+@register_model_view(LoadBalancer)
+class LoadBalancerView(generic.ObjectView):
+    template_name = "generic/object.html"
+    queryset = LoadBalancer.objects.all()
+    layout = layout.SimpleLayout(
+        left_panels=[panels.LoadBalancerPanel(), panels.TagsPanel(), CommentsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
+        bottom_panels=[
+            ObjectsTablePanel(
+                model="netbox_dns_inventory.LoadBalancerVIP",
+                filters={"load_balancer_id": _pk},
+                exclude_columns=["load_balancer", "kind"],
+            ),
+        ],
+    )
+
+
+@register_model_view(LoadBalancer, "add", detail=False)
+@register_model_view(LoadBalancer, "edit")
+class LoadBalancerEditView(generic.ObjectEditView):
+    queryset = LoadBalancer.objects.all()
+    form = forms.LoadBalancerForm
+
+
+@register_model_view(LoadBalancer, "delete")
+class LoadBalancerDeleteView(generic.ObjectDeleteView):
+    queryset = LoadBalancer.objects.all()
+
+
+@register_model_view(LoadBalancer, "bulk_import", path="import", detail=False)
+class LoadBalancerBulkImportView(generic.BulkImportView):
+    queryset = LoadBalancer.objects.all()
+    model_form = forms.LoadBalancerImportForm
+
+
+@register_model_view(LoadBalancer, "bulk_edit", path="edit", detail=False)
+class LoadBalancerBulkEditView(generic.BulkEditView):
+    queryset = LoadBalancer.objects.prefetch_related("host").annotate(vip_count=Count("vips"))
+    filterset = filtersets.LoadBalancerFilterSet
+    table = tables.LoadBalancerTable
+    form = forms.LoadBalancerBulkEditForm
+
+
+@register_model_view(LoadBalancer, "bulk_delete", path="delete", detail=False)
+class LoadBalancerBulkDeleteView(generic.BulkDeleteView):
+    queryset = LoadBalancer.objects.prefetch_related("host").annotate(vip_count=Count("vips"))
+    filterset = filtersets.LoadBalancerFilterSet
+    table = tables.LoadBalancerTable
+
+
+@register_model_view(LoadBalancerVIP, "list", path="", detail=False)
+class LoadBalancerVIPListView(generic.ObjectListView):
+    queryset = LoadBalancerVIP.objects.select_related("load_balancer", "ip_address").annotate(
+        member_count=Count("members")
+    )
+    filterset = filtersets.LoadBalancerVIPFilterSet
+    filterset_form = forms.LoadBalancerVIPFilterForm
+    table = tables.LoadBalancerVIPTable
+
+
+@register_model_view(LoadBalancerVIP)
+class LoadBalancerVIPView(generic.ObjectView):
+    template_name = "generic/object.html"
+    queryset = LoadBalancerVIP.objects.select_related("load_balancer", "ip_address")
+    layout = layout.SimpleLayout(
+        left_panels=[panels.LoadBalancerVIPPanel(), panels.TagsPanel(), CommentsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
+        bottom_panels=[
+            panels.VipNamesPanel(),
+            ObjectsTablePanel(
+                model="netbox_dns_inventory.LoadBalancerMember",
+                filters={"vip_id": _pk},
+                exclude_columns=["vip", "load_balancer"],
+            ),
+        ],
+    )
+
+
+@register_model_view(LoadBalancerVIP, "add", detail=False)
+@register_model_view(LoadBalancerVIP, "edit")
+class LoadBalancerVIPEditView(generic.ObjectEditView):
+    queryset = LoadBalancerVIP.objects.all()
+    form = forms.LoadBalancerVIPForm
+
+
+@register_model_view(LoadBalancerVIP, "delete")
+class LoadBalancerVIPDeleteView(generic.ObjectDeleteView):
+    queryset = LoadBalancerVIP.objects.all()
+
+
+@register_model_view(LoadBalancerVIP, "bulk_import", path="import", detail=False)
+class LoadBalancerVIPBulkImportView(generic.BulkImportView):
+    queryset = LoadBalancerVIP.objects.all()
+    model_form = forms.LoadBalancerVIPImportForm
+
+
+@register_model_view(LoadBalancerVIP, "bulk_edit", path="edit", detail=False)
+class LoadBalancerVIPBulkEditView(generic.BulkEditView):
+    queryset = LoadBalancerVIP.objects.annotate(member_count=Count("members"))
+    filterset = filtersets.LoadBalancerVIPFilterSet
+    table = tables.LoadBalancerVIPTable
+    form = forms.LoadBalancerVIPBulkEditForm
+
+
+@register_model_view(LoadBalancerVIP, "bulk_delete", path="delete", detail=False)
+class LoadBalancerVIPBulkDeleteView(generic.BulkDeleteView):
+    queryset = LoadBalancerVIP.objects.annotate(member_count=Count("members"))
+    filterset = filtersets.LoadBalancerVIPFilterSet
+    table = tables.LoadBalancerVIPTable
+
+
+@register_model_view(LoadBalancerMember, "list", path="", detail=False)
+class LoadBalancerMemberListView(generic.ObjectListView):
+    queryset = LoadBalancerMember.objects.select_related("vip__load_balancer").prefetch_related("target")
+    filterset = filtersets.LoadBalancerMemberFilterSet
+    filterset_form = forms.LoadBalancerMemberFilterForm
+    table = tables.LoadBalancerMemberTable
+
+
+@register_model_view(LoadBalancerMember)
+class LoadBalancerMemberView(generic.ObjectView):
+    template_name = "generic/object.html"
+    queryset = LoadBalancerMember.objects.select_related("vip__load_balancer")
+    layout = layout.SimpleLayout(
+        left_panels=[panels.LoadBalancerMemberPanel(), panels.TagsPanel(), CommentsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
+    )
+
+
+@register_model_view(LoadBalancerMember, "add", detail=False)
+@register_model_view(LoadBalancerMember, "edit")
+class LoadBalancerMemberEditView(generic.ObjectEditView):
+    queryset = LoadBalancerMember.objects.all()
+    form = forms.LoadBalancerMemberForm
+
+
+@register_model_view(LoadBalancerMember, "delete")
+class LoadBalancerMemberDeleteView(generic.ObjectDeleteView):
+    queryset = LoadBalancerMember.objects.all()
+
+
+@register_model_view(LoadBalancerMember, "bulk_import", path="import", detail=False)
+class LoadBalancerMemberBulkImportView(generic.BulkImportView):
+    queryset = LoadBalancerMember.objects.all()
+    model_form = forms.LoadBalancerMemberImportForm
+
+
+@register_model_view(LoadBalancerMember, "bulk_edit", path="edit", detail=False)
+class LoadBalancerMemberBulkEditView(generic.BulkEditView):
+    queryset = LoadBalancerMember.objects.select_related("vip__load_balancer")
+    filterset = filtersets.LoadBalancerMemberFilterSet
+    table = tables.LoadBalancerMemberTable
+    form = forms.LoadBalancerMemberBulkEditForm
+
+
+@register_model_view(LoadBalancerMember, "bulk_delete", path="delete", detail=False)
+class LoadBalancerMemberBulkDeleteView(generic.BulkDeleteView):
+    queryset = LoadBalancerMember.objects.select_related("vip__load_balancer")
+    filterset = filtersets.LoadBalancerMemberFilterSet
+    table = tables.LoadBalancerMemberTable
+
+
+#
 # Inventory models: list and detail only
 #
 
@@ -490,8 +669,10 @@ class DNSRRsetListView(InventoryListView):
 class DNSRRsetView(InventoryObjectView):
     queryset = DNSRRset.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRRsetPanel()],
+        left_panels=[panels.DNSRRsetPanel(), panels.VipMarksPanel("rrset")],
+        right_panels=[panels.SplitHorizonPanel()],
         bottom_panels=[
+            panels.ResolutionChainPanel(),
             ObjectsTablePanel(
                 model="netbox_dns_inventory.DNSRecord",
                 filters={"rrset_id": _pk},
@@ -518,7 +699,7 @@ class DNSRecordListView(InventoryListView):
 class DNSRecordView(InventoryObjectView):
     queryset = DNSRecord.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordPanel()],
+        left_panels=[panels.DNSRecordPanel(), panels.VipMarksPanel("record")],
         right_panels=[JSONPanel("provider_meta", title=_("Provider metadata"))],
         bottom_panels=[
             ObjectsTablePanel(
@@ -552,7 +733,7 @@ class DNSRecordSightingListView(InventoryListView):
 class DNSRecordSightingView(InventoryObjectView):
     queryset = DNSRecordSighting.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordSightingPanel()],
+        left_panels=[panels.DNSRecordSightingPanel(), panels.VipMarksPanel("record", "record_id")],
         right_panels=[JSONPanel("meta", title=_("Metadata"))],
     )
 
@@ -568,7 +749,7 @@ class IPAssociationListView(InventoryListView):
 @register_model_view(IPAssociation)
 class IPAssociationView(InventoryObjectView):
     queryset = IPAssociation.objects.all()
-    layout = layout.SimpleLayout(left_panels=[panels.IPAssociationPanel()])
+    layout = layout.SimpleLayout(left_panels=[panels.IPAssociationPanel(), panels.VipMarksPanel("record", "record_id")])
 
 
 @register_model_view(DNSRecordChange, "list", path="", detail=False)
@@ -583,6 +764,6 @@ class DNSRecordChangeListView(InventoryListView):
 class DNSRecordChangeView(InventoryObjectView):
     queryset = DNSRecordChange.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSRecordChangePanel()],
+        left_panels=[panels.DNSRecordChangePanel(), panels.VipMarksPanel("rrset", "rrset_id")],
         right_panels=[JSONPanel("before", title=_("Before")), JSONPanel("after", title=_("After"))],
     )

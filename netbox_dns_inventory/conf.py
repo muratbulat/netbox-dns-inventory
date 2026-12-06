@@ -46,6 +46,36 @@ DEFAULTS: dict[str, Any] = {
     "allowed_ports": None,
     # Domain suffixes whose host names may be resolved and matched against CIDR entries of the target allow-list.
     "allowed_target_suffixes": [],
+    # Correlation (docs/correlation.md). Correlate each reconciled zone right after its transaction commits.
+    "correlate_after_sync": True,
+    # Minutes between scheduled full correlation runs (system job; NetBox data changes too). 0 disables it.
+    "correlation_interval": 60,
+    # A/AAAA with several candidates in scope: link the single one with role vip or anycast (state inferred).
+    "correlation_prefer_vip_role": True,
+    # Read-only mapping of NetBox data (tags, custom fields) to load balancer VIPs and members. None: disabled.
+    "lb_mapping": None,
+    # Reports (docs/reports.md). Evaluate the report rules of a zone right after it was correlated.
+    "reports_after_correlation": True,
+    # Minutes between scheduled runs of all report rules (time-based rules, expired suppressions). 0 disables it.
+    "reports_interval": 1440,
+    # Unused-record rules: enabled reason codes, thresholds and scores; missing keys keep their defaults.
+    "unused_rules": {},
+    # Consistency report kinds that are evaluated (None: all of them; naming_policy also needs naming_policies).
+    "consistency_rules": None,
+    # TTL anomalies: TTLs below ttl_low or above ttl_high seconds.
+    "ttl_low": 60,
+    "ttl_high": 604800,
+    # Naming policy per zone: {"example.com.": "^[a-z0-9-]+$"}; "*" applies to zones without an own entry.
+    "naming_policies": {},
+    # Retention (ADR-0012), enforced by the daily housekeeping job and manage.py dnsinv_prune.
+    "change_retention_days": 365,
+    "finding_retention_days": 365,
+    "syncrun_retention_days": 90,
+    "prune_batch_size": 5000,
+    # Minutes between housekeeping runs. 0 disables the schedule.
+    "prune_interval": 1440,
+    # Daily digest notifications for users subscribed to DNS zones or sources (system job, daily).
+    "digest_enabled": False,
 }
 
 

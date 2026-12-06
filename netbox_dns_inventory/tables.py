@@ -12,6 +12,9 @@ from netbox.tables import (
     columns,
 )
 
+from . import ui
+from .correlation import vip_marks_for_records, vip_marks_for_rrsets
+from .counts import name_counts_for_ips
 from .exports import SafeExportTableMixin
 from .models import (
     DNSFinding,
@@ -23,6 +26,9 @@ from .models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
@@ -39,6 +45,9 @@ __all__ = (
     "DNSViewTable",
     "DNSZoneTable",
     "IPAssociationTable",
+    "LoadBalancerMemberTable",
+    "LoadBalancerTable",
+    "LoadBalancerVIPTable",
     "SourceZoneStateTable",
     "SyncRunTable",
     "ZoneGroupTable",
@@ -53,14 +62,14 @@ class ViewableObjectColumn(tables.Column):
     The user is the one the table was configured for; a table that was never configured shows nothing.
     """
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, attribute: str = "object", **kwargs: Any) -> None:
         kwargs.setdefault("orderable", False)
         kwargs.setdefault("empty_values", ())
         super().__init__(*args, **kwargs)
+        self.attribute = attribute
 
-    @staticmethod
-    def _visible(record: Any, table: Any) -> Any:
-        obj = record.object
+    def _visible(self, record: Any, table: Any) -> Any:
+        obj = getattr(record, self.attribute)
         if obj is None:
             return None
         return obj if can_view_object(getattr(table, "viewing_user", None), obj) else False
@@ -89,6 +98,100 @@ class ViewingUserMixin:
     def configure(self, request: Any) -> None:
         self.viewing_user = request.user
         super().configure(request)  # type: ignore[misc]
+
+
+class VipColumn(tables.Column):
+    """
+    VIP badges of a row: "VIP <load balancer> (<kind>)", with "via CNAME" when the VIP is reached through an alias.
+
+    The marks of the whole page are looked up once (see :class:`VipMarksMixin`); the column is hidden for users
+    without the ``view_dnsrecord`` permission.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("verbose_name", _("VIP"))
+        kwargs.setdefault("orderable", False)
+        kwargs.setdefault("empty_values", ())
+        kwargs.setdefault("accessor", "pk")
+        super().__init__(*args, **kwargs)
+
+    def render(self, record: Any, table: Any) -> Any:
+        marks = table.vip_marks_for(record)
+        return ui.vip_badges(marks) if marks else "\u2014"
+
+    def value(self, record: Any, table: Any) -> str:
+        return "; ".join(dict.fromkeys(ui.vip_label(mark, through) for mark, through in table.vip_marks_for(record)))
+
+
+class VipMarksMixin(ViewingUserMixin):
+    """
+    Table mixin for tables of record sets or records: looks up the VIP marks of the visible page in bulk.
+
+    ``vip_subject`` says what the row identifies: ``"rrset"`` (``vip_attr`` is the record set ID) or ``"record"``
+    (``vip_attr`` is the record ID). The marks are computed when the first VIP cell is rendered, for the rows of the
+    current page only, so the number of queries does not depend on the page size.
+    """
+
+    vip_subject = "rrset"
+    vip_attr = "pk"
+    _vip_marks: dict[int, list[tuple[Any, bool]]] | None = None
+
+    def configure(self, request: Any) -> None:
+        if not ui.can_view_dns(request.user):
+            self.exclude = (*self.exclude, "vip")  # type: ignore[has-type]  # NetBox uses the same for custom link columns
+        super().configure(request)
+
+    def vip_marks_for(self, record: Any) -> list[tuple[Any, bool]]:
+        if self._vip_marks is None:
+            self._vip_marks = self._load_vip_marks()
+        key = getattr(record, self.vip_attr, None)
+        return self._vip_marks.get(key, []) if key is not None else []
+
+    def _load_vip_marks(self) -> dict[int, list[tuple[Any, bool]]]:
+        user = self.viewing_user
+        if not ui.can_view_dns(user):
+            return {}
+        rows: Any = self.paginated_rows  # type: ignore[attr-defined]
+        ids: set[int] = {pk for pk in (getattr(r.record, self.vip_attr, None) for r in rows) if pk is not None}
+        lookup = vip_marks_for_rrsets if self.vip_subject == "rrset" else vip_marks_for_records
+        return lookup(ids, user)
+
+
+class NameCountColumn(tables.Column):
+    """Number of DNS names that point at the VIP address (bulk lookup, hidden without ``view_dnsrecord``)."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("verbose_name", _("DNS names"))
+        kwargs.setdefault("orderable", False)
+        kwargs.setdefault("empty_values", ())
+        kwargs.setdefault("accessor", "pk")
+        super().__init__(*args, **kwargs)
+
+    def render(self, record: Any, table: Any) -> Any:
+        count = table.name_count_for(record)
+        return count if count else "\u2014"
+
+    def value(self, record: Any, table: Any) -> int:
+        return int(table.name_count_for(record))
+
+
+class NameCountsMixin(ViewingUserMixin):
+    """Table mixin for VIP tables: name counts of the visible page, looked up once."""
+
+    _name_counts: dict[int, int] | None = None
+
+    def configure(self, request: Any) -> None:
+        if not ui.can_view_dns(request.user):
+            self.exclude = (*self.exclude, "name_count")  # type: ignore[has-type]
+        super().configure(request)
+
+    def name_count_for(self, record: Any) -> int:
+        if self._name_counts is None:
+            user = self.viewing_user
+            rows: Any = self.paginated_rows  # type: ignore[attr-defined]
+            ids = {row.record.ip_address_id for row in rows}
+            self._name_counts = name_counts_for_ips(ids, user) if ui.can_view_dns(user) else {}
+        return self._name_counts.get(record.ip_address_id, 0)
 
 
 class InventoryTable(SafeExportTableMixin, NetBoxTable):
@@ -262,6 +365,142 @@ class DNSFindingTable(ViewingUserMixin, SafeExportTableMixin, NetBoxTable):
 
 
 #
+# Load balancing
+#
+
+
+class LoadBalancerTable(ViewingUserMixin, SafeExportTableMixin, PrimaryModelTable):
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
+    host = ViewableObjectColumn(verbose_name=_("Host"), attribute="host")
+    tenant = tables.Column(verbose_name=_("Tenant"), linkify=True)
+    environment_tag = tables.Column(verbose_name=_("Environment tag"), linkify=True)
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    vip_count = columns.LinkedCountColumn(
+        viewname="plugins:netbox_dns_inventory:loadbalancervip_list",
+        url_params={"load_balancer_id": "pk"},
+        verbose_name=_("VIPs"),
+    )
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancer_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancer
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "kind",
+            "host",
+            "tenant",
+            "environment_tag",
+            "origin",
+            "vip_count",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "name", "kind", "host", "environment_tag", "origin", "vip_count")
+
+
+class LoadBalancerVIPTable(NameCountsMixin, SafeExportTableMixin, PrimaryModelTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    name = tables.Column(verbose_name=_("Name"), linkify=True)
+    load_balancer = tables.Column(verbose_name=_("Load balancer"), linkify=True)
+    kind = columns.ChoiceFieldColumn(
+        verbose_name=_("Kind"),
+        accessor="load_balancer__get_kind_display",
+        color=lambda record: record.load_balancer.get_kind_color(),
+        orderable=False,
+    )
+    ip_address = tables.Column(verbose_name=_("IP address"), linkify=True)
+    protocol = columns.ChoiceFieldColumn(verbose_name=_("Protocol"))
+    hostnames = columns.ArrayColumn(verbose_name=_("Host names"), orderable=False)
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    member_count = columns.LinkedCountColumn(
+        viewname="plugins:netbox_dns_inventory:loadbalancermember_list",
+        url_params={"vip_id": "pk"},
+        verbose_name=_("Members"),
+    )
+    name_count = NameCountColumn()
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancervip_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancerVIP
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "load_balancer",
+            "kind",
+            "ip_address",
+            "protocol",
+            "port",
+            "hostnames",
+            "origin",
+            "member_count",
+            "name_count",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = (
+            "pk",
+            "id",
+            "name",
+            "load_balancer",
+            "ip_address",
+            "protocol",
+            "port",
+            "member_count",
+            "name_count",
+        )
+
+
+class LoadBalancerMemberTable(ViewingUserMixin, SafeExportTableMixin, PrimaryModelTable):
+    id = tables.Column(verbose_name=_("ID"), linkify=True)
+    vip = tables.Column(verbose_name=_("VIP"), linkify=True)
+    load_balancer = tables.Column(
+        verbose_name=_("Load balancer"), accessor="vip__load_balancer", linkify=True, orderable=False
+    )
+    target = ViewableObjectColumn(verbose_name=_("Target"), attribute="target")
+    state = columns.ChoiceFieldColumn(verbose_name=_("State"))
+    origin = columns.ChoiceFieldColumn(verbose_name=_("Origin"))
+    tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:loadbalancermember_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = LoadBalancerMember
+        fields = (
+            "pk",
+            "id",
+            "vip",
+            "load_balancer",
+            "target",
+            "address",
+            "port",
+            "weight",
+            "state",
+            "match",
+            "origin",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "created",
+            "last_updated",
+            "actions",
+        )
+        default_columns = ("pk", "id", "vip", "target", "address", "port", "weight", "state", "match")
+
+
+#
 # Inventory models
 #
 
@@ -303,8 +542,9 @@ class SourceZoneStateTable(InventoryTable):
         default_columns = ("id", "source", "zone", "last_serial", "last_attempt_status", "record_count")
 
 
-class DNSRRsetTable(InventoryTable):
+class DNSRRsetTable(VipMarksMixin, InventoryTable):
     fqdn = tables.Column(verbose_name=_("FQDN"), linkify=True)
+    vip = VipColumn()
     zone = tables.Column(verbose_name=_("Zone"), linkify=True)
     rrtype_name = tables.Column(verbose_name=_("Type"), order_by=("rrtype",))
     is_wildcard = columns.BooleanColumn(verbose_name=_("Wildcard"))
@@ -323,12 +563,15 @@ class DNSRRsetTable(InventoryTable):
             "ttl_max",
             "is_wildcard",
             "content_hash_hex",
+            "vip",
         )
-        default_columns = ("fqdn", "rrtype_name", "zone", "ttl_min", "ttl_max", "is_wildcard")
+        default_columns = ("fqdn", "rrtype_name", "zone", "ttl_min", "ttl_max", "is_wildcard", "vip")
 
 
-class DNSRecordTable(InventoryTable):
+class DNSRecordTable(VipMarksMixin, InventoryTable):
+    vip_subject = "record"
     rdata_text = tables.Column(verbose_name=_("Data"), linkify=True)
+    vip = VipColumn()
     rrset = tables.Column(verbose_name=_("Record set"), linkify=True)
     state = columns.ChoiceFieldColumn(verbose_name=_("State"))
     standard = columns.BooleanColumn(verbose_name=_("Standard"))
@@ -353,12 +596,16 @@ class DNSRecordTable(InventoryTable):
             "first_seen",
             "last_seen",
             "rdata_digest_hex",
+            "vip",
         )
-        default_columns = ("rrset", "rdata_text", "ttl", "address", "state", "last_seen")
+        default_columns = ("rrset", "rdata_text", "ttl", "address", "state", "vip", "last_seen")
 
 
-class DNSRecordSightingTable(InventoryTable):
+class DNSRecordSightingTable(VipMarksMixin, InventoryTable):
+    vip_subject = "record"
+    vip_attr = "record_id"
     id = tables.Column(verbose_name=_("ID"), linkify=True)
+    vip = VipColumn()
     record = tables.Column(verbose_name=_("Record"), linkify=True)
     source = tables.Column(verbose_name=_("Source"), linkify=True)
     last_run = tables.Column(verbose_name=_("Last run"), linkify=True)
@@ -367,12 +614,15 @@ class DNSRecordSightingTable(InventoryTable):
 
     class Meta(NetBoxTable.Meta):
         model = DNSRecordSighting
-        fields = ("pk", "id", "record", "source", "server", "scope", "first_seen", "last_seen", "last_run")
-        default_columns = ("id", "record", "source", "server", "scope", "last_seen")
+        fields = ("pk", "id", "record", "source", "server", "scope", "first_seen", "last_seen", "last_run", "vip")
+        default_columns = ("id", "record", "vip", "source", "server", "scope", "last_seen")
 
 
-class IPAssociationTable(InventoryTable):
+class IPAssociationTable(VipMarksMixin, InventoryTable):
+    vip_subject = "record"
+    vip_attr = "record_id"
     id = tables.Column(verbose_name=_("ID"), linkify=True)
+    vip = VipColumn()
     address = tables.Column(verbose_name=_("Address"), linkify=True)
     record = tables.Column(verbose_name=_("Record"), linkify=True)
     vrf = tables.Column(verbose_name=_("VRF"), linkify=True)
@@ -397,12 +647,15 @@ class IPAssociationTable(InventoryTable):
             "reason",
             "pinned",
             "computed_at",
+            "vip",
         )
-        default_columns = ("address", "record", "vrf", "ip_address", "state", "reason", "computed_at")
+        default_columns = ("address", "record", "vrf", "ip_address", "state", "vip", "reason", "computed_at")
 
 
-class DNSRecordChangeTable(InventoryTable):
+class DNSRecordChangeTable(VipMarksMixin, InventoryTable):
+    vip_attr = "rrset_id"
     id = tables.Column(verbose_name=_("ID"), linkify=True)
+    vip = VipColumn()
     at = columns.DateTimeColumn(verbose_name=_("At"), linkify=True)
     rrset = tables.Column(verbose_name=_("Record set"), linkify=True)
     fqdn = tables.Column(verbose_name=_("FQDN"))
@@ -428,5 +681,6 @@ class DNSRecordChangeTable(InventoryTable):
             "source",
             "server",
             "action",
+            "vip",
         )
-        default_columns = ("at", "fqdn", "action", "zone_name", "source", "server")
+        default_columns = ("at", "fqdn", "action", "vip", "zone_name", "source", "server")

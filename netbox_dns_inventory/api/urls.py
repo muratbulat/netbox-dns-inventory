@@ -19,5 +19,9 @@ router.register("sightings", views.DNSRecordSightingViewSet)
 router.register("ip-associations", views.IPAssociationViewSet)
 router.register("record-changes", views.DNSRecordChangeViewSet)
 router.register("findings", views.DNSFindingViewSet)
+router.register("reports/unused", views.UnusedReportViewSet, basename="report-unused")
+router.register("load-balancers", views.LoadBalancerViewSet)
+router.register("lb-vips", views.LoadBalancerVIPViewSet)
+router.register("lb-members", views.LoadBalancerMemberViewSet)
 
 urlpatterns = router.urls

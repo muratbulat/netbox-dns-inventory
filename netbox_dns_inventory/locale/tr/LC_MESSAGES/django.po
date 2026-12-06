@@ -94,7 +94,7 @@ msgid "Confirmed"
 msgstr "Doğrulandı"
 
 msgid "Inferred"
-msgstr "Çıkarıldı"
+msgstr "Çıkarım yapıldı"
 
 msgid "Ambiguous"
 msgstr "Belirsiz"
@@ -1088,3 +1088,759 @@ msgstr "Etiket atanmamış"
 
 msgid "Findings are created by synchronizations; import can only update them (id column)."
 msgstr "Bulgular eşitlemelerle oluşturulur; içe aktarma yalnızca mevcut bulguları güncelleyebilir (id sütunu)."
+
+msgid "A member needs a target object or an address."
+msgstr "Bir üyenin hedef nesnesi veya adresi olmalıdır."
+
+msgid "Address of the VIP, for example 192.0.2.10"
+msgstr "VIP adresi, örneğin 192.0.2.10"
+
+msgid "Any"
+msgstr "Tümü"
+
+msgid "At most {count} host names are allowed."
+msgstr "En fazla {count} ana bilgisayar adına izin verilir."
+
+msgid "Backend address as configured on the load balancer, when it is not an IP address in NetBox."
+msgstr "Arka uç NetBox'ta bir IP adresi değilse, yük dengeleyicide yapılandırıldığı biçimiyle arka uç adresi."
+
+msgid "Device (ID)"
+msgstr "Cihaz (ID)"
+
+msgid "Device or virtual machine the load balancer runs on (optional)."
+msgstr "Yük dengeleyicinin çalıştığı cihaz veya sanal makine (isteğe bağlı)."
+
+msgid "Drain"
+msgstr "Boşaltma"
+
+msgid "Environment of the load balancer, the same tag that scopes DNS sources (for example dmz)."
+msgstr "Yük dengeleyicinin ortamı; DNS kaynaklarının kapsamını belirleyen etiketin aynısı (örneğin dmz)."
+
+msgid "F5"
+msgstr "F5"
+
+msgid "Give both host_type and host."
+msgstr "host_type ve host alanlarının ikisini birden girin."
+
+msgid "HAProxy"
+msgstr "HAProxy"
+
+msgid "Host"
+msgstr "Ana bilgisayar"
+
+msgid "Host name"
+msgstr "Ana bilgisayar adı"
+
+msgid "Host names"
+msgstr "Ana bilgisayar adları"
+
+msgid "Host names routed by this VIP (host header or SNI), one per line, for example app.example.com"
+msgstr "Bu VIP'nin yönlendirdiği ana bilgisayar adları (host başlığı veya SNI), her satıra bir tane, örneğin app.example.com"
+
+msgid "Host names separated by commas or spaces"
+msgstr "Virgül veya boşlukla ayrılmış ana bilgisayar adları"
+
+msgid "Host names this VIP routes (host header or SNI), for example app.example.com."
+msgstr "Bu VIP'nin yönlendirdiği ana bilgisayar adları (host başlığı veya SNI), örneğin app.example.com."
+
+msgid "Host type"
+msgstr "Ana bilgisayar türü"
+
+msgid "IP address, or the name of the virtual machine or device. An address that is no IP address in NetBox is stored as the member address."
+msgstr "IP adresi veya sanal makinenin ya da cihazın adı. NetBox'ta IP adresi olarak bulunmayan bir adres üye adresi olarak kaydedilir."
+
+msgid "IP address, virtual machine or device behind the VIP. Leave empty and enter an address instead when the backend is not in NetBox."
+msgstr "VIP'nin arkasındaki IP adresi, sanal makine veya cihaz. Arka uç NetBox'ta yoksa boş bırakın ve bunun yerine bir adres girin."
+
+msgid "Import"
+msgstr "İçe aktarma"
+
+msgid "Leave empty for all ports."
+msgstr "Tüm portlar için boş bırakın."
+
+msgid "Load balancer"
+msgstr "Yük dengeleyici"
+
+msgid "Load balancer (ID)"
+msgstr "Yük dengeleyici (ID)"
+
+msgid "Load balancer (name)"
+msgstr "Yük dengeleyici (ad)"
+
+msgid "Load balancer name"
+msgstr "Yük dengeleyici adı"
+
+msgid "Load balancer name, when the VIP name is not unique"
+msgstr "VIP adı benzersiz değilse yük dengeleyici adı"
+
+msgid "Load balancers"
+msgstr "Yük dengeleyiciler"
+
+msgid "Load balancing"
+msgstr "Yük dengeleme"
+
+msgid "Manual"
+msgstr "Elle"
+
+msgid "Match"
+msgstr "Eşleşme"
+
+msgid "Member"
+msgstr "Üye"
+
+msgid "Members"
+msgstr "Üyeler"
+
+msgid "NGINX"
+msgstr "NGINX"
+
+msgid "Name of the device or virtual machine"
+msgstr "Cihazın veya sanal makinenin adı"
+
+msgid "NetBox mapping"
+msgstr "NetBox eşlemesi"
+
+msgid "No IP address with this address exists in NetBox."
+msgstr "NetBox'ta bu adrese sahip bir IP adresi yok."
+
+msgid "No unique VIP {value}; add the load_balancer column."
+msgstr "Benzersiz bir VIP {value} yok; load_balancer sütununu ekleyin."
+
+msgid "No unique object named {name}."
+msgstr "{name} adında benzersiz bir nesne yok."
+
+msgid "Objects of this type cannot be assigned here."
+msgstr "Bu türdeki nesneler buraya atanamaz."
+
+msgid "Origin"
+msgstr "Köken"
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Routing"
+msgstr "Yönlendirme"
+
+msgid "Routing rule of a reverse proxy, for example host:app.example.com, sni:app.example.com or path:/api."
+msgstr "Ters vekil sunucunun yönlendirme kuralı, örneğin host:app.example.com, sni:app.example.com veya path:/api."
+
+msgid "Several IP addresses have this address; give the VRF."
+msgstr "Bu adrese sahip birden çok IP adresi var; VRF'yi belirtin."
+
+msgid "TCP"
+msgstr "TCP"
+
+msgid "Target"
+msgstr "Hedef"
+
+msgid "Target IP address (ID)"
+msgstr "Hedef IP adresi (ID)"
+
+msgid "Target device (ID)"
+msgstr "Hedef cihaz (ID)"
+
+msgid "Target type"
+msgstr "Hedef türü"
+
+msgid "Target virtual machine (ID)"
+msgstr "Hedef sanal makine (ID)"
+
+msgid "The address must match the target IP address."
+msgstr "Adres, hedef IP adresiyle eşleşmelidir."
+
+msgid "This field is required."
+msgstr "Bu alan zorunludur."
+
+msgid "UDP"
+msgstr "UDP"
+
+msgid "Unsupported object type."
+msgstr "Desteklenmeyen nesne türü."
+
+msgid "VIP"
+msgstr "VIP"
+
+msgid "VIP (ID)"
+msgstr "VIP (ID)"
+
+msgid "VIP name, or the address of the VIP"
+msgstr "VIP adı veya VIP adresi"
+
+msgid "VIPs"
+msgstr "VIP'ler"
+
+msgid "VRF of the IP address, when the address exists in several VRFs"
+msgstr "Adres birden çok VRF'de bulunuyorsa IP adresinin VRF'si"
+
+msgid "Virtual machine (ID)"
+msgstr "Sanal makine (ID)"
+
+msgid "Weight"
+msgstr "Ağırlık"
+
+msgid "device or virtual_machine (or dcim.device and so on)"
+msgstr "device veya virtual_machine (ya da dcim.device vb.)"
+
+msgid "host ID"
+msgstr "ana bilgisayar ID"
+
+msgid "host names"
+msgstr "ana bilgisayar adları"
+
+msgid "host type"
+msgstr "ana bilgisayar türü"
+
+msgid "ip_address (default), virtual_machine or device"
+msgstr "ip_address (varsayılan), virtual_machine veya device"
+
+msgid "load balancer"
+msgstr "yük dengeleyici"
+
+msgid "load balancer VIP"
+msgstr "yük dengeleyici VIP'si"
+
+msgid "load balancer VIPs"
+msgstr "yük dengeleyici VIP'leri"
+
+msgid "load balancer member"
+msgstr "yük dengeleyici üyesi"
+
+msgid "load balancer members"
+msgstr "yük dengeleyici üyeleri"
+
+msgid "load balancers"
+msgstr "yük dengeleyiciler"
+
+msgid "match"
+msgstr "eşleşme"
+
+msgid "origin"
+msgstr "köken"
+
+msgid "protocol"
+msgstr "protokol"
+
+msgid "target ID"
+msgstr "hedef ID"
+
+msgid "target type"
+msgstr "hedef türü"
+
+msgid "weight"
+msgstr "ağırlık"
+
+msgid "{name} is not a valid DNS name."
+msgstr "{name} geçerli bir DNS adı değil."
+
+msgid "{value} is not an IP address."
+msgstr "{value} bir IP adresi değil."
+
+msgid "Addresses of the resolved name and the NetBox objects behind them"
+msgstr "Çözümlenen adın adresleri ve arkasındaki NetBox nesneleri"
+
+msgid "An address of this object is a VIP. The members are the backends behind it."
+msgstr "Bu nesnenin bir adresi VIP'tir. Üyeler, VIP'in arkasındaki arka uçlardır."
+
+msgid "Answers are identical in all views"
+msgstr "Yanıtlar tüm görünümlerde aynı"
+
+msgid "Answers differ between views"
+msgstr "Yanıtlar görünümler arasında farklı"
+
+msgid "Answers for this name in every DNS view"
+msgstr "Bu ad için her DNS görünümündeki yanıtlar"
+
+msgid "Association"
+msgstr "İlişkilendirme"
+
+msgid "CNAME chain"
+msgstr "CNAME zinciri"
+
+msgid "CNAME chain too long"
+msgstr "CNAME zinciri çok uzun"
+
+msgid "CNAME loop"
+msgstr "CNAME döngüsü"
+
+msgid "DNS names"
+msgstr "DNS adları"
+
+msgid "DNS names pointing at this VIP"
+msgstr "Bu VIP'i gösteren DNS adları"
+
+msgid "Dangling CNAME target"
+msgstr "Karşılığı olmayan CNAME hedefi"
+
+msgid "FHRP"
+msgstr "FHRP"
+
+msgid "FHRP group"
+msgstr "FHRP grubu"
+
+msgid "IP addresses"
+msgstr "IP adresleri"
+
+msgid "Interface"
+msgstr "Arayüz"
+
+msgid "More addresses exist than are shown."
+msgstr "Gösterilenden daha fazla adres var."
+
+msgid "More members exist than are shown."
+msgstr "Gösterilenden daha fazla üye var."
+
+msgid "More names exist than are shown."
+msgstr "Gösterilenden daha fazla ad var."
+
+msgid "NAT"
+msgstr "NAT"
+
+msgid "NAT inside"
+msgstr "NAT iç"
+
+msgid "NAT outside"
+msgstr "NAT dış"
+
+msgid "Names pointing here"
+msgstr "Buraya işaret eden adlar"
+
+msgid "Names that point at the VIP address"
+msgstr "VIP adresine işaret eden adlar"
+
+msgid "Names that point at the addresses of this object"
+msgstr "Bu nesnenin adreslerine işaret eden adlar"
+
+msgid "Names that reach the VIP through NAT"
+msgstr "VIP'e NAT üzerinden ulaşan adlar"
+
+msgid "Names that reach this object through NAT"
+msgstr "Bu nesneye NAT üzerinden ulaşan adlar"
+
+msgid "Names that reach this object through a VIP"
+msgstr "Bu nesneye bir VIP üzerinden ulaşan adlar"
+
+msgid "Names through NAT"
+msgstr "NAT üzerinden gelen adlar"
+
+msgid "No DNS name is linked to the addresses of this service."
+msgstr "Bu hizmetin adreslerine bağlı DNS adı yok."
+
+msgid "No DNS name is linked to this object."
+msgstr "Bu nesneye bağlı DNS adı yok."
+
+msgid "No DNS name points at this VIP."
+msgstr "Bu VIP'e işaret eden DNS adı yok."
+
+msgid "No address"
+msgstr "Adres yok"
+
+msgid "No members are visible for this VIP."
+msgstr "Bu VIP için görünür üye yok."
+
+msgid "Not an address record set"
+msgstr "Adres kayıt kümesi değil"
+
+msgid "Open the DNS tab of the IP address"
+msgstr "IP adresinin DNS sekmesini aç"
+
+msgid "PTR records of the VIP address"
+msgstr "VIP adresinin PTR kayıtları"
+
+msgid "PTR records of the addresses of this object"
+msgstr "Bu nesnenin adreslerinin PTR kayıtları"
+
+msgid "Pointing at a NAT outside address"
+msgstr "NAT dış adresine işaret eden"
+
+msgid "Pointing at the VIP address"
+msgstr "VIP adresine işaret eden"
+
+msgid "Reaches a virtual IP address: %(label)s"
+msgstr "Bir sanal IP adresine ulaşır: %(label)s"
+
+msgid "Resolution chain"
+msgstr "Çözümleme zinciri"
+
+msgid "Reverse (PTR) records"
+msgstr "Ters (PTR) kayıtlar"
+
+msgid "Split-horizon comparison"
+msgstr "Bölünmüş görünüm (split-horizon) karşılaştırması"
+
+msgid "Target outside the inventoried zones"
+msgstr "Hedef envanterdeki bölgelerin dışında"
+
+msgid "The list is truncated: more DNS names exist than are shown. Narrow the search with the DNS record set list filters."
+msgstr "Liste kısaltıldı: gösterilenden daha fazla DNS adı var. Aramayı DNS kayıt kümesi listesi filtreleriyle daraltın."
+
+msgid "These names point at a NAT outside address that translates to an address of this object."
+msgstr "Bu adlar, bu nesnenin bir adresine çevrilen bir NAT dış adresine işaret eder."
+
+msgid "This is expected for split-horizon DNS and is not an error."
+msgstr "Bu, split-horizon DNS için beklenen bir durumdur ve hata değildir."
+
+msgid "This object is a member of the VIP. These names point at the VIP and therefore reach this object."
+msgstr "Bu nesne VIP'in üyesidir. Bu adlar VIP'e işaret eder ve bu nedenle bu nesneye ulaşır."
+
+msgid "Through"
+msgstr "Aracı"
+
+msgid "VIP %(lb)s (%(kind)s)"
+msgstr "VIP %(lb)s (%(kind)s)"
+
+msgid "VIP (%(kind)s)"
+msgstr "VIP (%(kind)s)"
+
+msgid "Virtual IP (VIP)"
+msgstr "Sanal IP (VIP)"
+
+msgid "alias of %(target)s"
+msgstr "%(target)s için takma ad"
+
+msgid "anycast"
+msgstr "anycast"
+
+msgid "points to"
+msgstr "şuna işaret eder"
+
+msgid "this record set"
+msgstr "bu kayıt kümesi"
+
+msgid "via CNAME"
+msgstr "CNAME üzerinden"
+
+msgid "via NAT"
+msgstr "NAT üzerinden"
+
+msgid "via VIP"
+msgstr "VIP üzerinden"
+
+msgid "via VIP %(lb)s (%(kind)s)"
+msgstr "VIP üzerinden %(lb)s (%(kind)s)"
+
+msgid "via VIP (%(kind)s)"
+msgstr "VIP üzerinden (%(kind)s)"
+
+msgid "vip"
+msgstr "vip"
+
+msgid "Keep"
+msgstr "Tut"
+
+msgid "Removal candidate"
+msgstr "Kaldırma adayı"
+
+msgid "DNS daily digest"
+msgstr "DNS günlük özeti"
+
+msgid "Disposition"
+msgstr "Karar"
+
+msgid "VIP when changed"
+msgstr "Değişiklik anında VIP"
+
+msgid ""
+"The record set resolved to a load balancer or other VIP when the change was "
+"recorded."
+msgstr "Değişiklik kaydedildiğinde kayıt kümesi bir yük dengeleyiciye veya başka bir VIP'e çözümleniyordu."
+
+msgid "disposition"
+msgstr "karar"
+
+msgid "Operator decision: keep the object, or list it as a removal candidate."
+msgstr "Operatör kararı: nesneyi tut ya da kaldırma adayı olarak listele."
+
+msgid "Reports"
+msgstr "Raporlar"
+
+msgid "All reports"
+msgstr "Tüm raporlar"
+
+msgid "Unused DNS Records"
+msgstr "Kullanılmayan DNS Kayıtları"
+
+msgid "Change feed"
+msgstr "Değişiklik akışı"
+
+msgid "Unused DNS records"
+msgstr "Kullanılmayan DNS kayıtları"
+
+msgid "Forward/reverse mismatch"
+msgstr "İleri/geri uyumsuzluğu"
+
+msgid "Address with several names"
+msgstr "Birden çok adı olan adres"
+
+msgid "Name in several environments"
+msgstr "Birden çok ortamdaki ad"
+
+msgid "Very low TTL"
+msgstr "Çok düşük TTL"
+
+msgid "Very high TTL"
+msgstr "Çok yüksek TTL"
+
+msgid "Inconsistent TTL"
+msgstr "Tutarsız TTL"
+
+msgid "Naming policy"
+msgstr "Adlandırma politikası"
+
+msgid "Replica divergence"
+msgstr "Replika tutarsızlığı"
+
+msgid "No IP address in NetBox"
+msgstr "NetBox'ta IP adresi yok"
+
+msgid "IP address or host retired"
+msgstr "IP adresi veya ana makine kullanımdan kalkmış"
+
+msgid "IP address not in use"
+msgstr "IP adresi kullanılmıyor"
+
+msgid "Orphan PTR"
+msgstr "Sahipsiz PTR"
+
+msgid "No PTR"
+msgstr "PTR yok"
+
+msgid "Dangling alias"
+msgstr "Boşa işaret eden takma ad"
+
+msgid "Alias loop"
+msgstr "Takma ad döngüsü"
+
+msgid "Stale dynamic record"
+msgstr "Eskimiş dinamik kayıt"
+
+msgid "Not seen"
+msgstr "Görülmedi"
+
+msgid "Name does not match host"
+msgstr "Ad ana makineyle eşleşmiyor"
+
+msgid "Empty zone"
+msgstr "Boş bölge"
+
+msgid ""
+"The address {address} has no IP address in NetBox within the correlation "
+"scope ({reason})."
+msgstr "{address} adresinin ilişkilendirme kapsamında NetBox'ta IP adresi yok ({reason})."
+
+msgid ""
+"The IP address {ip} has status {ip_status}; its host {host} has status "
+"{host_status}."
+msgstr "{ip} IP adresinin durumu {ip_status}; ana makinesi {host} durumu {host_status}."
+
+msgid ""
+"The IP address {ip} is not assigned to an interface and has no NAT partner, "
+"service, FHRP group or load balancer role."
+msgstr "{ip} IP adresi bir arayüze atanmamış; NAT eşi, servisi, FHRP grubu veya yük dengeleyici rolü yok."
+
+msgid ""
+"No A or AAAA record named {target} points back to {address} in this view."
+msgstr "Bu görünümde {target} adlı hiçbir A veya AAAA kaydı {address} adresine geri işaret etmiyor."
+
+msgid "No PTR record exists for the address {address}."
+msgstr "{address} adresi için PTR kaydı yok."
+
+msgid ""
+"The alias target {target} does not exist in the inventoried zone "
+"{target_zone}."
+msgstr "Takma ad hedefi {target}, envanterdeki {target_zone} bölgesinde yok."
+
+msgid "The alias chain loops: {chain}."
+msgstr "Takma ad zinciri döngüye giriyor: {chain}."
+
+msgid ""
+"Dynamic record last refreshed at {timestamp}, more than {days} days ago."
+msgstr "Dinamik kayıt en son {timestamp} tarihinde, {days} günden daha önce yenilendi."
+
+msgid ""
+"The record has not been seen in a complete snapshot since {since} (more than "
+"{days} days)."
+msgstr "Kayıt {since} tarihinden beri ({days} günden uzun süredir) tam bir anlık görüntüde görülmedi."
+
+msgid "The address {ip} belongs to {host}, whose name does not match {name}."
+msgstr "{ip} adresi {host} nesnesine ait; adı {name} ile eşleşmiyor."
+
+msgid "The zone contains only SOA and NS records."
+msgstr "Bölge yalnızca SOA ve NS kayıtları içeriyor."
+
+msgid "The PTR records of {address} name {ptr_names}, not this name."
+msgstr "{address} adresinin PTR kayıtları bu adı değil, {ptr_names} adlarını gösteriyor."
+
+msgid "The address {address} also has the names {other_names} (not a VIP)."
+msgstr "{address} adresinin {other_names} adları da var (VIP değil)."
+
+msgid ""
+"The addresses of this name are in different environments: {environments}."
+msgstr "Bu adın adresleri farklı ortamlarda: {environments}."
+
+msgid "The TTL {ttl} is below {threshold} seconds."
+msgstr "TTL {ttl}, {threshold} saniyenin altında."
+
+msgid "The TTL {ttl} is above {threshold} seconds."
+msgstr "TTL {ttl}, {threshold} saniyenin üstünde."
+
+msgid "The records of this set have different TTLs ({ttl_min} to {ttl_max})."
+msgstr "Bu kümenin kayıtlarının TTL değerleri farklı ({ttl_min} ile {ttl_max} arası)."
+
+msgid "The name {name} does not match the naming policy {pattern} of the zone."
+msgstr "{name} adı bölgenin {pattern} adlandırma politikasıyla eşleşmiyor."
+
+msgid "Reasons"
+msgstr "Nedenler"
+
+msgid "Comment"
+msgstr "Yorum"
+
+msgid "Why"
+msgstr "Neden"
+
+msgid "Minimum score"
+msgstr "En düşük puan"
+
+msgid "Maximum score"
+msgstr "En yüksek puan"
+
+msgid "Detected at least N days ago"
+msgstr "En az N gün önce tespit edildi"
+
+msgid "At or after"
+msgstr "Bu tarihte veya sonra"
+
+msgid "At or before"
+msgstr "Bu tarihte veya önce"
+
+msgid "For example A, AAAA or PTR."
+msgstr "Örneğin A, AAAA veya PTR."
+
+msgid "Detected at least (days)"
+msgstr "En az şu kadar gün önce tespit edildi"
+
+msgid "Change"
+msgstr "Değişiklik"
+
+msgid "Time range"
+msgstr "Zaman aralığı"
+
+msgid "VIP only"
+msgstr "Yalnızca VIP"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "Keep until"
+msgstr "Şu tarihe kadar tut"
+
+msgid "The expiry date must lie in the future."
+msgstr "Bitiş tarihi gelecekte olmalıdır."
+
+msgid "Assign to"
+msgstr "Şuna ata"
+
+msgid "A comment is required."
+msgstr "Yorum zorunludur."
+
+msgid "The comment is too long."
+msgstr "Yorum çok uzun."
+
+msgid "An expiry date is required."
+msgstr "Bitiş tarihi zorunludur."
+
+msgid "Report"
+msgstr "Rapor"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Apply"
+msgstr "Uygula"
+
+msgid "%(counter)s selected finding"
+msgid_plural "%(counter)s selected findings"
+msgstr[0] "%(counter)s seçili bulgu"
+msgstr[1] "%(counter)s seçili bulgu"
+
+msgid "DNS change feed"
+msgstr "DNS değişiklik akışı"
+
+msgid ""
+"Changes detected by synchronizations. Windows DNS does not report who "
+"changed a record, so the feed shows what changed and when, not by whom."
+msgstr "Eşitlemelerin tespit ettiği değişiklikler. Windows DNS bir kaydı kimin değiştirdiğini bildirmez; bu nedenle akış neyin ne zaman değiştiğini gösterir, kimin değiştirdiğini göstermez."
+
+msgid "DNS reports"
+msgstr "DNS raporları"
+
+msgid "Open findings per report"
+msgstr "Rapor başına açık bulgular"
+
+msgid "Open findings"
+msgstr "Açık bulgular"
+
+msgid "You do not have permission to view findings."
+msgstr "Bulguları görüntüleme izniniz yok."
+
+msgid "Unused records by reason"
+msgstr "Nedene göre kullanılmayan kayıtlar"
+
+msgid "Open unused-record candidates per primary reason"
+msgstr "Birincil nedene göre açık kullanılmayan kayıt adayları"
+
+msgid "Export CSV"
+msgstr "CSV olarak dışa aktar"
+
+msgid "Export XLSX"
+msgstr "XLSX olarak dışa aktar"
+
+msgid ""
+"Showing open and acknowledged findings. Filter by status to see kept "
+"(suppressed) or resolved ones."
+msgstr "Açık ve onaylanmış bulgular gösteriliyor. Tutulan (bastırılan) veya çözülen bulguları görmek için duruma göre filtreleyin."
+
+msgid "Report findings"
+msgstr "Rapor bulguları"
+
+msgid "No open report finding for this object."
+msgstr "Bu nesne için açık rapor bulgusu yok."
+
+msgid "Open unused-record candidates per reason"
+msgstr "Nedene göre açık kullanılmayan kayıt adayları"
+
+msgid "No candidates."
+msgstr "Aday yok."
+
+msgid "Open unused-record candidates per zone"
+msgstr "Bölgeye göre açık kullanılmayan kayıt adayları"
+
+msgid "Mark as keep"
+msgstr "Tutulacak olarak işaretle"
+
+msgid "Mark as removal candidate"
+msgstr "Kaldırma adayı olarak işaretle"
+
+msgid "Assign to user"
+msgstr "Kullanıcıya ata"
+
+msgid ""
+"Records that are probably no longer needed. The plugin never deletes "
+"anything in DNS: review the candidates, mark the ones to keep, and export "
+"the removal candidates for a change request."
+msgstr "Muhtemelen artık gerekmeyen kayıtlar. Eklenti DNS'te hiçbir şeyi silmez: adayları inceleyin, tutulacak olanları işaretleyin ve değişiklik talebi için kaldırma adaylarını dışa aktarın."
+
+msgid "Updated {count} findings."
+msgstr "{count} bulgu güncellendi."
+
+msgid "No findings were selected."
+msgstr "Hiçbir bulgu seçilmedi."
+
+msgid "DNS changes"
+msgstr "DNS değişiklikleri"
+
+msgid "Open unused-record candidates per reason and per zone."
+msgstr "Nedene ve bölgeye göre açık kullanılmayan kayıt adayları."

@@ -168,3 +168,67 @@ class DNSFindingStatusChoices(ChoiceSet):
         (STATUS_SUPPRESSED, _("Suppressed"), "gray"),
         (STATUS_RESOLVED, _("Resolved"), "green"),
     ]
+
+
+class LoadBalancerKindChoices(ChoiceSet):
+    KIND_F5 = "f5"
+    KIND_HAPROXY = "haproxy"
+    KIND_NGINX = "nginx"
+    KIND_OTHER = "other"
+
+    CHOICES = [
+        (KIND_F5, _("F5"), "red"),
+        (KIND_HAPROXY, _("HAProxy"), "blue"),
+        (KIND_NGINX, _("NGINX"), "green"),
+        (KIND_OTHER, _("Other"), "gray"),
+    ]
+
+
+class LoadBalancerOriginChoices(ChoiceSet):
+    ORIGIN_MANUAL = "manual"
+    ORIGIN_NETBOX_MAPPING = "netbox_mapping"
+    ORIGIN_IMPORT = "import"
+
+    CHOICES = [
+        (ORIGIN_MANUAL, _("Manual"), "blue"),
+        (ORIGIN_NETBOX_MAPPING, _("NetBox mapping"), "purple"),
+        (ORIGIN_IMPORT, _("Import"), "cyan"),
+    ]
+
+
+class LoadBalancerProtocolChoices(ChoiceSet):
+    PROTOCOL_ANY = "any"
+    PROTOCOL_TCP = "tcp"
+    PROTOCOL_UDP = "udp"
+
+    CHOICES = [
+        (PROTOCOL_ANY, _("Any")),
+        (PROTOCOL_TCP, _("TCP")),
+        (PROTOCOL_UDP, _("UDP")),
+    ]
+
+
+class LoadBalancerMemberStateChoices(ChoiceSet):
+    STATE_ENABLED = "enabled"
+    STATE_DISABLED = "disabled"
+    STATE_DRAIN = "drain"
+
+    CHOICES = [
+        (STATE_ENABLED, _("Enabled"), "green"),
+        (STATE_DISABLED, _("Disabled"), "red"),
+        (STATE_DRAIN, _("Drain"), "orange"),
+    ]
+
+
+class DNSFindingDispositionChoices(ChoiceSet):
+    """What an operator decided about a finding (reports workflow)."""
+
+    DISPOSITION_NONE = ""
+    DISPOSITION_KEEP = "keep"
+    DISPOSITION_REMOVE = "remove"
+
+    CHOICES = [
+        (DISPOSITION_NONE, _("None"), "gray"),
+        (DISPOSITION_KEEP, _("Keep"), "green"),
+        (DISPOSITION_REMOVE, _("Removal candidate"), "red"),
+    ]

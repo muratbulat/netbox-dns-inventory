@@ -99,9 +99,10 @@ The plugin registers these event types for NetBox event rules:
 | `dns_record_added` | DNS zone | per `added` change |
 | `dns_record_removed` | DNS zone | per `removed` change |
 | `dns_record_changed` | DNS zone | per `value_changed`, `ttl_changed`, `became_stale` and `reappeared` change |
-| `dns_vip_record_changed` | DNS zone | reserved for the load-balancer correlation phase; not emitted yet |
+| `dns_vip_record_changed` | DNS zone | per change of a record set that reaches a VIP (see [Events and change feed](events.md)) |
 | `dns_sync_failed` | DNS source | per failed run |
 | `dns_replica_divergence` | DNS zone | per newly opened divergence finding |
+| `dns_daily_digest` | DNS zone or source | notification type of the optional daily digest (not an event rule trigger) |
 
 Record events carry `fqdn`, `type`, `zone`, `view`, `server`, `action`, `before` and `after`. Events are emitted only
 after the transaction commits. A run emits at most `max_events_per_run` events; above that, it emits one summary event

@@ -62,6 +62,34 @@ menu = PluginMenu(
             (_item("ipassociation", _("IP associations")),),
         ),
         (
+            _("Load balancing"),
+            (
+                _item("loadbalancer", _("Load balancers"), add=True),
+                _item("loadbalancervip", _("VIPs"), add=True),
+                _item("loadbalancermember", _("Members"), add=True),
+            ),
+        ),
+        (
+            _("Reports"),
+            (
+                PluginMenuItem(
+                    link=f"plugins:{APP}:reports",
+                    link_text=_("All reports"),
+                    permissions=[f"{APP}.view_dnsfinding"],
+                ),
+                PluginMenuItem(
+                    link=f"plugins:{APP}:report_unused",
+                    link_text=_("Unused DNS Records"),
+                    permissions=[f"{APP}.view_dnsfinding"],
+                ),
+                PluginMenuItem(
+                    link=f"plugins:{APP}:change_feed",
+                    link_text=_("Change feed"),
+                    permissions=[f"{APP}.view_dnsrecordchange"],
+                ),
+            ),
+        ),
+        (
             _("Activity"),
             (
                 _item("dnsrecordchange", _("Record changes")),

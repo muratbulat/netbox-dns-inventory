@@ -1,0 +1,56 @@
+{% load i18n dnsinv_ui %}
+{% comment %}
+A VIP (VipHop) with its members. Parameters: hop, via_nat (optional).
+{% endcomment %}
+<div class="px-3 py-2 border-bottom">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    {% dnsinv_hop_badge hop via_nat %}
+    {% if hop.vip %}
+      <span>{% if hop.vip.url %}<a href="{{ hop.vip.url }}">{{ hop.vip.display }}</a>{% else %}{{ hop.vip.display }}{% endif %}</span>
+    {% endif %}
+    {% if hop.protocol or hop.port %}
+      <span class="text-muted small">{{ hop.protocol|default:"" }}{% if hop.port %}/{{ hop.port }}{% endif %}</span>
+    {% endif %}
+    {% if hop.hostnames %}
+      <span class="text-muted small">{% trans "Host names" %}: {{ hop.hostnames|join:", " }}</span>
+    {% endif %}
+  </div>
+  {% if hop.members %}
+    <div class="table-responsive">
+      <table class="table table-sm mb-1">
+        <caption class="visually-hidden">{% trans "Members" %}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{% trans "Member" %}</th>
+            <th scope="col">{% trans "Address" %}</th>
+            <th scope="col">{% trans "Host" %}</th>
+            <th scope="col">{% trans "Port" %}</th>
+            <th scope="col">{% trans "Weight" %}</th>
+            <th scope="col">{% trans "State" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in hop.members %}
+            <tr>
+              <td>
+                {% if member.target and member.target.url %}<a href="{{ member.target.url }}">{{ member.target.display }}</a>
+                {% elif member.member %}{{ member.member.display }}
+                {% else %}&mdash;{% endif %}
+              </td>
+              <td class="font-monospace">{{ member.address|default:"" }}</td>
+              <td>{% if member.host and member.host.url %}<a href="{{ member.host.url }}">{{ member.host.display }}</a>{% elif member.host %}{{ member.host.display }}{% else %}&mdash;{% endif %}</td>
+              <td>{{ member.port|default_if_none:"" }}</td>
+              <td>{{ member.weight|default_if_none:"" }}</td>
+              <td>{{ member.state }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if hop.members_truncated %}
+      <p class="text-muted small mb-0">{% trans "More members exist than are shown." %}</p>
+    {% endif %}
+  {% else %}
+    <p class="text-muted small mb-0">{% trans "No members are visible for this VIP." %}</p>
+  {% endif %}
+</div>

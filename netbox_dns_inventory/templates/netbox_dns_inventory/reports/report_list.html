@@ -1,0 +1,29 @@
+{% extends 'generic/object_list.html' %}
+{% load i18n %}
+
+{% comment %}
+Report page (views_reports.py). Context in addition to object_list.html: report_title, report_help, download_params.
+Downloads use the same filters as the table and neutralize spreadsheet formulas.
+{% endcomment %}
+
+{% block title %}{{ report_title }}{% endblock %}
+
+{% block extra_controls %}
+  <a class="btn btn-outline-secondary" href="?{% if download_params %}{{ download_params }}&amp;{% endif %}download=csv">
+    <i class="mdi mdi-file-delimited-outline" aria-hidden="true"></i> {% trans "Export CSV" %}
+  </a>
+  <a class="btn btn-outline-secondary" href="?{% if download_params %}{{ download_params }}&amp;{% endif %}download=xlsx">
+    <i class="mdi mdi-file-excel-outline" aria-hidden="true"></i> {% trans "Export XLSX" %}
+  </a>
+  <a class="btn btn-outline-secondary" href="{% url 'plugins:netbox_dns_inventory:reports' %}">
+    <i class="mdi mdi-clipboard-text-outline" aria-hidden="true"></i> {% trans "All reports" %}
+  </a>
+{% endblock %}
+
+{% block content %}
+  {% if report_help %}<p class="text-body-secondary">{{ report_help }}</p>{% endif %}
+  {% if not request.GET.status %}
+    <p class="text-body-secondary small">{% trans "Showing open and acknowledged findings. Filter by status to see kept (suppressed) or resolved ones." %}</p>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

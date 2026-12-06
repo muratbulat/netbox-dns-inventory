@@ -10,6 +10,7 @@ Binary digests are exposed as lower-case hexadecimal strings.
 from typing import Any
 
 from core.api.serializers import JobSerializer
+from django.contrib.contenttypes.models import ContentType
 from extras.api.serializers import TagSerializer
 from ipam.api.serializers import IPAddressSerializer, PrefixSerializer, VRFSerializer
 from netbox.api.fields import ChoiceField, ContentTypeField
@@ -23,8 +24,10 @@ from netbox.api.serializers import (
 from rest_framework import serializers
 from tenancy.api.serializers import TenantSerializer
 from users.api.serializers import UserSerializer
+from users.models import User
 
 from netbox_dns_inventory.choices import (
+    DNSFindingDispositionChoices,
     DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
     DNSRecordChangeActionChoices,
@@ -34,6 +37,10 @@ from netbox_dns_inventory.choices import (
     DNSZoneKindChoices,
     IPAssociationPinChoices,
     IPAssociationStateChoices,
+    LoadBalancerKindChoices,
+    LoadBalancerMemberStateChoices,
+    LoadBalancerOriginChoices,
+    LoadBalancerProtocolChoices,
     SyncRunModeChoices,
     SyncRunStatusChoices,
 )
@@ -47,10 +54,14 @@ from netbox_dns_inventory.models import (
     DNSView,
     DNSZone,
     IPAssociation,
+    LoadBalancer,
+    LoadBalancerMember,
+    LoadBalancerVIP,
     SourceZoneState,
     SyncRun,
     ZoneGroup,
 )
+from netbox_dns_inventory.models.loadbalancing import LB_HOST_MODELS, LB_MEMBER_TARGET_MODELS
 from netbox_dns_inventory.visibility import can_view_object
 
 __all__ = (
@@ -63,6 +74,9 @@ __all__ = (
     "DNSViewSerializer",
     "DNSZoneSerializer",
     "IPAssociationSerializer",
+    "LoadBalancerMemberSerializer",
+    "LoadBalancerSerializer",
+    "LoadBalancerVIPSerializer",
     "SourceZoneStateSerializer",
     "SyncRunSerializer",
     "ZoneGroupSerializer",
@@ -206,10 +220,16 @@ class DNSZoneSerializer(NetBoxModelSerializer):
 
 
 class ViewableGFKSerializerField(GFKSerializerField):
-    """Nested representation of a generic relation, or ``None`` when the user may not view the target (F5)."""
+    """
+    Nested representation of a generic relation, or ``None`` when the user may not view the target (F5).
+
+    Without a request (event rules, webhooks) the target is omitted; its type and ID stay in the payload.
+    """
 
     def to_representation(self, instance: Any, **kwargs: Any) -> Any:
-        if instance is None or not can_view_object(self.context["request"].user, instance):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if instance is None or user is None or not can_view_object(user, instance):
             return None
         return super().to_representation(instance, **kwargs)
 
@@ -222,6 +242,7 @@ class DNSFindingSerializer(NetBoxModelSerializer):
 
     severity = ChoiceField(choices=DNSFindingSeverityChoices, read_only=True)
     status = ChoiceField(choices=DNSFindingStatusChoices, required=False)
+    disposition = ChoiceField(choices=DNSFindingDispositionChoices, required=False, allow_blank=True)
     object_type = ContentTypeField(read_only=True)
     object = ViewableGFKSerializerField(read_only=True, allow_missing_serializer=True)
     view = DNSViewSerializer(nested=True, read_only=True)
@@ -245,6 +266,7 @@ class DNSFindingSerializer(NetBoxModelSerializer):
             "fingerprint",
             "details",
             "status",
+            "disposition",
             "first_seen",
             "last_seen",
             "assigned_to",
@@ -269,6 +291,143 @@ class DNSFindingSerializer(NetBoxModelSerializer):
             "first_seen",
             "last_seen",
         )
+
+
+class KeepRequestSerializer(serializers.Serializer[Any]):
+    comment = serializers.CharField(max_length=2000)
+    suppressed_until = serializers.DateTimeField()
+
+
+class CommentRequestSerializer(serializers.Serializer[Any]):
+    comment = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+
+class AssignRequestSerializer(serializers.Serializer[Any]):
+    assigned_to = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(is_active=True), allow_null=True)
+
+
+class UnusedReportSerializer(DNSFindingSerializer):
+    """An unused-record candidate with the explanation of every reason, in the requested language."""
+
+    why = serializers.SerializerMethodField()
+
+    class Meta(DNSFindingSerializer.Meta):
+        fields = (*DNSFindingSerializer.Meta.fields, "why")  # type: ignore[assignment]  # one more field
+
+    def get_why(self, obj: DNSFinding) -> list[str]:
+        from netbox_dns_inventory.reports.export import why_lines  # noqa: PLC0415
+
+        return why_lines(obj)
+
+
+#
+# Load balancing
+#
+
+
+class LoadBalancerSerializer(PrimaryModelSerializer):
+    kind = ChoiceField(choices=LoadBalancerKindChoices, required=False)
+    origin = ChoiceField(choices=LoadBalancerOriginChoices, required=False)
+    host_object_type = ContentTypeField(
+        queryset=ContentType.objects.filter(LB_HOST_MODELS), required=False, allow_null=True
+    )
+    host = ViewableGFKSerializerField(read_only=True)
+    tenant = TenantSerializer(nested=True, required=False, allow_null=True)
+    environment_tag = TagSerializer(nested=True, required=False, allow_null=True)
+
+    class Meta:
+        model = LoadBalancer
+        fields = (
+            "id",
+            "url",
+            "display_url",
+            "display",
+            "name",
+            "kind",
+            "host_object_type",
+            "host_object_id",
+            "host",
+            "tenant",
+            "environment_tag",
+            "origin",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "custom_fields",
+            "created",
+            "last_updated",
+        )
+        brief_fields = ("id", "url", "display", "name", "kind", "description")
+
+
+class LoadBalancerVIPSerializer(PrimaryModelSerializer):
+    load_balancer = LoadBalancerSerializer(nested=True)
+    ip_address = IPAddressSerializer(nested=True)
+    protocol = ChoiceField(choices=LoadBalancerProtocolChoices, required=False)
+    origin = ChoiceField(choices=LoadBalancerOriginChoices, required=False)
+    hostnames = serializers.ListField(child=serializers.CharField(max_length=255), required=False)
+
+    class Meta:
+        model = LoadBalancerVIP
+        fields = (
+            "id",
+            "url",
+            "display_url",
+            "display",
+            "load_balancer",
+            "name",
+            "ip_address",
+            "protocol",
+            "port",
+            "hostnames",
+            "origin",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "custom_fields",
+            "created",
+            "last_updated",
+        )
+        brief_fields = ("id", "url", "display", "name", "load_balancer", "ip_address", "port", "description")
+
+
+class LoadBalancerMemberSerializer(PrimaryModelSerializer):
+    vip = LoadBalancerVIPSerializer(nested=True)
+    target_object_type = ContentTypeField(
+        queryset=ContentType.objects.filter(LB_MEMBER_TARGET_MODELS), required=False, allow_null=True
+    )
+    target = ViewableGFKSerializerField(read_only=True)
+    state = ChoiceField(choices=LoadBalancerMemberStateChoices, required=False)
+    origin = ChoiceField(choices=LoadBalancerOriginChoices, required=False)
+
+    class Meta:
+        model = LoadBalancerMember
+        fields = (
+            "id",
+            "url",
+            "display_url",
+            "display",
+            "vip",
+            "target_object_type",
+            "target_object_id",
+            "target",
+            "address",
+            "port",
+            "weight",
+            "state",
+            "match",
+            "origin",
+            "description",
+            "owner",
+            "comments",
+            "tags",
+            "custom_fields",
+            "created",
+            "last_updated",
+        )
+        brief_fields = ("id", "url", "display", "vip", "address", "port", "state", "description")
 
 
 #
@@ -467,5 +626,6 @@ class DNSRecordChangeSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "before",
             "after",
             "at",
+            "is_vip",
         )
         brief_fields = ("id", "url", "display", "rrset", "fqdn", "action", "at")

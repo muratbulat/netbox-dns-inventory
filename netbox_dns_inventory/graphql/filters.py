@@ -28,6 +28,9 @@ __all__ = (
     "DNSViewFilter",
     "DNSZoneFilter",
     "IPAssociationFilter",
+    "LoadBalancerFilter",
+    "LoadBalancerMemberFilter",
+    "LoadBalancerVIPFilter",
     "SourceZoneStateFilter",
     "SyncRunFilter",
     "ZoneGroupFilter",
@@ -73,6 +76,7 @@ class DNSFindingFilter(NetBoxModelFilter):
     reason_code: StrFilterLookup | None = strawberry_django.filter_field()
     severity: StrFilterLookup | None = strawberry_django.filter_field()
     status: StrFilterLookup | None = strawberry_django.filter_field()
+    disposition: StrFilterLookup | None = strawberry_django.filter_field()
     fingerprint: StrFilterLookup | None = strawberry_django.filter_field()
 
 
@@ -131,4 +135,33 @@ class IPAssociationFilter(BaseModelFilter):
 class DNSRecordChangeFilter(BaseModelFilter):
     action: StrFilterLookup | None = strawberry_django.filter_field()
     server: StrFilterLookup | None = strawberry_django.filter_field()
+    is_vip: FilterLookup[bool] | None = strawberry_django.filter_field()
     rrset: Annotated["DNSRRsetFilter", strawberry.lazy(_SELF)] | None = strawberry_django.filter_field()
+
+
+@register_filter(models.LoadBalancer, lookups=True)
+class LoadBalancerFilter(PrimaryModelFilter):
+    name: StrFilterLookup | None = strawberry_django.filter_field()
+    kind: StrFilterLookup | None = strawberry_django.filter_field()
+    origin: StrFilterLookup | None = strawberry_django.filter_field()
+
+
+@register_filter(models.LoadBalancerVIP, lookups=True)
+class LoadBalancerVIPFilter(PrimaryModelFilter):
+    name: StrFilterLookup | None = strawberry_django.filter_field()
+    protocol: StrFilterLookup | None = strawberry_django.filter_field()
+    port: FilterLookup[int] | None = strawberry_django.filter_field()
+    origin: StrFilterLookup | None = strawberry_django.filter_field()
+    load_balancer: Annotated["LoadBalancerFilter", strawberry.lazy(_SELF)] | None = strawberry_django.filter_field()
+    ip_address: Annotated["IPAddressFilter", strawberry.lazy("ipam.graphql.filters")] | None = (
+        strawberry_django.filter_field()
+    )
+
+
+@register_filter(models.LoadBalancerMember, lookups=True)
+class LoadBalancerMemberFilter(PrimaryModelFilter):
+    state: StrFilterLookup | None = strawberry_django.filter_field()
+    origin: StrFilterLookup | None = strawberry_django.filter_field()
+    match: StrFilterLookup | None = strawberry_django.filter_field()
+    port: FilterLookup[int] | None = strawberry_django.filter_field()
+    vip: Annotated["LoadBalancerVIPFilter", strawberry.lazy(_SELF)] | None = strawberry_django.filter_field()
