@@ -1,6 +1,6 @@
 # 0004. No writes to `IPAddress.dns_name` by default
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context

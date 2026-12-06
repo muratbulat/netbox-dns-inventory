@@ -1,6 +1,6 @@
 # 0003. Correlation scope by VRF or prefix tag
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context

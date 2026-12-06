@@ -1,6 +1,6 @@
 # 0002. Record identity, RRsets and per-server sightings
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
