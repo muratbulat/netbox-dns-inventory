@@ -72,12 +72,20 @@ classes and follow the light and dark colour modes. The VIP badge text meets a 4
 (measured in the browser tests). State and status badges use the theme text colour with a coloured border because the
 Tabler "green", "cyan" and "orange" backgrounds do not reach 4.5:1 with their text.
 
+## Topology tab, health page and widgets
+
+* The **Topology** tab (record sets, IP addresses, virtual machines, devices, VIPs) draws the path from a name to the
+  hosts behind a VIP and always carries an equivalent table: see [Topology view](topology.md).
+* **Source health** (`DNS Inventory > Sources`) and the dashboard widgets: see [Dashboards and metrics](dashboards.md).
+
 ## Permissions
 
 | Surface | Requires |
 | --- | --- |
 | DNS tab | `view` on the core object and `netbox_dns_inventory.view_dnsrecord` |
 | Service panel | `view_dnsrecord` (and `view` on the service) |
+| Topology tab | `view` on the core object and `view_dnsrecord`; the graph omits every object the user may not view |
+| Source health page and widget | `view_dnssource` |
 | Resolution, split-horizon and VIP panels, VIP columns, name counts | `view_dnsrecord`; the VIP column and the count column are removed from the table for other users |
 
 Content is restricted object by object: a user who may view a record but not the IP address sees the address without

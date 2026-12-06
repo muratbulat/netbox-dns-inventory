@@ -76,6 +76,13 @@ DEFAULTS: dict[str, Any] = {
     "prune_interval": 1440,
     # Daily digest notifications for users subscribed to DNS zones or sources (system job, daily).
     "digest_enabled": False,
+    # Topology view (docs/topology.md). Upper bound of nodes per graph or API response (hard limit 500); depth is
+    # always limited to 3 hops.
+    "topology_max_nodes": 200,
+    # Dashboards (docs/dashboards.md). Runs per source that count towards "failures in the last N runs".
+    "health_recent_runs": 10,
+    # Prometheus-style metrics endpoint /api/plugins/dns-inventory/metrics/ (off by default; needs view_dnssource).
+    "metrics_enabled": False,
 }
 
 

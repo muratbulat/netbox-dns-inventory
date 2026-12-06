@@ -8,6 +8,8 @@ nav:
   - Correlation: correlation.md
   - Load balancers: load-balancers.md
   - User interface: ui.md
+  - Topology view: topology.md
+  - Dashboards and metrics: dashboards.md
   - Reports: reports.md
   - Events and change feed: events.md
   - Architecture decisions:
@@ -34,6 +36,7 @@ nav:
       - providers/file-import.md
       - providers/json-schema-v1.md
   - Security: security.md
+  - Third-party components: third-party.md
   - Contributing: contributing.md
   - Changelog: changelog.md
 theme:

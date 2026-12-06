@@ -33,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Topology view (Phase 7): a Topology tab on record sets, IP addresses, virtual machines, devices and load balancer VIPs
+  (name, CNAME chain, IP address, NAT, VIP, members, host). Cytoscape.js 3.35.0 is vendored (MIT, no CDN), nodes load
+  lazily on click, and every graph has an equivalent server-rendered table of nodes and relationships with Expand
+  buttons. Bounded REST endpoint `topology/` (depth 3, `topology_max_nodes`, `truncated` flag, constant query count);
+  objects a user may not view are omitted. See `docs/topology.md` and `docs/third-party.md`.
+- Dashboard widgets "DNS source health" and "DNS changes (last 24 hours)", and the source health page
+  (`health/`: per source and per server last success, duration, records, failures, replica divergence) with a
+  formula-safe CSV export.
+- Optional Prometheus metrics endpoint `metrics/` (`metrics_enabled`, default off; `view_dnssource`), hand-written
+  exposition format, aggregate numbers only. See `docs/dashboards.md`.
 - Reports (Phase 6): unused DNS record candidates with eleven reasons (`no_netbox_ip`, `ip_deprecated`,
   `ip_unassigned`, `orphan_ptr`, `orphan_forward`, `dangling_cname`, `cname_loop`, `stale_dynamic`, `not_seen`,
   `name_mismatch`, `empty_zone`), scores, severities and a translated "why"; consistency reports `fwd_rev_mismatch`,
