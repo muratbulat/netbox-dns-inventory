@@ -1,0 +1,26 @@
+{% load i18n %}
+{% comment %}
+"Why" panel on record and record set pages (template_content_reports.py). Context: findings (list of dicts with
+finding, label, lines). Every value is escaped by the template engine.
+{% endcomment %}
+<div class="card">
+  <h2 class="card-header">{% trans "Report findings" %}</h2>
+  {% if findings %}
+    <ul class="list-group list-group-flush">
+      {% for item in findings %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <a href="{{ item.finding.get_absolute_url }}"><strong>{{ item.label }}</strong></a>
+            <span>{% if item.finding.score %}{% trans "Score" %} {{ item.finding.score }} &middot; {% endif %}{{ item.finding.get_status_display }}{% if item.finding.disposition %} &middot; {{ item.finding.get_disposition_display }}{% endif %}</span>
+          </div>
+          <ul class="mb-0 mt-1">
+            {% for line in item.lines %}<li>{{ line }}</li>{% endfor %}
+          </ul>
+          {% if item.finding.ack_comment %}<div class="text-body-secondary small mt-1">{{ item.finding.ack_comment }}</div>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="card-body text-body-secondary">{% trans "No open report finding for this object." %}</div>
+  {% endif %}
+</div>

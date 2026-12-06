@@ -23,8 +23,10 @@ class DNSInventoryConfig(PluginConfig):
 
     def ready(self) -> None:
         super().ready()
+        from . import retention, widgets  # noqa: PLC0415  (prune system job, dashboard widget)
         from .correlation import jobs as correlation_jobs  # noqa: PLC0415  (registers the system job)
         from .events import register_event_types  # noqa: PLC0415  (needs the app registry)
+        from .reports import jobs as report_jobs  # noqa: PLC0415  (report and digest system jobs)
         from .sync import jobs  # noqa: PLC0415  (imports the job runner)
 
         register_event_types()

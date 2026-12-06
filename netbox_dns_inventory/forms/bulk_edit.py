@@ -13,6 +13,7 @@ from utilities.forms.rendering import FieldSet
 from utilities.forms.widgets import BulkEditNullBooleanSelect, DateTimePicker
 
 from netbox_dns_inventory.choices import (
+    DNSFindingDispositionChoices,
     DNSFindingStatusChoices,
     DNSViewKindChoices,
     DNSZoneKindChoices,
@@ -81,10 +82,17 @@ class DNSZoneBulkEditForm(NetBoxModelBulkEditForm):
 
 class DNSFindingBulkEditForm(NetBoxModelBulkEditForm):
     status = forms.ChoiceField(label=_("Status"), choices=add_blank_choice(DNSFindingStatusChoices), required=False)
+    disposition = forms.ChoiceField(
+        label=_("Disposition"),
+        choices=add_blank_choice(
+            [(value, label) for value, label, *_ in DNSFindingDispositionChoices.CHOICES if value]
+        ),
+        required=False,
+    )
     assigned_to = DynamicModelChoiceField(queryset=User.objects.all(), required=False, label=_("Assigned to"))
     suppressed_until = forms.DateTimeField(label=_("Suppressed until"), required=False, widget=DateTimePicker())
     ack_comment = forms.CharField(label=_("Acknowledgement comment"), required=False, widget=forms.Textarea)
 
     model = DNSFinding
-    fieldsets = (FieldSet("status", "assigned_to", "suppressed_until", "ack_comment"),)
+    fieldsets = (FieldSet("status", "disposition", "assigned_to", "suppressed_until", "ack_comment"),)
     nullable_fields = ("assigned_to", "suppressed_until", "ack_comment")

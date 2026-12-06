@@ -1,0 +1,9 @@
+{% extends 'generic/object_list.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "DNS change feed" %}{% endblock %}
+
+{% block content %}
+  <p class="text-body-secondary">{% trans "Changes detected by synchronizations. Windows DNS does not report who changed a record, so the feed shows what changed and when, not by whom." %}</p>
+  {{ block.super }}
+{% endblock %}

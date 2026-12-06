@@ -28,6 +28,7 @@ from virtualization.models import VirtualMachine
 
 from . import normalize
 from .choices import (
+    DNSFindingDispositionChoices,
     DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
     DNSRecordChangeActionChoices,
@@ -239,6 +240,7 @@ class DNSZoneFilterSet(NetBoxModelFilterSet):
 class DNSFindingFilterSet(NetBoxModelFilterSet):
     severity = django_filters.MultipleChoiceFilter(choices=DNSFindingSeverityChoices)
     status = django_filters.MultipleChoiceFilter(choices=DNSFindingStatusChoices)
+    disposition = django_filters.MultipleChoiceFilter(choices=DNSFindingDispositionChoices)
     view_id = _multi(DNSView, _("View (ID)"))
     assigned_to_id = django_filters.ModelMultipleChoiceFilter(queryset=User.objects.all(), label=_("Assigned to (ID)"))
     object_type = MultiValueContentTypeFilter()
@@ -575,7 +577,7 @@ class DNSRecordChangeFilterSet(_InventoryFilterSet):
 
     class Meta:
         model = DNSRecordChange
-        fields = ("id", "server", "at", "fqdn", "rrtype", "zone_name", "view_name")
+        fields = ("id", "server", "at", "fqdn", "rrtype", "zone_name", "view_name", "is_vip")
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():

@@ -141,11 +141,13 @@ class DNSFindingForm(NetBoxModelForm):
 
     assigned_to = DynamicModelChoiceField(queryset=User.objects.all(), required=False, label=_("Assigned to"))
 
-    fieldsets = (FieldSet("status", "assigned_to", "suppressed_until", "ack_comment", "tags", name=_("Workflow")),)
+    fieldsets = (
+        FieldSet("status", "disposition", "assigned_to", "suppressed_until", "ack_comment", "tags", name=_("Workflow")),
+    )
 
     class Meta:
         model = DNSFinding
-        fields = ("status", "assigned_to", "suppressed_until", "ack_comment", "tags")
+        fields = ("status", "disposition", "assigned_to", "suppressed_until", "ack_comment", "tags")
         widgets = {"suppressed_until": DateTimePicker()}
 
 

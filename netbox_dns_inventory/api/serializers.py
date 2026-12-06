@@ -24,8 +24,10 @@ from netbox.api.serializers import (
 from rest_framework import serializers
 from tenancy.api.serializers import TenantSerializer
 from users.api.serializers import UserSerializer
+from users.models import User
 
 from netbox_dns_inventory.choices import (
+    DNSFindingDispositionChoices,
     DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
     DNSRecordChangeActionChoices,
@@ -240,6 +242,7 @@ class DNSFindingSerializer(NetBoxModelSerializer):
 
     severity = ChoiceField(choices=DNSFindingSeverityChoices, read_only=True)
     status = ChoiceField(choices=DNSFindingStatusChoices, required=False)
+    disposition = ChoiceField(choices=DNSFindingDispositionChoices, required=False, allow_blank=True)
     object_type = ContentTypeField(read_only=True)
     object = ViewableGFKSerializerField(read_only=True, allow_missing_serializer=True)
     view = DNSViewSerializer(nested=True, read_only=True)
@@ -263,6 +266,7 @@ class DNSFindingSerializer(NetBoxModelSerializer):
             "fingerprint",
             "details",
             "status",
+            "disposition",
             "first_seen",
             "last_seen",
             "assigned_to",
@@ -287,6 +291,33 @@ class DNSFindingSerializer(NetBoxModelSerializer):
             "first_seen",
             "last_seen",
         )
+
+
+class KeepRequestSerializer(serializers.Serializer[Any]):
+    comment = serializers.CharField(max_length=2000)
+    suppressed_until = serializers.DateTimeField()
+
+
+class CommentRequestSerializer(serializers.Serializer[Any]):
+    comment = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+
+class AssignRequestSerializer(serializers.Serializer[Any]):
+    assigned_to = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(is_active=True), allow_null=True)
+
+
+class UnusedReportSerializer(DNSFindingSerializer):
+    """An unused-record candidate with the explanation of every reason, in the requested language."""
+
+    why = serializers.SerializerMethodField()
+
+    class Meta(DNSFindingSerializer.Meta):
+        fields = (*DNSFindingSerializer.Meta.fields, "why")  # type: ignore[assignment]  # one more field
+
+    def get_why(self, obj: DNSFinding) -> list[str]:
+        from netbox_dns_inventory.reports.export import why_lines  # noqa: PLC0415
+
+        return why_lines(obj)
 
 
 #
@@ -595,5 +626,6 @@ class DNSRecordChangeSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "before",
             "after",
             "at",
+            "is_vip",
         )
         brief_fields = ("id", "url", "display", "rrset", "fqdn", "action", "at")

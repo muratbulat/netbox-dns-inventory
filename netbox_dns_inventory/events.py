@@ -37,6 +37,8 @@ DNS_RECORD_CHANGED = "dns_record_changed"
 DNS_VIP_RECORD_CHANGED = "dns_vip_record_changed"
 DNS_SYNC_FAILED = "dns_sync_failed"
 DNS_REPLICA_DIVERGENCE = "dns_replica_divergence"
+# Event type of the daily digest notifications (reports/digest.py); never emitted to event rules.
+DNS_DAILY_DIGEST = "dns_daily_digest"
 
 EVENT_TYPES = (
     EventType(DNS_RECORD_ADDED, _("DNS record added"), kind=EVENT_TYPE_KIND_SUCCESS),
@@ -45,6 +47,7 @@ EVENT_TYPES = (
     EventType(DNS_VIP_RECORD_CHANGED, _("DNS record of a VIP changed"), kind=EVENT_TYPE_KIND_WARNING),
     EventType(DNS_SYNC_FAILED, _("DNS synchronization failed"), kind=EVENT_TYPE_KIND_DANGER),
     EventType(DNS_REPLICA_DIVERGENCE, _("DNS replica divergence"), kind=EVENT_TYPE_KIND_WARNING),
+    EventType(DNS_DAILY_DIGEST, _("DNS daily digest"), kind=EVENT_TYPE_KIND_INFO),
 )
 
 

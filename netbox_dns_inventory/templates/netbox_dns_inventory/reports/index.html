@@ -1,0 +1,55 @@
+{% extends 'generic/_base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "DNS reports" %}{% endblock %}
+
+{% block content %}
+  <div class="row">
+    <div class="col col-md-6">
+      <div class="card">
+        <h2 class="card-header">{% trans "Reports" %}</h2>
+        <table class="table table-hover card-table">
+          <caption class="visually-hidden">{% trans "Open findings per report" %}</caption>
+          <thead><tr><th scope="col">{% trans "Report" %}</th><th scope="col" class="text-end">{% trans "Open findings" %}</th></tr></thead>
+          <tbody>
+            {% for report in reports %}
+              <tr>
+                <td>
+                  {% if report.kind == "unused_candidate" %}
+                    <a href="{% url 'plugins:netbox_dns_inventory:report_unused' %}">{{ report.label }}</a>
+                  {% elif report.kind == "replica_divergence" %}
+                    <a href="{% url 'plugins:netbox_dns_inventory:dnsfinding_list' %}?kind=replica_divergence">{{ report.label }}</a>
+                  {% else %}
+                    <a href="{% url 'plugins:netbox_dns_inventory:report_kind' kind=report.kind %}">{{ report.label }}</a>
+                  {% endif %}
+                </td>
+                <td class="text-end">{{ report.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p><a href="{% url 'plugins:netbox_dns_inventory:change_feed' %}">{% trans "DNS change feed" %}</a></p>
+      {% if not allowed %}
+        <p class="text-body-secondary">{% trans "You do not have permission to view findings." %}</p>
+      {% endif %}
+    </div>
+    <div class="col col-md-6">
+      <div class="card">
+        <h2 class="card-header">{% trans "Unused records by reason" %}</h2>
+        <table class="table table-hover card-table">
+          <caption class="visually-hidden">{% trans "Open unused-record candidates per primary reason" %}</caption>
+          <thead><tr><th scope="col">{% trans "Reason" %}</th><th scope="col" class="text-end">{% trans "Candidates" %}</th></tr></thead>
+          <tbody>
+            {% for reason in reasons %}
+              <tr>
+                <td><a href="{% url 'plugins:netbox_dns_inventory:report_unused' %}?reason={{ reason.code }}">{{ reason.label }}</a> <code>{{ reason.code }}</code></td>
+                <td class="text-end">{{ reason.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

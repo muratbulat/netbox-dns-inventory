@@ -76,6 +76,7 @@ class DNSFindingFilter(NetBoxModelFilter):
     reason_code: StrFilterLookup | None = strawberry_django.filter_field()
     severity: StrFilterLookup | None = strawberry_django.filter_field()
     status: StrFilterLookup | None = strawberry_django.filter_field()
+    disposition: StrFilterLookup | None = strawberry_django.filter_field()
     fingerprint: StrFilterLookup | None = strawberry_django.filter_field()
 
 
@@ -134,6 +135,7 @@ class IPAssociationFilter(BaseModelFilter):
 class DNSRecordChangeFilter(BaseModelFilter):
     action: StrFilterLookup | None = strawberry_django.filter_field()
     server: StrFilterLookup | None = strawberry_django.filter_field()
+    is_vip: FilterLookup[bool] | None = strawberry_django.filter_field()
     rrset: Annotated["DNSRRsetFilter", strawberry.lazy(_SELF)] | None = strawberry_django.filter_field()
 
 

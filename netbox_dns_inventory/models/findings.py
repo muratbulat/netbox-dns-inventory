@@ -11,7 +11,11 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel
 
-from netbox_dns_inventory.choices import DNSFindingSeverityChoices, DNSFindingStatusChoices
+from netbox_dns_inventory.choices import (
+    DNSFindingDispositionChoices,
+    DNSFindingSeverityChoices,
+    DNSFindingStatusChoices,
+)
 from netbox_dns_inventory.models.base import choice_color
 
 __all__ = ("FINDING_OBJECT_TARGETS", "DNSFinding", "finding_object_types")
@@ -91,6 +95,15 @@ class DNSFinding(NetBoxModel):
     )
     suppressed_until = models.DateTimeField(verbose_name=_("suppressed until"), blank=True, null=True)
     ack_comment = models.TextField(verbose_name=_("acknowledgement comment"), blank=True)
+    disposition = models.CharField(
+        verbose_name=_("disposition"),
+        max_length=30,
+        choices=DNSFindingDispositionChoices,
+        default=DNSFindingDispositionChoices.DISPOSITION_NONE,
+        db_default=DNSFindingDispositionChoices.DISPOSITION_NONE,
+        blank=True,
+        help_text=_("Operator decision: keep the object, or list it as a removal candidate."),
+    )
 
     clone_fields = ("kind", "severity", "view")
 
@@ -102,6 +115,7 @@ class DNSFinding(NetBoxModel):
         indexes = (
             models.Index(fields=("status", "severity"), name="dnsinv_finding_status_sev"),
             models.Index(fields=("object_type", "object_id"), name="dnsinv_finding_object"),
+            models.Index(fields=("kind", "status"), name="dnsinv_finding_kind_status"),
         )
 
     def __str__(self) -> str:
@@ -133,3 +147,6 @@ class DNSFinding(NetBoxModel):
 
     def get_status_color(self) -> str | None:
         return choice_color(DNSFindingStatusChoices, self.status)
+
+    def get_disposition_color(self) -> str | None:
+        return choice_color(DNSFindingDispositionChoices, self.disposition)
