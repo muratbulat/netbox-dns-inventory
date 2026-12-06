@@ -1,0 +1,18 @@
+{% extends 'generic/_base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "DNS Inventory" %}{% endblock %}
+
+{% block content %}
+  <div class="row">
+    <div class="col col-md-8">
+      <div class="card">
+        <h2 class="card-header">{% trans "DNS Inventory" %}</h2>
+        <div class="card-body">
+          <p>{% blocktrans %}Read-only, vendor-independent DNS inventory for NetBox. Version {{ version }}.{% endblocktrans %}</p>
+          <p class="text-muted mb-0">{% trans "No DNS sources are configured yet." %}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

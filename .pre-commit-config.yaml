@@ -1,0 +1,50 @@
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--unsafe]  # mkdocs.yml uses python tags
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.4.1
+    hooks:
+      - id: mypy
+        files: ^netbox_dns_inventory/
+        exclude: ^netbox_dns_inventory/migrations/
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: .hooks/gitleaks.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+      - id: no-ai-attribution
+        name: reject AI attribution in commit message
+        language: pygrep
+        entry: '(?i)(co-authored-by[:].*(claude|anthropic|\bai\b)|generated (with|by) (claude|ai)|\xF0\x9F\xA4\x96)'
+        stages: [commit-msg]
+      - id: mkdocs-build
+        name: build documentation
+        entry: .hooks/mkdocs-build.sh
+        language: system
+        files: ^(docs/|mkdocs\.yml)
+        pass_filenames: false
+        stages: [manual]

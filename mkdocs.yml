@@ -1,0 +1,38 @@
+site_name: NetBox DNS Inventory
+strict: true
+nav:
+  - Home: index.md
+  - Architecture decisions:
+      - adr/index.md
+      - adr/0001-independent-plugin.md
+      - adr/0002-record-and-sighting-model.md
+      - adr/0003-correlation-scope-vrf-or-prefix-tag.md
+      - adr/0004-no-dns-name-writes-by-default.md
+      - adr/0005-repository-privacy-and-attribution-policy.md
+  - Contributing: contributing.md
+  - Changelog: changelog.md
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - toc:
+      permalink: true
+plugins:
+  - search
+  - include-markdown

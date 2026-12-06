@@ -1,0 +1,12 @@
+include LICENSE README.md CHANGELOG.md COMPATIBILITY.md SECURITY.md CONTRIBUTING.md
+recursive-include netbox_dns_inventory/templates *
+recursive-include netbox_dns_inventory/static *
+recursive-include netbox_dns_inventory/locale *.po *.mo
+recursive-exclude * __pycache__
+recursive-exclude * *.py[co]
+prune docs
+prune tests
+prune testing
+prune .hooks
+prune .github
+exclude .pre-commit-config.yaml .editorconfig Makefile mkdocs.yml

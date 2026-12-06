@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.6 mypy==2.4.1
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  security:
+    name: Secrets and security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: gitleaks (full history)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+        run: |
+          curl -sSfL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o gl.sums "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          sha256sum --ignore-missing -c gl.sums
+          tar -xzf gl.tgz gitleaks
+          ./gitleaks git --no-banner --redact -v .
+      - name: Reject AI attribution in commit messages
+        run: |
+          if git log --format=%B | grep -Piq '(co-authored-by[:].*(claude|anthropic|\bai\b)|generated (with|by) (claude|ai)|\x{1F916})'; then
+            echo "AI attribution found in commit messages" >&2; exit 1
+          fi
+      - run: pip install bandit==1.9.4 pip-audit==2.10.1
+      - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
+      - run: pip-audit .
+
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install mkdocs-material==9.8.2 mkdocs-include-markdown-plugin==7.3.2
+      - run: mkdocs build --strict --site-dir "$RUNNER_TEMP/site"
+
+  test:
+    name: NetBox ${{ matrix.netbox }} / PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    needs: lint
+    continue-on-error: ${{ matrix.netbox == 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        netbox: ["4.7-latest", "main"]
+        postgres: ["15", "17"]
+        exclude:
+          - netbox: main
+            postgres: "15"
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_DB: netbox
+          POSTGRES_USER: netbox
+          POSTGRES_PASSWORD: netbox
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+        ports: ["6379:6379"]
+    env:
+      NETBOX_CONFIGURATION: netbox.configuration_testing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Resolve NetBox ref
+        id: ref
+        run: |
+          if [ "${{ matrix.netbox }}" = "main" ]; then echo "ref=main" >> "$GITHUB_OUTPUT"; else
+            tag=$(git ls-remote --tags --refs https://github.com/netbox-community/netbox.git 'v4.7.*' \
+                  | awk -F/ '{print $3}' | sort -V | tail -1)
+            echo "ref=$tag" >> "$GITHUB_OUTPUT"; fi
+      - run: git clone --depth 1 --branch "${{ steps.ref.outputs.ref }}" https://github.com/netbox-community/netbox.git netbox
+      - run: pip install -r netbox/requirements.txt coverage[toml]==7.18.0
+      - run: pip install -e plugin --no-deps
+      - run: cp plugin/testing/configuration.py netbox/netbox/netbox/configuration_testing.py
+      - name: Migrations are complete
+        working-directory: netbox/netbox
+        run: python manage.py makemigrations netbox_dns_inventory --check --dry-run
+      - name: Tests
+        working-directory: netbox/netbox
+        run: |
+          coverage run --rcfile=../../plugin/pyproject.toml manage.py test netbox_dns_inventory -v 2
+          coverage report --rcfile=../../plugin/pyproject.toml
