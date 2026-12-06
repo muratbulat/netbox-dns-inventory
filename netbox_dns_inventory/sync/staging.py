@@ -208,7 +208,7 @@ def staged_summary(run_id: int, zone_id: int, scope: str) -> tuple[int, str, lis
             FROM {table}
             WHERE run_id = %s AND zone_id = %s AND scope = %s
         ) AS snapshot
-    """  # noqa: S608  (table name from model metadata, values are parameters)
+    """  # noqa: S608  (table name from model metadata, values are parameters)  # nosec B608
     with connection.cursor() as cursor:
         cursor.execute(sql, [run_id, zone_id, scope])
         count, digest, servers = cursor.fetchone()

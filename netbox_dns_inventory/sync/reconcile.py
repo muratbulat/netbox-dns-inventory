@@ -63,7 +63,7 @@ _STAGED_SIGHTINGS = f"""
     JOIN {D} d ON d.rrset_id = r.id AND d.rdata_digest = s.rdata_digest
     WHERE {_STAGED}
     ORDER BY d.id, s.server, s.ttl NULLS LAST, s.id
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_INSERT_RRSETS = f"""
     INSERT INTO {R} (zone_id, fqdn, fqdn_ci, fqdn_rev, rrtype, content_hash, ttl_min, ttl_max, is_wildcard)
@@ -73,7 +73,7 @@ SQL_INSERT_RRSETS = f"""
     WHERE {_STAGED}
     ORDER BY s.fqdn_ci, s.rrtype, s.id
     ON CONFLICT (zone_id, fqdn_ci, rrtype) DO NOTHING
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_INSERT_RECORDS = f"""
     WITH ins AS (
@@ -90,7 +90,7 @@ SQL_INSERT_RECORDS = f"""
     )
     SELECT ins.id, ins.rrset_id, r.fqdn, r.rrtype, ins.rdata_text, ins.ttl
     FROM ins JOIN {R} r ON r.id = ins.rrset_id
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 # Existing sightings of this source whose own TTL differs in the new snapshot (read before the upsert).
 SQL_TTL_CHANGES = f"""
@@ -101,7 +101,7 @@ SQL_TTL_CHANGES = f"""
     JOIN {D} d ON d.id = g.record_id
     JOIN {R} r ON r.id = d.rrset_id
     WHERE g.ttl IS DISTINCT FROM st.ttl
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_UPSERT_SIGHTINGS = f"""
     INSERT INTO {G} AS g (record_id, source_id, server, scope, ttl, first_seen, last_seen, last_run_id, meta)
@@ -111,7 +111,7 @@ SQL_UPSERT_SIGHTINGS = f"""
         SET last_seen = EXCLUDED.last_seen, last_run_id = EXCLUDED.last_run_id, ttl = EXCLUDED.ttl,
             meta = EXCLUDED.meta
         WHERE g.ttl IS DISTINCT FROM EXCLUDED.ttl OR g.meta IS DISTINCT FROM EXCLUDED.meta
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_DELETE_SIGHTINGS = f"""
     WITH del AS (
@@ -126,7 +126,7 @@ SQL_DELETE_SIGHTINGS = f"""
         RETURNING g.record_id
     )
     SELECT count(*), COALESCE(array_agg(DISTINCT record_id), ARRAY[]::bigint[]) FROM del
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_MARK_REMOVED = f"""
     WITH upd AS (
@@ -137,7 +137,7 @@ SQL_MARK_REMOVED = f"""
     )
     SELECT upd.id, upd.rrset_id, r.fqdn, r.rrtype, upd.rdata_text, upd.ttl
     FROM upd JOIN {R} r ON r.id = upd.rrset_id
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 # Records seen in this snapshot (or that lost a sighting but kept others): bring state and representative TTL
 # (minimum over all current sightings) up to date. Only rows that differ are written.
@@ -167,14 +167,14 @@ SQL_UPDATE_RECORDS = f"""
     SELECT upd.id, upd.rrset_id, r.fqdn, r.rrtype, upd.rdata_text, upd.ttl, upd.old_state
     FROM upd JOIN {R} r ON r.id = upd.rrset_id
     WHERE upd.old_state <> %(present)s
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_MARK_ABSENT = f"""
     UPDATE {D} d SET state = %(absent)s
     FROM {R} r
     WHERE d.rrset_id = r.id AND r.zone_id = %(zone)s AND d.state = %(stale)s AND d.stale_since < %(absent_before)s
       AND NOT EXISTS (SELECT 1 FROM {G} g WHERE g.record_id = d.id)
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_RECOMPUTE_RRSETS = f"""
     WITH calc AS (
@@ -203,7 +203,7 @@ SQL_RECOMPUTE_RRSETS = f"""
         RETURNING r.id, r.fqdn, r.rrtype, calc.old_hash, calc.new_hash
     )
     SELECT id, fqdn, rrtype, old_hash, new_hash FROM upd WHERE old_hash <> new_hash
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_INSERT_CHANGES = f"""
     INSERT INTO {C} (rrset_id, record_id, run_id, source_id, server, action, before, after, at, fqdn, rrtype,
@@ -217,7 +217,7 @@ SQL_INSERT_CHANGES = f"""
     )
     ORDER BY x.seq
     RETURNING id
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_UPSERT_STATE = f"""
     INSERT INTO {Z} (source_id, zone_id, scope, last_serial, last_complete_run_id, last_complete_at,
@@ -227,13 +227,13 @@ SQL_UPSERT_STATE = f"""
         SET last_serial = EXCLUDED.last_serial, last_complete_run_id = EXCLUDED.last_complete_run_id,
             last_complete_at = EXCLUDED.last_complete_at, last_attempt_status = EXCLUDED.last_attempt_status,
             record_count = EXCLUDED.record_count, skipped_runs = 0
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 SQL_DELETE_STAGING = f"""
     DELETE FROM {S}
     WHERE zone_id = %(zone)s AND scope = %(scope)s
       AND run_id IN (SELECT id FROM {RUN} WHERE source_id = %(source)s AND id <= %(run)s)
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 # Records whose every sighting belongs to a (source, zone, scope) that was not confirmed within its source's
 # stale_after: the data is too old to be trusted. Nothing is deleted; the records turn stale.
@@ -258,7 +258,7 @@ SQL_AGE_SOURCE = f"""
     JOIN {R} r ON r.id = upd.rrset_id
     JOIN {ZONE} z ON z.id = r.zone_id
     JOIN {VIEW} v ON v.id = z.view_id
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 
 @dataclass

@@ -132,7 +132,7 @@ _SQL_DIVERGENCE = f"""
     JOIN {DNSRecord._meta.db_table} d ON d.id = seen.record_id
     JOIN {DNSRRset._meta.db_table} r ON r.id = d.rrset_id
     WHERE cardinality(seen.present_on) < (SELECT count(*) FROM members)
-"""  # noqa: S608
+"""  # noqa: S608  # nosec B608 - identifiers from model _meta, values are bound parameters
 
 
 def detect_divergence(*, zone: DNSZone, scope: str, group_id: int | None) -> list[Divergence]:
