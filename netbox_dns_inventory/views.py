@@ -12,7 +12,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import View
-from extras.ui.panels import CustomFieldsPanel, TagsPanel
+from netbox.object_actions import BulkDelete, BulkEdit, BulkExport, BulkImport
 from netbox.ui import layout
 from netbox.ui.panels import CommentsPanel, JSONPanel, ObjectsTablePanel
 from netbox.views import generic
@@ -67,8 +67,8 @@ class DNSViewView(generic.ObjectView):
     template_name = "generic/object.html"
     queryset = DNSView.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSViewPanel(), TagsPanel(), CommentsPanel()],
-        right_panels=[CustomFieldsPanel()],
+        left_panels=[panels.DNSViewPanel(), panels.TagsPanel(), CommentsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
         bottom_panels=[
             ObjectsTablePanel(
                 model="netbox_dns_inventory.DNSSource",
@@ -135,11 +135,11 @@ class DNSSourceView(generic.ObjectView):
     template_name = "generic/object.html"
     queryset = DNSSource.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSSourcePanel(), TagsPanel(), CommentsPanel()],
+        left_panels=[panels.DNSSourcePanel(), panels.TagsPanel(), CommentsPanel()],
         right_panels=[
             panels.DNSSourceSyncPanel(),
             JSONPanel("config", title=_("Configuration")),
-            CustomFieldsPanel(),
+            panels.CustomFieldsPanel(),
         ],
         bottom_panels=[
             ObjectsTablePanel(
@@ -226,8 +226,8 @@ class ZoneGroupView(generic.ObjectView):
     template_name = "generic/object.html"
     queryset = ZoneGroup.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.ZoneGroupPanel(), TagsPanel(), CommentsPanel()],
-        right_panels=[CustomFieldsPanel()],
+        left_panels=[panels.ZoneGroupPanel(), panels.TagsPanel(), CommentsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
         bottom_panels=[
             ObjectsTablePanel(
                 model="netbox_dns_inventory.DNSZone",
@@ -294,8 +294,8 @@ class DNSZoneView(generic.ObjectView):
     template_name = "generic/object.html"
     queryset = DNSZone.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSZonePanel(), TagsPanel()],
-        right_panels=[CustomFieldsPanel()],
+        left_panels=[panels.DNSZonePanel(), panels.TagsPanel()],
+        right_panels=[panels.CustomFieldsPanel()],
         bottom_panels=[
             ObjectsTablePanel(
                 model="netbox_dns_inventory.DNSRRset",
@@ -346,6 +346,7 @@ class DNSZoneBulkDeleteView(generic.BulkDeleteView):
 
 @register_model_view(DNSFinding, "list", path="", detail=False)
 class DNSFindingListView(generic.ObjectListView):
+    actions = (BulkImport, BulkExport, BulkEdit, BulkDelete)  # no "add": the sync engine creates findings
     queryset = DNSFinding.objects.all()
     filterset = filtersets.DNSFindingFilterSet
     filterset_form = forms.DNSFindingFilterForm
@@ -357,16 +358,15 @@ class DNSFindingView(generic.ObjectView):
     template_name = "generic/object.html"
     queryset = DNSFinding.objects.all()
     layout = layout.SimpleLayout(
-        left_panels=[panels.DNSFindingPanel(), TagsPanel()],
+        left_panels=[panels.DNSFindingPanel(), panels.TagsPanel()],
         right_panels=[
             panels.DNSFindingWorkflowPanel(),
             JSONPanel("details", title=_("Details")),
-            CustomFieldsPanel(),
+            panels.CustomFieldsPanel(),
         ],
     )
 
 
-@register_model_view(DNSFinding, "add", detail=False)
 @register_model_view(DNSFinding, "edit")
 class DNSFindingEditView(generic.ObjectEditView):
     queryset = DNSFinding.objects.all()

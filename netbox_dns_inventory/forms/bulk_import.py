@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from extras.models import Tag
 from ipam.models import VRF
@@ -11,7 +12,6 @@ from users.models import User
 from utilities.forms.fields import CSVChoiceField, CSVModelChoiceField, SlugField
 
 from netbox_dns_inventory.choices import (
-    DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
     DNSViewKindChoices,
     DNSZoneKindChoices,
@@ -155,21 +155,13 @@ class DNSZoneImportForm(NetBoxModelImportForm):
 
     class Meta:
         model = DNSZone
-        fields = ("view", "name", "kind", "group", "is_reverse", "dnssec_signed", "tags")
+        fields = ("view", "name", "kind", "group", "dnssec_signed", "tags")
 
 
-class DNSFindingImportForm(_DefaultingImportMixin, NetBoxModelImportForm):
-    default_fields = ("score",)
+class DNSFindingImportForm(NetBoxModelImportForm):
+    """Update only: a finding is created by the sync engine, so a CSV can set the workflow fields of existing ones."""
 
-    severity = CSVChoiceField(label=_("Severity"), choices=DNSFindingSeverityChoices, required=False)
     status = CSVChoiceField(label=_("Status"), choices=DNSFindingStatusChoices, required=False)
-    view = CSVModelChoiceField(
-        label=_("View"),
-        queryset=DNSView.objects.all(),
-        to_field_name="name",
-        required=False,
-        help_text=_("View name"),
-    )
     assigned_to = CSVModelChoiceField(
         label=_("Assigned to"),
         queryset=User.objects.all(),
@@ -178,24 +170,14 @@ class DNSFindingImportForm(_DefaultingImportMixin, NetBoxModelImportForm):
         help_text=_("Username"),
     )
 
-    def clean_score(self) -> Any:
-        return self._default_for("score")
+    def clean(self) -> Any:
+        cleaned = super().clean()
+        if not self.instance.pk:
+            raise ValidationError(
+                _("Findings are created by synchronizations; import can only update them (id column).")
+            )
+        return cleaned
 
     class Meta:
         model = DNSFinding
-        fields = (
-            "kind",
-            "reason_code",
-            "severity",
-            "score",
-            "view",
-            "fingerprint",
-            "details",
-            "status",
-            "assigned_to",
-            "first_seen",
-            "last_seen",
-            "suppressed_until",
-            "ack_comment",
-            "tags",
-        )
+        fields = ("status", "assigned_to", "suppressed_until", "ack_comment", "tags")

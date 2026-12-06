@@ -38,6 +38,8 @@ class RecordVisibilityTest(TestCase):
         perm.save()
         perm.users.add(self.user)
         perm.object_types.add(ObjectType.objects.get_for_model(DNSRecord))
+        # A record exposes its record set (FQDN), so a record is visible together with it.
+        self.add_permissions("netbox_dns_inventory.view_dnsrrset")
 
     def test_list_denied_without_permission(self) -> None:
         self.assertEqual(self.client.get(reverse(f"plugins:{APP}:dnsrecord_list")).status_code, 403)
@@ -49,13 +51,25 @@ class RecordVisibilityTest(TestCase):
         response = self.client.get(reverse(f"plugins-api:{APP}-api:dnsrecord-list"), HTTP_ACCEPT="application/json")
         self.assertEqual(response.status_code, 403)
 
-    @override_settings(LOGIN_REQUIRED=True)
-    def test_graphql_returns_no_records_without_permission(self) -> None:
-        query = "{ dns_record_list { id rdata_text } }"
+    def _graphql(self, query: str) -> dict[str, Any]:
         response = self.client.post(reverse("graphql"), data={"query": query}, content_type="application/json")
         self.assertEqual(response.status_code, 200)
-        data = json.loads(response.content)
-        self.assertEqual((data.get("data") or {}).get("dns_record_list") or [], [])
+        result: dict[str, Any] = json.loads(response.content)
+        return result
+
+    @override_settings(LOGIN_REQUIRED=True)
+    def test_graphql_returns_no_records_without_permission(self) -> None:
+        data = self._graphql("{ dns_record_list { id rdata_text } }")
+        self.assertNotIn("errors", data)
+        self.assertEqual(data["data"]["dns_record_list"], [])
+
+    @override_settings(LOGIN_REQUIRED=True)
+    def test_graphql_returns_records_with_permission(self) -> None:
+        """Positive control for the test above: the same query returns the record once it may be viewed."""
+        self._grant("all records")
+        data = self._graphql("{ dns_record_list { id rdata_text } }")
+        self.assertNotIn("errors", data)
+        self.assertEqual([row["rdata_text"] for row in data["data"]["dns_record_list"]], ["192.0.2.10"])
 
     def test_constrained_permission_hides_other_records(self) -> None:
         self._grant("other only", constraints={"rdata_text": "198.51.100.1"})

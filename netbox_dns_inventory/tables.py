@@ -1,6 +1,9 @@
 """Tables for the list views (django-tables2 via NetBox's NetBoxTable)."""
 
+from typing import Any
+
 import django_tables2 as tables
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from netbox.tables import (
     NetBoxTable,
@@ -9,6 +12,7 @@ from netbox.tables import (
     columns,
 )
 
+from .exports import SafeExportTableMixin
 from .models import (
     DNSFinding,
     DNSRecord,
@@ -23,6 +27,7 @@ from .models import (
     SyncRun,
     ZoneGroup,
 )
+from .visibility import can_view_object
 
 __all__ = (
     "DNSFindingTable",
@@ -40,7 +45,53 @@ __all__ = (
 )
 
 
-class InventoryTable(NetBoxTable):
+class ViewableObjectColumn(tables.Column):
+    """
+    A generic-relation target, shown only when the viewing user may view it (``restrict(user, 'view')``).
+
+    Anything else renders as "hidden", so a finding cannot be used to read the name of an object behind a permission.
+    The user is the one the table was configured for; a table that was never configured shows nothing.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("orderable", False)
+        kwargs.setdefault("empty_values", ())
+        super().__init__(*args, **kwargs)
+
+    @staticmethod
+    def _visible(record: Any, table: Any) -> Any:
+        obj = record.object
+        if obj is None:
+            return None
+        return obj if can_view_object(getattr(table, "viewing_user", None), obj) else False
+
+    def render(self, record: Any, table: Any) -> Any:
+        obj = self._visible(record, table)
+        if obj is None:
+            return "\u2014"
+        if obj is False:
+            return _("hidden")
+        url = obj.get_absolute_url() if hasattr(obj, "get_absolute_url") else None
+        return format_html('<a href="{}">{}</a>', url, obj) if url else str(obj)
+
+    def value(self, record: Any, table: Any) -> str:
+        obj = self._visible(record, table)
+        if obj is None:
+            return ""
+        return str(_("hidden")) if obj is False else str(obj)
+
+
+class ViewingUserMixin:
+    """Remember the user a table is configured for, so that cells can check the user's permissions."""
+
+    viewing_user: Any = None
+
+    def configure(self, request: Any) -> None:
+        self.viewing_user = request.user
+        super().configure(request)  # type: ignore[misc]
+
+
+class InventoryTable(SafeExportTableMixin, NetBoxTable):
     """Base for read-only inventory tables: no row actions and no selection checkboxes."""
 
     actions = columns.ActionsColumn(actions=())
@@ -52,7 +103,7 @@ class InventoryTable(NetBoxTable):
 #
 
 
-class DNSViewTable(PrimaryModelTable):
+class DNSViewTable(SafeExportTableMixin, PrimaryModelTable):
     name = tables.Column(verbose_name=_("Name"), linkify=True)
     kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
     vrf = tables.Column(verbose_name=_("VRF"), linkify=True)
@@ -81,7 +132,7 @@ class DNSViewTable(PrimaryModelTable):
         default_columns = ("pk", "name", "kind", "vrf", "environment_tag", "tenant", "description")
 
 
-class DNSSourceTable(PrimaryModelTable):
+class DNSSourceTable(SafeExportTableMixin, PrimaryModelTable):
     name = tables.Column(verbose_name=_("Name"), linkify=True)
     view = tables.Column(verbose_name=_("View"), linkify=True)
     zone_group = tables.Column(verbose_name=_("Zone group"), linkify=True)
@@ -122,7 +173,7 @@ class DNSSourceTable(PrimaryModelTable):
         default_columns = ("pk", "name", "provider", "view", "status", "enabled", "last_success")
 
 
-class ZoneGroupTable(OrganizationalModelTable):
+class ZoneGroupTable(SafeExportTableMixin, OrganizationalModelTable):
     name = tables.Column(verbose_name=_("Name"), linkify=True)
     tags = columns.TagColumn(url_name="plugins:netbox_dns_inventory:zonegroup_list")
 
@@ -144,7 +195,7 @@ class ZoneGroupTable(OrganizationalModelTable):
         default_columns = ("pk", "name", "slug", "description")
 
 
-class DNSZoneTable(NetBoxTable):
+class DNSZoneTable(SafeExportTableMixin, NetBoxTable):
     name = tables.Column(verbose_name=_("Name"), linkify=True)
     view = tables.Column(verbose_name=_("View"), linkify=True)
     kind = columns.ChoiceFieldColumn(verbose_name=_("Kind"))
@@ -172,13 +223,13 @@ class DNSZoneTable(NetBoxTable):
         default_columns = ("pk", "name", "view", "kind", "group", "is_reverse", "dnssec_signed")
 
 
-class DNSFindingTable(NetBoxTable):
+class DNSFindingTable(ViewingUserMixin, SafeExportTableMixin, NetBoxTable):
     id = tables.Column(verbose_name=_("ID"), linkify=True)
     kind = tables.Column(verbose_name=_("Kind"), linkify=True)
     severity = columns.ChoiceFieldColumn(verbose_name=_("Severity"))
     status = columns.ChoiceFieldColumn(verbose_name=_("Status"))
     view = tables.Column(verbose_name=_("View"), linkify=True)
-    object = tables.Column(verbose_name=_("Object"), linkify=True, orderable=False)
+    object = ViewableObjectColumn(verbose_name=_("Object"))
     assigned_to = tables.Column(verbose_name=_("Assigned to"))
     first_seen = columns.DateTimeColumn(verbose_name=_("First seen"))
     last_seen = columns.DateTimeColumn(verbose_name=_("Last seen"))

@@ -1,7 +1,33 @@
 """Attribute panels for the object detail pages (NetBox 4.7 declarative UI)."""
 
+from typing import Any
+
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from netbox.ui import attrs, panels
+
+from .visibility import can_view_object
+
+
+class TagsPanel(panels.ObjectPanel):
+    """Tags of the object (own template: the NetBox core panel of the same name is not part of the plugin API)."""
+
+    template_name = "netbox_dns_inventory/panels/tags.html"
+    title = _("Tags")
+
+
+class CustomFieldsPanel(panels.ObjectPanel):
+    """Custom fields of the object, shown only when the object has any."""
+
+    template_name = "netbox_dns_inventory/panels/custom_fields.html"
+    title = _("Custom fields")
+
+    def get_context(self, context: Any) -> dict[str, Any]:
+        obj = context[self.accessor]
+        return {**super().get_context(context), "custom_fields": obj.get_custom_fields_by_group()}
+
+    def should_render(self, context: Any) -> bool:
+        return bool(context["object"].get_custom_fields_by_group())
 
 
 class DNSViewPanel(panels.ObjectAttributesPanel):
@@ -52,13 +78,25 @@ class DNSZonePanel(panels.ObjectAttributesPanel):
     dnssec_signed = attrs.BooleanAttr("dnssec_signed", label=_("DNSSEC signed"))
 
 
+class ViewableObjectAttr(attrs.GenericForeignKeyAttr):
+    """A generic-relation target that renders only when the viewing user may view it; otherwise "hidden"."""
+
+    def render(self, obj: Any, context: Any) -> Any:
+        target = self.get_value(obj)
+        # An attribute is rendered with the panel's permission wrapper only; it knows the requesting user.
+        user = getattr(context.get("perms"), "user", None)
+        if target is not None and not can_view_object(user, target):
+            return format_html('<span class="text-muted">{}</span>', _("hidden"))
+        return super().render(obj, context)
+
+
 class DNSFindingPanel(panels.ObjectAttributesPanel):
     title = _("Finding")
     kind = attrs.TextAttr("kind", label=_("Kind"))
     reason_code = attrs.TextAttr("reason_code", label=_("Reason code"))
     severity = attrs.ChoiceAttr("severity", label=_("Severity"))
     score = attrs.NumericAttr("score", label=_("Score"))
-    object = attrs.GenericForeignKeyAttr("object", label=_("Object"), linkify=True)
+    object = ViewableObjectAttr("object", label=_("Object"), linkify=True)
     view = attrs.RelatedObjectAttr("view", label=_("View"), linkify=True)
     fingerprint = attrs.TextAttr("fingerprint", label=_("Fingerprint"), style="font-monospace", copy_button=True)
     first_seen = attrs.DateTimeAttr("first_seen", label=_("First seen"))

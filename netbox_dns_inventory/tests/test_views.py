@@ -10,6 +10,7 @@ from tenancy.models import Tenant
 from users.models import ObjectPermission
 from utilities.testing import TestCase, ViewTestCases
 
+from netbox_dns_inventory import forms
 from netbox_dns_inventory.models import (
     DNSFinding,
     DNSRecord,
@@ -26,6 +27,7 @@ from netbox_dns_inventory.models import (
 )
 
 from .helpers import (
+    LinkedViewPermissionsMixin,
     make_association,
     make_change,
     make_finding,
@@ -124,10 +126,10 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
         cls.vrf = VRF.objects.create(name="dmz-test")
         tags = (Tag.objects.create(name="Tag 1", slug="tag-1"), Tag.objects.create(name="Tag 2", slug="tag-2"))
         for name in ("dns1", "dns2", "dns3"):
-            make_source(cls.view, name, provider="windows")
+            make_source(cls.view, name, provider="axfr")
         cls.form_data = {
             "name": "dns4",
-            "provider": "windows",
+            "provider": "axfr",
             "view": cls.view.pk,
             "zone_group": cls.group.pk,
             "config": '{"servers": ["dns4.internal.example"]}',
@@ -142,9 +144,9 @@ class DNSSourceTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase
         }
         cls.csv_data = (
             "name,provider,view,secret_ref,enabled",
-            "import-1,windows,internal.example,env:DNSINV_IMPORT_ONE,true",
+            "import-1,axfr,internal.example,env:DNSINV_IMPORT_ONE,true",
             "import-2,axfr,external.example,env:DNSINV_IMPORT_TWO,false",
-            "import-3,windows,internal.example,,true",
+            "import-3,axfr,internal.example,,true",
         )
         cls.csv_update_data = (
             "id,description,priority",
@@ -184,15 +186,14 @@ class DNSZoneTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase):
             "name": "zone4.example.com.",
             "kind": "secondary",
             "group": cls.group.pk,
-            "is_reverse": False,
             "dnssec_signed": True,
             "tags": [t.pk for t in tags],
         }
         cls.csv_data = (
-            "view,name,kind,is_reverse",
-            "internal.example,import-1.example.com.,primary,false",
-            "internal.example,2.0.192.in-addr.arpa.,primary,true",
-            "external.example,import-3.example.com.,stub,false",
+            "view,name,kind",
+            "internal.example,import-1.example.com.,primary",
+            "internal.example,2.0.192.in-addr.arpa.,primary",
+            "external.example,import-3.example.com.,stub",
         )
         cls.csv_update_data = (
             "id,kind,dnssec_signed",
@@ -210,12 +211,23 @@ class DNSZoneTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase):
 
     def test_relative_name_is_rejected(self) -> None:
         self.add_permissions(f"{APP}.add_dnszone", f"{APP}.view_dnszone")
-        response = self.client.post(reverse(f"plugins:{APP}:dnszone_add"), dict(self.form_data, name="example.io"))
+        response = self.client.post(reverse(f"plugins:{APP}:dnszone_add"), dict(self.form_data, name="example.test"))
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(DNSZone.objects.filter(name_ci="example.io").exists())
+        self.assertFalse(DNSZone.objects.filter(name_ci="example.test").exists())
 
 
-class DNSFindingTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCase):
+class DNSFindingTestCase(
+    PluginViewMixin,
+    ViewTestCases.GetObjectViewTestCase,
+    ViewTestCases.GetObjectChangelogViewTestCase,
+    ViewTestCases.EditObjectViewTestCase,
+    ViewTestCases.DeleteObjectViewTestCase,
+    ViewTestCases.ListObjectsViewTestCase,
+    ViewTestCases.BulkEditObjectsViewTestCase,
+    ViewTestCases.BulkDeleteObjectsViewTestCase,
+):
+    """Findings are created by the sync engine; the UI can only change their workflow fields."""
+
     model = DNSFinding
     validation_excluded_fields = ("first_seen", "last_seen", "suppressed_until")
 
@@ -226,30 +238,65 @@ class DNSFindingTestCase(PluginViewMixin, ViewTestCases.PrimaryObjectViewTestCas
         for index in range(3):
             make_finding(kind="stale_record", fingerprint=f"fp-{index}", view=cls.view)
         cls.form_data = {
-            "kind": "dangling_cname",
-            "reason_code": "target_missing",
-            "severity": "high",
-            "score": 80,
-            "view": cls.view.pk,
-            "fingerprint": "fp-new",
-            "status": "open",
-            "first_seen": "2026-01-15 12:00:00",
-            "last_seen": "2026-01-15 12:00:00",
-            "ack_comment": "",
+            "status": "acknowledged",
+            "ack_comment": "known",
             "tags": [t.pk for t in tags],
         }
-        cls.csv_data = (
-            "kind,fingerprint,severity,status,first_seen,last_seen",
-            "orphan_ptr,csv-1,low,open,2026-01-15 12:00:00,2026-01-15 12:00:00",
-            "orphan_ptr,csv-2,medium,open,2026-01-15 12:00:00,2026-01-15 12:00:00",
-            "orphan_ptr,csv-3,info,resolved,2026-01-15 12:00:00,2026-01-15 12:00:00",
+        cls.bulk_edit_data = {"status": "acknowledged", "ack_comment": "Bulk edited"}
+
+    def _grant(self, *actions: str) -> None:
+        self.add_permissions(*(f"{APP}.{action}_dnsfinding" for action in actions))
+
+    def test_there_is_no_add_view(self) -> None:
+        with self.assertRaises(NoReverseMatch):
+            reverse(f"plugins:{APP}:dnsfinding_add")
+        self._grant("view")
+        content = self.client.get(self._get_url("list")).content.decode()
+        self.assertNotIn("/findings/add/", content)
+
+    def test_edit_cannot_change_detected_fields(self) -> None:
+        self._grant("view", "change")
+        finding = DNSFinding.objects.get(fingerprint="fp-0")
+        data = {k: v for k, v in self.form_data.items() if k != "tags"}
+        data.update(kind="forged", fingerprint="forged", severity="critical", details="{}")
+        response = self.client.post(self._get_url("edit", finding), data)
+        self.assertEqual(
+            response.status_code, 302, getattr(response, "context", None) and response.context["form"].errors
         )
-        cls.csv_update_data = (
-            "id,status,ack_comment",
-            f"{DNSFinding.objects.get(fingerprint='fp-0').pk},acknowledged,known",
-            f"{DNSFinding.objects.get(fingerprint='fp-1').pk},suppressed,planned",
+        finding.refresh_from_db()
+        self.assertEqual((finding.kind, finding.fingerprint, finding.severity), ("stale_record", "fp-0", "info"))
+        self.assertEqual(finding.status, "acknowledged")
+
+    def test_edit_form_has_workflow_fields_only(self) -> None:
+        form_fields = set(forms.DNSFindingForm().fields) - {"changelog_message", "_init_time"}
+        self.assertEqual(form_fields, {"status", "assigned_to", "suppressed_until", "ack_comment", "tags"})
+
+    def test_import_updates_workflow_fields_only(self) -> None:
+        self._grant("view", "add", "change")
+        finding = DNSFinding.objects.get(fingerprint="fp-1")
+        url = self._get_url("bulk_import")
+        update = self.client.post(
+            url,
+            {
+                "data": f"id,status,ack_comment\n{finding.pk},suppressed,planned",
+                "format": "csv",
+                "csv_delimiter": "auto",
+            },
         )
-        cls.bulk_edit_data = {"status": "acknowledged", "severity": "low", "ack_comment": "Bulk edited"}
+        self.assertEqual(update.status_code, 302)
+        finding.refresh_from_db()
+        self.assertEqual((finding.status, finding.ack_comment), ("suppressed", "planned"))
+        # Creating or rewriting what was detected is refused.
+        before = DNSFinding.objects.count()
+        create = self.client.post(url, {"data": "status\nopen", "format": "csv", "csv_delimiter": "auto"})
+        self.assertEqual(create.status_code, 200)
+        self.assertEqual(DNSFinding.objects.count(), before)
+        forged = self.client.post(
+            url, {"data": f"id,kind\n{finding.pk},forged", "format": "csv", "csv_delimiter": "auto"}
+        )
+        self.assertEqual(forged.status_code, 200)
+        finding.refresh_from_db()
+        self.assertEqual(finding.kind, "stale_record")
 
 
 #
@@ -333,25 +380,38 @@ class DNSRRsetViewTestCase(
 
 
 class DNSRecordViewTestCase(
-    InventoryViewTestCaseMixin, ViewTestCases.GetObjectViewTestCase, ViewTestCases.ListObjectsViewTestCase
+    LinkedViewPermissionsMixin,
+    InventoryViewTestCaseMixin,
+    ViewTestCases.GetObjectViewTestCase,
+    ViewTestCases.ListObjectsViewTestCase,
 ):
     model = DNSRecord
+    linked_view_models = ("dnsrrset",)
 
 
 class DNSRecordSightingViewTestCase(
-    InventoryViewTestCaseMixin, ViewTestCases.GetObjectViewTestCase, ViewTestCases.ListObjectsViewTestCase
+    LinkedViewPermissionsMixin,
+    InventoryViewTestCaseMixin,
+    ViewTestCases.GetObjectViewTestCase,
+    ViewTestCases.ListObjectsViewTestCase,
 ):
     model = DNSRecordSighting
 
 
 class IPAssociationViewTestCase(
-    InventoryViewTestCaseMixin, ViewTestCases.GetObjectViewTestCase, ViewTestCases.ListObjectsViewTestCase
+    LinkedViewPermissionsMixin,
+    InventoryViewTestCaseMixin,
+    ViewTestCases.GetObjectViewTestCase,
+    ViewTestCases.ListObjectsViewTestCase,
 ):
     model = IPAssociation
 
 
 class DNSRecordChangeViewTestCase(
-    InventoryViewTestCaseMixin, ViewTestCases.GetObjectViewTestCase, ViewTestCases.ListObjectsViewTestCase
+    LinkedViewPermissionsMixin,
+    InventoryViewTestCaseMixin,
+    ViewTestCases.GetObjectViewTestCase,
+    ViewTestCases.ListObjectsViewTestCase,
 ):
     model = DNSRecordChange
 

@@ -3,6 +3,7 @@
 from typing import Any
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -116,6 +117,13 @@ class DNSSource(JobsMixin, PrimaryModel):
 
     def __str__(self) -> str:
         return str(self.name)
+
+    def clean(self) -> None:
+        super().clean()
+        from netbox_dns_inventory.providers.registry import available_providers  # noqa: PLC0415
+
+        if self.provider and self.provider not in available_providers():
+            raise ValidationError({"provider": _("Unknown provider. Install the provider or pick an available one.")})
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         super().save(*args, **kwargs)

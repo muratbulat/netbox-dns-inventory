@@ -21,6 +21,7 @@ from netbox_dns_inventory.models import (
 )
 
 from .helpers import (
+    LinkedViewPermissionsMixin,
     make_association,
     make_change,
     make_record,
@@ -54,27 +55,30 @@ class InventoryGraphQLMixin:
         make_run(source)
 
 
-def _case(model: type, type_class: type, base_name: str) -> type:
+def _case(model: type, type_class: type, base_name: str, linked: tuple[str, ...] | None = None) -> type:
     return type(
         f"{model.__name__}GraphQLTest",
-        (InventoryGraphQLMixin, APIViewTestCases.GraphQLTestCase),
+        ((LinkedViewPermissionsMixin,) if linked else ()) + (InventoryGraphQLMixin, APIViewTestCases.GraphQLTestCase),
         {
             "model": model,
             "type_class": type_class,
             "graphql_base_name": base_name,
             "graphql_auto_filter_required": False,
+            **({"linked_view_models": linked} if linked else {}),
             "__module__": __name__,
         },
     )
 
 
-SyncRunGraphQLTest = _case(SyncRun, types.SyncRunType, "sync_run")
-SourceZoneStateGraphQLTest = _case(SourceZoneState, types.SourceZoneStateType, "source_zone_state")
+BOTH = ("dnsrecord", "dnsrrset")
+
+SyncRunGraphQLTest = _case(SyncRun, types.SyncRunType, "dns_sync_run")
+SourceZoneStateGraphQLTest = _case(SourceZoneState, types.SourceZoneStateType, "dns_source_zone_state")
 DNSRRsetGraphQLTest = _case(DNSRRset, types.DNSRRsetType, "dns_rrset")
-DNSRecordGraphQLTest = _case(DNSRecord, types.DNSRecordType, "dns_record")
-DNSRecordSightingGraphQLTest = _case(DNSRecordSighting, types.DNSRecordSightingType, "dns_record_sighting")
-IPAssociationGraphQLTest = _case(IPAssociation, types.IPAssociationType, "ip_association")
-DNSRecordChangeGraphQLTest = _case(DNSRecordChange, types.DNSRecordChangeType, "dns_record_change")
+DNSRecordGraphQLTest = _case(DNSRecord, types.DNSRecordType, "dns_record", linked=("dnsrrset",))
+DNSRecordSightingGraphQLTest = _case(DNSRecordSighting, types.DNSRecordSightingType, "dns_record_sighting", linked=BOTH)
+IPAssociationGraphQLTest = _case(IPAssociation, types.IPAssociationType, "dns_ip_association", linked=BOTH)
+DNSRecordChangeGraphQLTest = _case(DNSRecordChange, types.DNSRecordChangeType, "dns_record_change", linked=BOTH)
 
 
 @override_settings(LOGIN_REQUIRED=True)
@@ -89,7 +93,7 @@ class GraphQLContentTest(APITestCase):
         perm = ObjectPermission(name="view records", actions=["view"])
         perm.save()
         perm.users.add(self.user)
-        perm.object_types.add(ObjectType.objects.get_for_model(DNSRecord))
+        perm.object_types.add(ObjectType.objects.get_for_model(DNSRecord), ObjectType.objects.get_for_model(DNSRRset))
 
     def _query(self, query: str) -> dict[str, Any]:
         response = self.client.post(reverse("graphql"), data={"query": query}, format="json", **self.header)

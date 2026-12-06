@@ -10,8 +10,17 @@ from django.utils.translation import gettext_lazy as _
 from dns import rdatatype
 from netbox.models import NetBoxModel, OrganizationalModel, PrimaryModel
 
+from netbox_dns_inventory import normalize
 from netbox_dns_inventory.choices import DNSRecordStateChoices, DNSViewKindChoices, DNSZoneKindChoices
-from netbox_dns_inventory.models.base import InventoryModel, choice_color, hex_or_none
+from netbox_dns_inventory.models.base import (
+    InventoryModel,
+    RecordLinkedQuerySet,
+    RecordSetLinkedQuerySet,
+    choice_color,
+    hex_or_none,
+)
+
+REVERSE_SUFFIXES = (".in-addr.arpa.", ".ip6.arpa.")
 
 __all__ = ("DNSRRset", "DNSRecord", "DNSRecordSighting", "DNSView", "DNSZone", "ZoneGroup")
 
@@ -136,15 +145,27 @@ class DNSZone(NetBoxModel):
                 raise ValidationError({"name": _("The zone name must be absolute and end with a dot.")})
             if not self.name.isascii():
                 raise ValidationError({"name": _("The zone name must be in A-label (ASCII) form.")})
-        self.name_ci = self.name.lower()
+            try:
+                self.name = normalize.absolute_name(self.name)
+            except normalize.NormalizationError:
+                raise ValidationError({"name": _("This is not a valid DNS zone name.")}) from None
+        self._derive()
         # name_ci is not a form field, so the model validation of the unique constraint skips it; check it here.
         if self.view_id and self.name_ci:
             duplicates = DNSZone.objects.filter(view_id=self.view_id, name_ci=self.name_ci).exclude(pk=self.pk)
             if duplicates.exists():
                 raise ValidationError({"name": _("A zone with this name already exists in this view.")})
 
+    def _derive(self) -> None:
+        """Set the case-folded name and the reverse flag, which follows from the name, not from user input."""
+        try:
+            self.name_ci = normalize.fqdn_ci(self.name)
+        except normalize.NormalizationError:
+            self.name_ci = self.name.lower()
+        self.is_reverse = self.name_ci.endswith(REVERSE_SUFFIXES)
+
     def save(self, *args: Any, **kwargs: Any) -> None:
-        self.name_ci = self.name.lower()
+        self._derive()
         super().save(*args, **kwargs)
 
 
@@ -199,6 +220,8 @@ class DNSRRset(InventoryModel):
 
 class DNSRecord(InventoryModel):
     """One record value, deduplicated across servers."""
+
+    objects = RecordSetLinkedQuerySet.as_manager()
 
     rrset = models.ForeignKey(
         to="netbox_dns_inventory.DNSRRset",
@@ -262,6 +285,8 @@ class DNSRecord(InventoryModel):
 
 class DNSRecordSighting(InventoryModel):
     """Provenance: a record seen on one source, server and scope."""
+
+    objects = RecordLinkedQuerySet.as_manager()
 
     record = models.ForeignKey(
         to="netbox_dns_inventory.DNSRecord",
