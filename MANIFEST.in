@@ -1,4 +1,4 @@
-include LICENSE README.md CHANGELOG.md COMPATIBILITY.md SECURITY.md CONTRIBUTING.md
+include LICENSE THIRD_PARTY_NOTICES README.md CHANGELOG.md COMPATIBILITY.md SECURITY.md CONTRIBUTING.md
 recursive-include netbox_dns_inventory/templates *
 recursive-include netbox_dns_inventory/static *
 recursive-include netbox_dns_inventory/locale *.po *.mo
