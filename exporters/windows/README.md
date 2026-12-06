@@ -10,6 +10,15 @@ Two ways to collect Windows DNS Server data. Both are strictly read-only and use
 | `Install-DnsInventoryJea.ps1` | Installs the role capability and registers the `DnsInventory` endpoint (run elevated on each DNS server). |
 | `Grant-DnsInventoryReadAccess.ps1` | Grants inherited read on the `CN=MicrosoftDNS` containers to the service account and warns if it is in `DnsAdmins`. |
 
+## Setup order
+
+1. `Grant-DnsInventoryReadAccess.ps1` (once per domain, domain administrator): read DACL for the gMSA, see `-WhatIf`.
+2. Edit `DnsInventory.pssc` (gMSA and AD group), then `Install-DnsInventoryJea.ps1` on each DNS server (elevated).
+3. Test with `Enter-PSSession -ComputerName <server> -ConfigurationName DnsInventory -UseSSL` as the collector account.
+
+The full walk-through with verification commands is in the documentation page
+`docs/providers/windows-dns.md` ("Least-privilege setup, step by step"). `Grant-DnsInventoryReadAccess.ps1` and `Install-DnsInventoryJea.ps1` support `-WhatIf`; the exporter only reads.
+
 ## Least privilege
 
 - **Never** add the collector or service account to `DnsAdmins`: membership is a known escalation path to domain

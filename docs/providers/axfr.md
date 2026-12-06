@@ -94,10 +94,51 @@ zone:
 
 `198.51.100.10` stands for the address of the NetBox worker as the DNS server sees it. The plugin's own allow-list is a separate setting: it names the DNS servers that workers may contact.
 
+## Generating a TSIG key
+
+A TSIG key is a name, an algorithm and a shared secret known to the DNS server and to NetBox. Use one key per
+purpose (for example one for this plugin) and name it with a reserved example such as `transfer-key.example.test.`
+in documentation only.
+
+| Server | Command | Notes |
+| --- | --- | --- |
+| BIND 9 | `tsig-keygen -a hmac-sha256 transfer-key.example.test.` | Prints a ready `key` statement for `named.conf`. |
+| Knot DNS | `keymgr -t transfer-key.example.test. hmac-sha256` | Prints a `key:` section for `knot.conf`. |
+| NSD | `openssl rand -base64 32`, then write the `key:` section by hand | NSD has no key generator; the secret is base64 of random bytes (32 bytes for HMAC-SHA256). |
+| Any | `openssl rand -base64 32` | Works for every server that accepts a base64 secret. |
+
+Put the secret into an environment variable or a file that the NetBox services can read and reference it from the source
+(`secret_ref`, for example `env:DNSINV_TRANSFER_KEY`; see [Secrets](index.md#secrets)). The key **name** and the
+algorithm go into the source configuration (`tsig_key_name`, `tsig_algorithm`); the secret never does. Never commit a
+secret, paste it into tickets or reuse it for other purposes. To rotate a key, add the new key on the server, change the
+secret and key name of the source, run a dry run, then remove the old key.
+
+HMAC-SHA1 is accepted for old servers but weak; prefer `hmac-sha256` or better.
+
+## Allow-listing
+
+Two separate allow-lists apply and both must permit the transfer:
+
+1. **On the DNS server**: `allow-transfer` (BIND), the `acl:` of the zone (Knot) or `provide-xfr` (NSD) names the key
+   and, where the server supports it, the address of the NetBox worker. Prefer key-based rules to address-only rules.
+2. **In NetBox**: the server's host name or address must be in `allowed_targets` (and port 53 is the default allowed
+   port; `allowed_ports` changes it). A target outside the list is refused before a socket is opened
+   ([target allow-list](index.md#target-allow-list)).
+
 ## Windows DNS
 
-Windows DNS does not support TSIG. Do not expose zone transfers to a broad address range. Use a dedicated collector
-address together with IPsec, or use the offline exporter and the [file import](file-import.md) provider.
+Windows DNS does not support TSIG for zone transfers: its zone transfer access control is based on IP addresses
+(none, any server, name servers of the zone, or a list of servers). GSS-TSIG is used by Windows for secure *dynamic
+updates*, not for AXFR. An AXFR from Windows to the plugin is therefore unauthenticated and unencrypted, and the
+data of every zone you allow is readable by anyone who can use the allowed address. Prefer the
+[Windows DNS provider](windows-dns.md) (WinRM, JEA and Kerberos, or HTTPS with certificate verification) or the offline
+exporter with the [file import](file-import.md) provider. If you must transfer from Windows with AXFR:
+
+* restrict the zone's transfer list to the single collector address, on the zone's **Zone Transfers** tab or with
+  `Set-DnsServerPrimaryZone -Name example.test -SecureSecondaries TransferToSecureServers -SecondaryServers 198.51.100.10`
+  (an administrator runs this on the Windows server; the plugin never changes DNS);
+* protect the path between the server and the worker with IPsec or a dedicated management network;
+* do not expose the zone transfer to a broad address range.
 
 ## Limits and caveats
 
