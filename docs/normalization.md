@@ -33,6 +33,13 @@ dnspython, has no Django or NetBox imports, and never performs network I/O.
   whitespace is collapsed, and ALIAS/ANAME targets are lower-cased absolute names. Their digest covers a namespaced
   canonical byte string. WINS and WINS-R use the type numbers 65281 and 65282; ALIAS and ANAME use the internal
   markers 65400 and 65401, which never appear on the wire.
+- CAA property tags are lower-cased and NAPTR flags upper-cased before hashing (both are case-insensitive).
+- SVCB/HTTPS `ipv4hint` and `ipv6hint` keep their order: the address list is part of the RDATA and the RFC does not
+  declare its order insignificant, so a reorder is reported as a change.
+- Unquoted TXT data in CSV or JSON is split at whitespace into separate character-strings (`v=spf1 -all` becomes
+  `"v=spf1" "-all"`). Producers should quote TXT data (`"v=spf1 -all"`) to keep one character-string.
+- `to_unicode` returns the A-label form unchanged for a name whose `xn--` label is not valid punycode.
+- Digest stability is protected by fixed hex vectors in `tests/unit/test_digest_vectors.py`.
 - Malformed data raises `RdataError`. Error messages never contain the input, because TXT data may carry secrets.
 - `is_rrtype_kept()` implements the DNSSEC policy: DNSKEY and DS are kept; RRSIG, NSEC, NSEC3 and NSEC3PARAM are dropped
   by default. Pass a set of types to change the drop list.
