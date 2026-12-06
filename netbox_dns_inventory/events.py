@@ -61,12 +61,15 @@ def _flush(events: list[Any]) -> None:
     flush_events(events)
 
 
-def _context(event_type: str, obj: Model, data: dict[str, Any], user: Any) -> Any:
+def _context(event_type: str, obj: Model, data: dict[str, Any], user: Any, types: dict[type, Any]) -> Any:
     from core.models import ObjectType  # noqa: PLC0415
     from extras.events import EventContext  # noqa: PLC0415
 
+    model = type(obj)
+    if model not in types:
+        types[model] = ObjectType.objects.get_for_model(obj)
     return EventContext(
-        object_type=ObjectType.objects.get_for_model(obj),
+        object_type=types[model],
         object_id=obj.pk,
         object=obj,
         event_type=event_type,
@@ -104,6 +107,7 @@ class EventBuffer:
         total = sum(self.counts.values())
         if not total:
             return
+        types: dict[type, Any] = {}
         if total > self.limit:
             self.summarized = True
             contexts = [
@@ -112,11 +116,12 @@ class EventBuffer:
                     source,
                     {"summary": True, "run": run_id, "count": count, "limit": self.limit},
                     user,
+                    types,
                 )
                 for event_type, count in sorted(self.counts.items())
             ]
         else:
-            contexts = [_context(event_type, obj, data, user) for event_type, obj, data in self.pending]
+            contexts = [_context(event_type, obj, data, user, types) for event_type, obj, data in self.pending]
         self.pending.clear()
         self.counts.clear()
         try:
