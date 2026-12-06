@@ -2,7 +2,7 @@
 
 | Plugin version | Minimum NetBox | Maximum NetBox | Python | PostgreSQL |
 | --- | --- | --- | --- | --- |
-| 0.1.x (unreleased) | 4.7.0 | 4.7.99 | ≥ 3.12 | ≥ 15 |
+| 1.0.0-rc1 (`1.0.0rc1`) | 4.7.0 | 4.7.99 | ≥ 3.12 | ≥ 15 |
 
 Tested in CI against the latest NetBox 4.7.x release (NetBox `main` is tested but allowed to fail)
 with PostgreSQL 15 and 17. NetBox 4.7.6 is the version used in the development lab. The plugin

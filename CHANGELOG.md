@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-rc1] - 2026-12-06
+
+First release candidate. Python package version `1.0.0rc1` (PEP 440); Git tag `v1.0.0-rc1`.
+
 ### Security
 - Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse
   zones, device or VM name and status, IP status, source names, CNAME chains, load balancer names) are removed per
