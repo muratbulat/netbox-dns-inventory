@@ -46,7 +46,7 @@ from netbox_dns_inventory.providers import (
     ZoneRef,
     get_provider,
     guarded_fetch,
-    resolve_secret_ref,
+    resolve_secret_fields,
 )
 
 from . import findings, guards, locks, reconcile, staging
@@ -115,10 +115,21 @@ def build_provider(source: DNSSource, settings: SyncSettings, payload: bytes | s
     except KeyError:
         raise ConfigError("the provider of this source is not installed") from None
     secrets: dict[str, Any] = {}
-    if source.secret_ref and cls.secret_fields:
-        secrets[cls.secret_fields[0]] = resolve_secret_ref(source.secret_ref)
+    if source.secret_ref:
+        secrets = dict(
+            resolve_secret_fields(
+                source.secret_ref,
+                cls.secret_fields,
+                env_prefix=settings.secret_env_prefix,
+                secret_dirs=settings.secret_dirs,
+            )
+        )
     kwargs: dict[str, Any] = {
-        "target_policy": TargetPolicy(settings.allowed_targets),
+        "target_policy": TargetPolicy(
+            settings.allowed_targets,
+            allowed_ports=settings.allowed_ports,
+            allowed_suffixes=settings.allowed_target_suffixes,
+        ),
         "logger": logging.getLogger(f"netbox_dns_inventory.providers.{cls.key}"),
     }
     if issubclass(cls, FileImportProvider):
