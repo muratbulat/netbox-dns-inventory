@@ -53,6 +53,11 @@ what that user may view.
 | `dnsinv_findings_open` | `kind` | Open findings per kind |
 | `dnsinv_record_changes_24h` | `action` | Record changes per action in the last 24 hours |
 
+The endpoint is cheap on purpose: it does not compute the per-server figures of the health page, it reads only runs of
+the last 30 days (the last run duration of a source that was quiet for longer is 0), and the rendered text is cached for
+30 seconds per user and permission set (`metrics_cache_seconds`; a changed permission or another user never receives
+another user's text).
+
 Only aggregate numbers and source names leave the system: no record names, addresses, record data or secrets. Label
 values are escaped as the format requires.
 

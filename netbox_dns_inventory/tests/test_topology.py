@@ -8,14 +8,16 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from typing import Any
+from unittest import mock
 
+from django.core.cache import cache
 from django.db import connection
 from django.test import RequestFactory, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from netbox_dns_inventory import metrics, topology, ui
+from netbox_dns_inventory import health, metrics, topology, ui
 from netbox_dns_inventory.correlation.vips import vip_marks_for_ips
 from netbox_dns_inventory.models import DNSFinding, DNSRecord, LoadBalancer
 from netbox_dns_inventory.tests.helpers import NOW, make_change, make_finding, make_run, make_sighting, make_state
@@ -239,6 +241,62 @@ class TopologyPermissionTest(TopologyBase):
         graph = self.api(ip_user, object_type="rrset", object_id=self.pub.pk, depth=3)
         self.assertEqual({n["pk"] for n in graph["nodes"] if n["type"] == "ipaddress"}, {self.pub_ip.pk})
         self.assertNotIn("nat", self.kinds(graph))  # the NAT inside address is hidden
+
+    def test_unnamed_vip_label_uses_only_visible_data(self) -> None:
+        from netbox_dns_inventory.models import LoadBalancerVIP  # noqa: PLC0415
+
+        lb = self.vip.load_balancer
+        hidden_ip = self.ip("192.0.2.77/24")
+        unnamed = LoadBalancerVIP.objects.create(
+            load_balancer=lb, ip_address=hidden_ip, name="", protocol="tcp", port=8443
+        )
+        models = (
+            "netbox_dns_inventory.dnsrrset",
+            "netbox_dns_inventory.dnsrecord",
+            "netbox_dns_inventory.loadbalancer",
+            "netbox_dns_inventory.loadbalancervip",
+            "netbox_dns_inventory.loadbalancermember",
+        )
+        # No view on IP addresses: the label is neutral and never contains the address.
+        user = self.user_with(*models)
+        graph = self.api(user, object_type="lb_vip", object_id=unnamed.pk, depth=1)
+        node = next(n for n in graph["nodes"] if n["id"] == f"lb_vip:{unnamed.pk}")
+        self.assertEqual(node["label"], f"VIP #{unnamed.pk}")
+        self.assertNotIn("192.0.2.77", json.dumps(graph))
+        # A user who may view the address sees it in the label.
+        graph = self.api(self.user_with(*models, "ipam.ipaddress"), object_type="lb_vip", object_id=unnamed.pk, depth=1)
+        node = next(n for n in graph["nodes"] if n["id"] == f"lb_vip:{unnamed.pk}")
+        self.assertEqual(node["label"], "192.0.2.77:8443/tcp")
+        # The address is hidden by a constraint: neutral label again.
+        limited = self.limited_user(
+            *models,
+            "ipam.ipaddress",
+            constraints={"ipam.ipaddress": {"address__net_host": "192.0.2.10"}},
+        )
+        graph = self.api(limited, object_type="lb_vip", object_id=unnamed.pk, depth=2)
+        self.assertNotIn("192.0.2.77", json.dumps(graph))
+
+    def test_vip_labels_add_no_query_per_vip(self) -> None:
+        from netbox_dns_inventory.models import LoadBalancerVIP  # noqa: PLC0415
+
+        ports = iter(range(9000, 9100))
+
+        def count(extra: int) -> int:
+            for _n in range(extra):
+                LoadBalancerVIP.objects.create(
+                    load_balancer=self.vip.load_balancer,
+                    ip_address=self.vip.ip_address,
+                    name="",
+                    protocol="tcp",
+                    port=next(ports),
+                )
+            with CaptureQueriesContext(connection) as ctx:
+                topology.build_topology("ipaddress", self.vip.ip_address_id, 1, self.admin)
+            return len(ctx)
+
+        count(0)  # warm the permission cache of the user
+        first = count(1)
+        self.assertEqual(count(3), first)  # three more unnamed VIPs on the same address, same number of queries
 
     def test_constrained_records_hide_aliases(self) -> None:
         user = self.limited_user(
@@ -472,6 +530,15 @@ class WidgetTest(HealthBase):
 
 
 class MetricsTest(HealthBase):
+    def setUp(self) -> None:
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        # The fixtures are dated January 2026; the production horizon is tested separately.
+        patcher = mock.patch.object(metrics, "METRICS_RUN_HORIZON_DAYS", 100000)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def get_metrics(self, user: Any, status: int = 200) -> Any:
         self.client.force_login(user)
         response = self.client.get(METRICS)
@@ -530,3 +597,79 @@ class MetricsTest(HealthBase):
         text = metrics.render_metrics(self.admin)
         self.assertIn("# TYPE dnsinv_source_status gauge", text)
         self.assertIsInstance(DNSFinding.objects.count(), int)
+
+
+@override_settings(PLUGINS_CONFIG=config(metrics_enabled=True))
+class MetricsCostAndCacheTest(HealthBase):
+    """Gate 7 L2: metrics skip the server aggregation, bound the runs they read and are cached per user."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_source_health_without_servers_skips_the_server_queries(self) -> None:
+        self.assertTrue(health.source_health(self.admin).servers)
+        with mock.patch.object(health, "_missing_per_server", side_effect=AssertionError("server scan")):
+            data = health.source_health(self.admin, servers=False)
+        self.assertEqual(data.servers, [])
+        self.assertEqual(len(data.sources), 1)
+        with mock.patch.object(health, "_missing_per_server", side_effect=AssertionError("server scan")):
+            self.assertIn("dnsinv_source_status", metrics.render_metrics(self.admin))
+
+    def test_metrics_read_only_recent_runs(self) -> None:
+        # The fixtures' runs are from January 2026: outside the 30-day horizon of the real clock.
+        text = metrics.render_metrics(self.admin)
+        self.assertIn(f'dnsinv_source_recent_runs_failed{{source="{self.src.name}"}} 0', text)
+        self.assertIn(f'dnsinv_source_last_run_duration_seconds{{source="{self.src.name}"}} 0', text)
+        make_run(self.src, started=timezone.now() - timedelta(hours=1), finished=timezone.now(), status="failed")
+        text = metrics.render_metrics(self.admin)
+        self.assertIn(f'dnsinv_source_recent_runs_failed{{source="{self.src.name}"}} 1', text)
+        # The dashboards are not bounded.
+        self.assertEqual(health.source_health(self.admin).sources[0].runs_considered, 4)
+
+    def test_text_is_cached_for_a_user(self) -> None:
+        self.client.force_login(self.admin)
+        first = self.client.get(METRICS).content.decode()
+        self.src.name = "renamed-source"
+        self.src.save()
+        self.assertEqual(self.client.get(METRICS).content.decode(), first)
+        cache.clear()
+        self.assertIn("renamed-source", self.client.get(METRICS).content.decode())
+
+    def test_cache_is_not_shared_between_users_or_permission_sets(self) -> None:
+        other = self.source(self.v)
+        restricted = self.limited_user(
+            "netbox_dns_inventory.dnssource", constraints={"netbox_dns_inventory.dnssource": {"name": other.name}}
+        )
+        self.assertIn(self.src.name, metrics.render_metrics_cached(self.admin))
+        text = metrics.render_metrics_cached(restricted)
+        self.assertIn(other.name, text)
+        self.assertNotIn(self.src.name, text)
+        self.assertNotEqual(metrics.permission_fingerprint(self.admin), metrics.permission_fingerprint(restricted))
+
+    def test_new_permissions_invalidate_the_cached_text(self) -> None:
+        user = self.user_with("netbox_dns_inventory.dnssource", name="metrics-user")
+        before = metrics.permission_fingerprint(user)
+        self.assertIn(self.src.name, metrics.render_metrics_cached(user))
+        from core.models import ObjectType  # noqa: PLC0415
+        from users.models import ObjectPermission  # noqa: PLC0415
+
+        perm = ObjectPermission.objects.create(name="more", actions=["view"], constraints={"name": "nothing"})
+        perm.object_types.add(ObjectType.objects.get(app_label="netbox_dns_inventory", model="syncrun"))
+        perm.users.add(user)
+        user = type(user).objects.get(pk=user.pk)  # a fresh permission cache, as on the next request
+        self.assertNotEqual(metrics.permission_fingerprint(user), before)
+
+    def test_cache_can_be_disabled_and_survives_a_broken_backend(self) -> None:
+        with override_settings(PLUGINS_CONFIG=config(metrics_enabled=True, metrics_cache_seconds=0)):
+            first = metrics.render_metrics_cached(self.admin)
+            self.src.name = "uncached-source"
+            self.src.save()
+            self.assertIn("uncached-source", metrics.render_metrics_cached(self.admin))
+            self.assertNotIn("uncached-source", first)
+        broken = mock.Mock()
+        broken.get.side_effect = ConnectionError("down")
+        broken.set.side_effect = ConnectionError("down")
+        with mock.patch.object(metrics, "cache", broken):
+            self.assertIn("dnsinv_source_status", metrics.render_metrics_cached(self.admin))

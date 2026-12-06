@@ -26,7 +26,6 @@ from netbox_dns_inventory.models import (
     SourceZoneState,
     SyncRun,
 )
-from netbox_dns_inventory.reports.visibility import visible_findings
 
 __all__ = (
     "DIVERGENCE_SCAN_LIMIT",
@@ -84,8 +83,12 @@ def recent_runs() -> int:
         return 10
 
 
-def source_health(user: Any) -> Health:
-    """Health of every source the user may view, and of every server a visible sighting names."""
+def source_health(user: Any, *, servers: bool = True, run_horizon_days: int | None = None) -> Health:
+    """Health of every source the user may view, and (``servers=True``) of every server a visible sighting names.
+
+    ``run_horizon_days`` bounds the runs that are ranked to those started in the last N days (a source without such a
+    run then shows no last run); the dashboards read all runs, the metrics endpoint only needs the recent ones.
+    """
     window = recent_runs()
     health = Health(window=window)
     sources = list(DNSSource.objects.restrict(user, "view").order_by("name"))
@@ -95,11 +98,10 @@ def source_health(user: Any) -> Health:
     rows = {s.pk: SourceHealth(source=s) for s in sources}
 
     # The newest run of every source (status, start, duration) and the failures among the newest N runs.
-    ranked = (
-        SyncRun.objects.restrict(user, "view")
-        .filter(source_id__in=ids)
-        .annotate(rank=Window(RowNumber(), partition_by="source_id", order_by=["-started", "-pk"]))
-    )
+    runs = SyncRun.objects.restrict(user, "view").filter(source_id__in=ids)
+    if run_horizon_days is not None:
+        runs = runs.filter(started__gte=timezone.now() - timedelta(days=run_horizon_days))
+    ranked = runs.annotate(rank=Window(RowNumber(), partition_by="source_id", order_by=["-started", "-pk"]))
     for source_id, status, started, finished, rank in ranked.filter(rank__lte=window).values_list(
         "source_id", "status", "started", "finished", "rank"
     ):
@@ -124,9 +126,11 @@ def source_health(user: Any) -> Health:
         row = rows[source_id]
         row.zones, row.records, row.zones_failing = zones, int(records or 0), failing
     health.sources = [rows[pk] for pk in ids]
+    if not servers:
+        return health
 
     # Servers: what the sightings name. Replica divergence is counted per server that misses a record.
-    servers = {
+    by_server = {
         (source_id, server): ServerHealth(
             source=name, source_id=source_id, server=server, records=count, last_seen=seen
         )
@@ -141,18 +145,16 @@ def source_health(user: Any) -> Health:
     }
     missing = _missing_per_server(user)
     health.divergence_truncated = missing.pop(None, 0) > 0
-    for (_source_id, server), server_row in servers.items():
+    for (_source_id, server), server_row in by_server.items():
         server_row.divergences = missing.get(server, 0)
-    health.servers = sorted(servers.values(), key=lambda r: (r.source.lower(), r.server.lower()))
+    health.servers = sorted(by_server.values(), key=lambda r: (r.source.lower(), r.server.lower()))
     return health
 
 
 def _missing_per_server(user: Any) -> dict[Any, int]:
     """Open replica-divergence findings per server that lacks the record; ``None`` key: the scan was cut short."""
     counts: dict[Any, int] = {}
-    queryset = visible_findings(
-        DNSFinding.objects.restrict(user, "view").filter(kind="replica_divergence", status__in=OPEN_STATES), user
-    )
+    queryset = DNSFinding.objects.restrict(user, "view").filter(kind="replica_divergence", status__in=OPEN_STATES)
     scan = queryset.order_by("pk").values_list("details__missing_on", flat=True)[: DIVERGENCE_SCAN_LIMIT + 1]
     for seen, missing_on in enumerate(scan, start=1):
         if seen > DIVERGENCE_SCAN_LIMIT:
@@ -178,6 +180,6 @@ def changes_last_24h(user: Any, now: datetime | None = None) -> dict[str, int]:
 
 
 def findings_per_kind(user: Any) -> dict[str, int]:
-    """Open findings per kind (visible together with their target)."""
-    queryset = visible_findings(DNSFinding.objects.restrict(user, "view").filter(status__in=OPEN_STATES), user)
+    """Open findings per kind (``restrict()`` keeps findings visible together with their target)."""
+    queryset = DNSFinding.objects.restrict(user, "view").filter(status__in=OPEN_STATES)
     return dict(queryset.order_by().values_list("kind").annotate(n=Count("pk")))

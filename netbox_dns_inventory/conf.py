@@ -87,6 +87,8 @@ DEFAULTS: dict[str, Any] = {
     "health_recent_runs": 10,
     # Prometheus-style metrics endpoint /api/plugins/dns-inventory/metrics/ (off by default; needs view_dnssource).
     "metrics_enabled": False,
+    # Seconds the rendered metrics text is cached per user and permission set. 0 disables the cache.
+    "metrics_cache_seconds": 30,
 }
 
 
