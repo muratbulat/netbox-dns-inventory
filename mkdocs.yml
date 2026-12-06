@@ -12,6 +12,7 @@ nav:
       - adr/0006-change-logging-of-sync-owned-models.md
   - Design notes:
       - design/0001-phase-1-data-model.md
+  - Normalization library: normalization.md
   - Contributing: contributing.md
   - Changelog: changelog.md
 theme:
