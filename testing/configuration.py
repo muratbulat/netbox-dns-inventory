@@ -36,7 +36,8 @@ REDIS = {
 SECRET_KEY = "ci-only-secret-key-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJ"
 API_TOKEN_PEPPERS = {1: "ci-only-pepper-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJ"}
 
-DEBUG = True
+# DEBUG must stay False: django-debug-toolbar refuses to run under the test runner otherwise.
+DEBUG = False
 LOGIN_REQUIRED = True
 TIME_ZONE = "UTC"
 
