@@ -50,6 +50,10 @@ the `.po` file in `upgrade.sh`.
 1. `make release-checks`, the full test run on NetBox 4.7.x with PostgreSQL 15 and 17, and `make openapi`.
 2. Privacy check (`/privacy-check`) and gitleaks on the full history.
 3. Update `CHANGELOG.md`, `COMPATIBILITY.md` and the documentation; confirm the Turkish catalog is complete (`make i18n`).
-4. Upgrade test from the previous build on a populated lab database, then an install of the wheel into a clean NetBox.
+4. Upgrade test from the previous build on a populated database, then an install of the wheel into a clean NetBox,
+   then migration reversal ([Upgrading](upgrading.md#verified-upgrade-and-rollback-paths)). Do it outside the lab
+   database: a copy of the NetBox release in a scratch directory, its own virtual environment and throwaway PostgreSQL
+   and Redis containers on non-default ports; install the wheels non-editable, `--force-reinstall --no-deps` when the
+   version number is unchanged, and compare row counts and content checksums before and after `migrate`.
 5. Tag (`vX.Y.Z`, signed by the maintainer), build from the tag, attach wheel, sdist, SBOM and checksums.
 6. Upload to the package index only after the above (manual).

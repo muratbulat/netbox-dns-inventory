@@ -26,6 +26,33 @@ statement is a no-op). Reversing `0002` drops the staging table and the columns 
 (held runs lose their staged snapshot). Restore from a backup rather than relying on reverse migrations on production
 data.
 
+## Verified upgrade and rollback paths
+
+Measured on a throwaway NetBox v4.7.6 (PostgreSQL 17, Python 3.12, wheels installed non-editable, 2026-12-06): a database
+populated with the build that has migrations up to `0002` (2 views, 3 zones, 2 file-import sources, 209 record sets and
+records with CNAME chains and PTRs, 4 sync runs including one held run with 45 staged rows, 214 record changes and 1 finding) was migrated with the new wheel (`0003`, `0004`):
+
+* every row count and the checksums of the record data and record-set hashes were identical before and after the
+  migration; only the three new load-balancer tables appeared;
+* correlation, the reports, the pruning dry run, the topology API and tab, the health page, the findings and
+  IP-association lists and the REST API worked on the old data, and the held run created before the upgrade could be
+  approved afterwards;
+* no errors in the web or worker logs.
+
+| Migration | Reverse | Data lost on reverse |
+| --- | --- | --- |
+| `0004_reports_workflow` | Yes | `DNSFinding.disposition` values (reset to the default when applied again) and `DNSRecordChange.is_vip` |
+| `0003_load_balancing` | Yes | The load balancer, VIP and member rows (the tables are dropped) |
+| `0002_sync_engine` | Yes, on a populated database | Staged rows of held runs (a held run can no longer be approved), the added columns (`approved_by`, scope, `stale_since`, sighting TTL); records, sightings and changes stay |
+| `0001_initial` | Yes | All plugin tables. `pg_trgm` stays installed. Object changes and content types of the plugin that NetBox recorded stay in NetBox's tables |
+
+`manage.py migrate netbox_dns_inventory zero` on a populated copy removed every plugin table and index and kept
+`pg_trgm`; migrating forward from zero re-created the schema. Reversing `0004` and `0003` and applying them again left
+all counts and checksums unchanged (the data lost in the table above excepted).
+
+A wheel with the same version number does not replace an installed one: while the version in `__init__.py` is not
+bumped, use `pip install --force-reinstall --no-deps <wheel>`; after a version bump `pip install --upgrade` is enough.
+
 ## Breaking changes in the 0.x line
 
 ### Permissions: derived rows follow record visibility
@@ -90,7 +117,8 @@ if you need longer history, and use `manage.py dnsinv_prune --dry-run` to see th
 
 1. Stop the NetBox services and workers.
 2. Restore the database backup taken before the upgrade (preferred), or reverse the migrations down to the target state
-   with `manage.py migrate netbox_dns_inventory 0003` (for example) and install the older package.
+   with `manage.py migrate netbox_dns_inventory 0003` (for example) **while the newer package is still installed**
+   (reversing needs the migration files), then install the older package.
 3. Reinstall the previous package version and restart.
 
 Reversing migrations does not undo data changes made by newer code (for example findings or changes created in the
