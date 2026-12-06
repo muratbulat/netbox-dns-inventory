@@ -92,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
-- Architecture decision records 0001–0009.
+- Architecture decision records 0001–0011.
 - DNS normalization library (`netbox_dns_inventory.normalize`): IDNA 2008 names, RDATA digests, RRset content hash, DNSSEC record policy.
 - Provider framework (`netbox_dns_inventory.providers`): capability flags, typed errors, SSRF target allow-list with address pinning, secret references (`env:` and `file:`), registry with entry-point discovery (`netbox_dns_inventory.providers`), and a core guard that enforces limits and the completeness marker.
 - Read-only `axfr` provider (AXFR with optional TSIG, TSIG-signed SOA serial check) and `file_import` provider (zone files with `$INCLUDE` disabled, CSV, plugin JSON schema v1).
