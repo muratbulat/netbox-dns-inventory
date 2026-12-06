@@ -449,6 +449,8 @@ class SyncEngine:
         dry_run: bool,
     ) -> reconcile.UnitDiff:
         diff = reconcile.UnitDiff()
+        # Outside the unit transaction, so the ANALYZE lock on the shared staging table is held only briefly.
+        reconcile.refresh_statistics({reconcile.S: count})
         try:
             with transaction.atomic():
                 diff = reconcile.reconcile_unit(

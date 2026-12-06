@@ -25,7 +25,7 @@ from netbox_dns_inventory.models import (
 )
 from netbox_dns_inventory.normalize import rrset_content_hash
 from netbox_dns_inventory.providers import TransientError, ZoneError
-from netbox_dns_inventory.sync import locks
+from netbox_dns_inventory.sync import locks, reconcile
 from netbox_dns_inventory.sync.engine import ApprovalError, SyncBusy
 
 from .base import SOA, T0, SyncTestCase, a_records, settings
@@ -437,7 +437,7 @@ class EventTest(SyncTestCase):
 class QueryCountTest(SyncTestCase):
     """The number of statements per zone does not depend on the zone size."""
 
-    def _count(self, n: int, *, change: bool = False) -> tuple[int, int, int]:
+    def _count(self, n: int) -> tuple[int, int, int]:
         source = self.make_source()
         zone = f"z{n}.example.test."
         self.make_zone(zone)
@@ -455,6 +455,23 @@ class QueryCountTest(SyncTestCase):
         return len(first), len(unchanged), len(changed)
 
     def test_query_count_is_constant_for_10_and_1000_records(self) -> None:
-        small = self._count(10)
-        large = self._count(1000)
+        # Statistics are refreshed whenever rows are written, so both sizes issue the same statements (and the test
+        # does not depend on whatever estimates the test database holds); the real thresholds are tested below.
+        with mock.patch.object(reconcile, "ANALYZE_MIN_ROWS", 1), mock.patch.object(reconcile, "ANALYZE_GROWTH", 0):
+            small = self._count(10)
+            large = self._count(1000)
         self.assertEqual(small, large)
+
+    def test_large_first_import_refreshes_planner_statistics(self) -> None:
+        source = self.make_source()
+        self.make_zone(ZONE)
+        self.provider(source).set_zone(ZONE, [SOA, *a_records("host", 1500)])
+        with mock.patch.object(reconcile, "ANALYZE_MIN_ROWS", 200), CaptureQueriesContext(connection) as ctx:
+            run = self.sync(source)
+        self.assertEqual(run.status, RunStatus.STATUS_OK)
+        analyzed = [q["sql"] for q in ctx.captured_queries if q["sql"].startswith("ANALYZE")]
+        self.assertLessEqual(len(analyzed), 4)
+        self.assertEqual(DNSRecord.objects.count(), 1500)
+        with mock.patch.object(reconcile, "_fetch", return_value=[(reconcile.D, 10**9)]):
+            self.assertEqual(reconcile.refresh_statistics({reconcile.D: 5000}), [])
+        self.assertEqual(reconcile.refresh_statistics({reconcile.D: 10}), [])

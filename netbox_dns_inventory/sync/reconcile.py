@@ -314,6 +314,7 @@ class UnitDiff:
     reappeared: int = 0
     sightings_removed: int = 0
     changes: list[ChangeRow] = field(default_factory=list)
+    analyzed: list[str] = field(default_factory=list)
 
     def counters(self) -> dict[str, int]:
         return {
@@ -342,6 +343,37 @@ def _execute(sql: str, params: dict[str, Any]) -> int:
     with connection.cursor() as cursor:
         cursor.execute(sql, params)
         return int(cursor.rowcount)
+
+
+# Planner statistics (see refresh_statistics).
+ANALYZE_MIN_ROWS = 200
+ANALYZE_GROWTH = 0.2
+
+SQL_ESTIMATES = """
+    SELECT c.relname, GREATEST(c.reltuples, 0)::bigint FROM pg_class c
+    WHERE c.relkind = 'r' AND c.relname = ANY(%(tables)s) AND c.relnamespace = to_regnamespace(current_schema())
+"""
+
+
+def refresh_statistics(written: dict[str, int]) -> list[str]:
+    """``ANALYZE`` the tables whose planner estimate is far below the rows just written to them.
+
+    PostgreSQL plans with the row estimates in ``pg_class``. Right after a large first import (or for the staging
+    table, whose content comes and goes) these say "almost empty", and the planner then picks nested loops that are
+    quadratic in the zone size. ``written`` maps table names to the rows the caller just inserted (in this transaction
+    or before it). Tables below :data:`ANALYZE_MIN_ROWS` new rows are ignored without any query, so small zones cost
+    nothing; otherwise one estimate query plus one ``ANALYZE`` per stale table runs (ANALYZE also samples rows inserted
+    by the current transaction). Returns the analyzed tables.
+    """
+    candidates = {table: rows for table, rows in written.items() if rows >= ANALYZE_MIN_ROWS}
+    if not candidates:
+        return []
+    estimates = dict(_fetch(SQL_ESTIMATES, {"tables": sorted(candidates)}))
+    stale = sorted(t for t, rows in candidates.items() if t in estimates and rows > ANALYZE_GROWTH * estimates[t])
+    with connection.cursor() as cursor:
+        for table in stale:
+            cursor.execute(f"ANALYZE {connection.ops.quote_name(table)}")
+    return stale
 
 
 def write_changes(changes: list[ChangeRow], *, run: SyncRun, source: DNSSource, at: datetime) -> None:
@@ -416,8 +448,9 @@ def reconcile_unit(
             ChangeRow(rrset_id, record_id, action, before, after, fqdn, int(rrtype), on_server, zone_name, view_name)
         )
 
-    _execute(SQL_INSERT_RRSETS, params)
+    new_rrsets = _execute(SQL_INSERT_RRSETS, params)
     added = _fetch(SQL_INSERT_RECORDS, params)
+    diff.analyzed += refresh_statistics({R: new_rrsets, D: len(added)})
     added_by_rrset: dict[int, list[str]] = {}
     for record_id, rrset_id, fqdn, rrtype, rdata, ttl in added:
         change(rrset_id, record_id, Action.ACTION_ADDED, None, _record_view(fqdn, rrtype, rdata, ttl), fqdn, rrtype)
@@ -429,7 +462,7 @@ def reconcile_unit(
         change(rrset_id, record_id, Action.ACTION_TTL_CHANGED, {"ttl": old_ttl}, view, fqdn, rrtype, on_server)
         diff.ttl_changed += 1
 
-    _execute(SQL_UPSERT_SIGHTINGS, params)
+    diff.analyzed += refresh_statistics({G: _execute(SQL_UPSERT_SIGHTINGS, params)})
     deleted_count, deleted_ids = _fetch(SQL_DELETE_SIGHTINGS, params)[0]
     diff.sightings_removed = int(deleted_count)
     params["ids"] = [int(i) for i in deleted_ids]
