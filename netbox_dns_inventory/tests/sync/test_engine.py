@@ -470,7 +470,8 @@ class QueryCountTest(SyncTestCase):
             run = self.sync(source)
         self.assertEqual(run.status, RunStatus.STATUS_OK)
         analyzed = [q["sql"] for q in ctx.captured_queries if q["sql"].startswith("ANALYZE")]
-        self.assertLessEqual(len(analyzed), 4)
+        # staging, record sets, records, sightings, plus the association table after the correlation of the zone
+        self.assertLessEqual(len(analyzed), 5)
         self.assertEqual(DNSRecord.objects.count(), 1500)
         with mock.patch.object(reconcile, "_fetch", return_value=[(reconcile.D, 10**9)]):
             self.assertEqual(reconcile.refresh_statistics({reconcile.D: 5000}), [])

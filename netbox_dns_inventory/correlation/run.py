@@ -12,7 +12,8 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from netbox_dns_inventory.conf import plugin_setting
-from netbox_dns_inventory.models import DNSSource, DNSZone, SourceZoneState
+from netbox_dns_inventory.models import DNSSource, DNSZone, IPAssociation, SourceZoneState
+from netbox_dns_inventory.sync.reconcile import refresh_statistics
 
 from .engine import ZoneCorrelation, correlate_zone
 from .findings import sync_ambiguous_findings, sync_load_balancer_findings
@@ -22,6 +23,7 @@ __all__ = ("CorrelationSettings", "RecomputeResult", "correlate_one_zone", "get_
 
 logger = logging.getLogger(__name__)
 
+ASSOCIATIONS = IPAssociation._meta.db_table
 _ZONE_LOCK = zlib.crc32(b"netbox_dns_inventory.correlation") & 0x7FFFFFFF
 
 
@@ -50,11 +52,16 @@ def correlate_one_zone(zone: DNSZone, *, now: datetime, prefer_vip_role: bool = 
 
     Serialized per zone with a transaction-level advisory lock, so a sync and the scheduled job never interleave on
     the same zone. A fixed number of statements, whatever the zone size.
+
+    After a large write the planner statistics of the association table are refreshed (``ANALYZE``, only when the
+    estimate is far below the rows just written). Without it the report queries that follow plan with a "nearly empty
+    table" estimate and can pick nested loops that are quadratic in the zone size (measured in docs/benchmarks.md).
     """
     with transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [_ZONE_LOCK, int(zone.pk)])
         stats = correlate_zone(zone.pk, now=now, prefer_vip_role=prefer_vip_role)
+        refresh_statistics({ASSOCIATIONS: stats.written})
         sync_ambiguous_findings(zone_id=zone.pk, view_id=zone.view_id, now=now)
         # Report rules read the fresh associations (docs/reports.md); a failure there never undoes the correlation.
         from netbox_dns_inventory.reports.run import safe_zone_reports  # noqa: PLC0415  (reports import correlation)

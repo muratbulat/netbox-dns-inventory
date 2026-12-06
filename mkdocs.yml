@@ -41,6 +41,7 @@ nav:
       - adr/0012-change-retention.md
   - Design notes:
       - design/0001-phase-1-data-model.md
+  - Benchmarks: benchmarks.md
   - Project:
       - Translation: i18n.md
       - Third-party components: third-party.md

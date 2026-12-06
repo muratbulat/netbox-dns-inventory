@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-rc1] - 2026-12-06
+
+First release candidate. Python package version `1.0.0rc1` (PEP 440); Git tag `v1.0.0-rc1`.
+
 ### Security
 - Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse
   zones, device or VM name and status, IP status, source names, CNAME chains, load balancer names) are removed per
@@ -53,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Benchmark suite (Phase 7): a deterministic synthetic dataset generator (`tests/fixtures/generate.py`, reserved names
+  and addresses only), an opt-in harness for 10k to 1M records (`make bench`, `DNSINV_BENCH=1`) and the measured
+  results with hardware and versions in `docs/benchmarks.md`.
 - Documentation: installation guide (with a first AXFR source and a file import), complete settings reference with
   types and defaults, operator runbook (scheduling, held runs, replica divergence, stale and absent records,
   re-correlation, retention, troubleshooting by symptom, logging, backup and restore, upgrade procedure), REST and
@@ -148,6 +155,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New settings for the sync engine and `global_search_records`.
 
 ### Changed
+- Documentation: the installation guide states that file imports need an SOA record (`require_soa`), the REST field
+  `config`, version 2 API tokens and `runserver --insecure` for evaluation; the upgrade guide lists the verified
+  upgrade path and what each migration loses when reversed.
 - A DNS source's provider configuration is checked when the source is saved (form, REST, bulk import), not only
   at its first run. Secrets are not resolved for the check, and uploaded files are expected at run time.
 - `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records

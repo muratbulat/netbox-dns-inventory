@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Any
+from unittest import mock
 
 from core.models import ObjectChange
 from django.db import connection
@@ -17,6 +18,7 @@ from netbox_dns_inventory.correlation import engine
 from netbox_dns_inventory.correlation.findings import KIND_AMBIGUOUS_ASSOCIATION
 from netbox_dns_inventory.correlation.run import correlate_one_zone
 from netbox_dns_inventory.models import DNSFinding, DNSRecordChange, IPAssociation
+from netbox_dns_inventory.sync import reconcile
 from netbox_dns_inventory.tests.helpers import NOW
 
 from .base import CorrelationTestCase
@@ -252,4 +254,7 @@ class QueryCountTest(CorrelationTestCase):
         return len(ctx)
 
     def test_constant_query_count_for_10_and_1000_records(self) -> None:
-        self.assertEqual(self._count(10), self._count(1000))
+        # Statistics are refreshed whenever rows are written, so both sizes issue the same statements (the real
+        # thresholds are tested in test_runs.PlannerStatisticsTest).
+        with mock.patch.object(reconcile, "ANALYZE_MIN_ROWS", 1), mock.patch.object(reconcile, "ANALYZE_GROWTH", 0):
+            self.assertEqual(self._count(10), self._count(1000))
