@@ -33,6 +33,7 @@ nav:
       - providers/windows-dns.md
       - providers/file-import.md
       - providers/json-schema-v1.md
+  - Benchmarks: benchmarks.md
   - Security: security.md
   - Contributing: contributing.md
   - Changelog: changelog.md

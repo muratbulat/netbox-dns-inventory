@@ -1,7 +1,7 @@
 NETBOX_ROOT ?= /opt/netbox
 PY := $(NETBOX_ROOT)/venv/bin/python
 
-.PHONY: lint format typecheck test docs pre-commit clean
+.PHONY: lint format typecheck test docs pre-commit clean bench
 lint:
 	ruff check .
 	ruff format --check .
@@ -24,3 +24,8 @@ pre-commit:
 
 clean:
 	rm -rf *.egg-info dist build site .coverage* htmlcov
+
+# Opt-in benchmark (10k to 1M records, one fresh test database per size); see docs/benchmarks.md.
+# Example: make bench DNSINV_BENCH_SIZES=10000,50000
+bench:
+	tests/perf/run_bench.sh
