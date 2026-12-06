@@ -22,7 +22,7 @@ you built or from a checkout (see [Releasing](releasing.md)):
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install ./netbox_dns_inventory-<version>-py3-none-any.whl
+pip install --upgrade ./netbox_dns_inventory-<version>-py3-none-any.whl
 # with the Windows DNS provider:
 pip install './netbox_dns_inventory-<version>-py3-none-any.whl[windows]'
 ```
@@ -84,7 +84,7 @@ after changing `correlation_interval`, `reports_interval`, `prune_interval` or `
 3. In NetBox create a **DNS view** (**DNS Inventory > DNS Views**), for example `default`, and a **DNS zone**
    `example.test.` in that view.
 4. Create a **DNS source**: provider `axfr`, DNS view `default`, secret reference `env:DNSINV_TRANSFER_KEY`,
-   configuration:
+   configuration (the field is `config` in the REST API):
 
    ```json
    {
@@ -105,6 +105,9 @@ For servers that cannot be reached (or the [Windows exporter](providers/windows-
 
 1. Create the view and the zone as above, then a DNS source with provider `file_import` and configuration
    `{"format": "zone", "origin": "example.test."}` (`format` is `zone`, `json` or `csv`).
+   The snapshot of a primary or secondary zone must contain an SOA record: the default `require_soa = True`
+   rejects it otherwise (the run fails with `missing_soa` and nothing is reconciled). Test files need an SOA and NS
+   record; set `require_soa` to `False` only for partial data ([Configuration](configuration.md)).
 2. Import the file from a shell on the NetBox host. The command reads the file itself and passes the content to the
    job, so the file does not have to be inside `import_roots` (that setting only matters for sources whose
    configuration names a `path`):
@@ -123,7 +126,16 @@ For servers that cannot be reached (or the [Windows exporter](providers/windows-
 2. `python3 manage.py showmigrations netbox_dns_inventory` lists `0001` to `0004` as applied.
 3. `python3 manage.py check` reports no issues (it fails if the NetBox version is outside 4.7.x).
 4. A dry run of a source finishes with status `ok`; **System > Background Tasks** shows the job.
-5. `curl -H "Authorization: Bearer $NETBOX_TOKEN" https://netbox.example.com/api/plugins/dns-inventory/sources/`
+5. With a version 2 token (`nbt_<key>.<token>`, which needs `API_TOKEN_PEPPERS` in NetBox's `configuration.py`),
+   `curl -H "Authorization: Bearer $NETBOX_TOKEN" https://netbox.example.com/api/plugins/dns-inventory/sources/`
    returns the sources ([REST API](api.md)).
 6. If the Turkish catalog is used, `compilemessages` ran and the interface language is set to Turkish in the user
    preferences.
+
+## Trying the plugin without a web server
+
+For a local evaluation (not for production) `manage.py runserver 127.0.0.1:8000 --insecure` serves the application
+and its static files, including the vendored Cytoscape library of the topology tab, with `DEBUG = False`. Without
+`--insecure`, `runserver` serves no static files when `DEBUG` is off; a production installation serves the output of
+`collectstatic` through the web server, as for NetBox itself. Start a worker with
+`manage.py rqworker high default low`; imports, syncs, correlation and reports run in it.

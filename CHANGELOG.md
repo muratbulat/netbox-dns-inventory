@@ -151,6 +151,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New settings for the sync engine and `global_search_records`.
 
 ### Changed
+- Documentation: the installation guide states that file imports need an SOA record (`require_soa`), the REST field
+  `config`, version 2 API tokens and `runserver --insecure` for evaluation; the upgrade guide lists the verified
+  upgrade path and what each migration loses when reversed.
 - A DNS source's provider configuration is checked when the source is saved (form, REST, bulk import), not only
   at its first run. Secrets are not resolved for the check, and uploaded files are expected at run time.
 - `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records
