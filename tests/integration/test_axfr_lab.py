@@ -30,7 +30,9 @@ from netbox_dns_inventory.providers import (
 from tests.unit.providers.contract import Case, ProviderContract
 
 VIEW = ViewRef("default")
-POLICY = TargetPolicy(["127.0.0.1"])  # loopback is allowed explicitly, as the test servers listen there
+POLICY = TargetPolicy(
+    ["127.0.0.1"], allowed_ports=[15353, 15354]
+)  # loopback is allowed explicitly, as the test servers listen there
 WRONG_SECRET = base64.b64encode(b"0123456789abcdef0123456789abcdef").decode()
 
 Factory = Callable[..., AxfrProvider]

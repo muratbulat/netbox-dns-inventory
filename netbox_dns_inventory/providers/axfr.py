@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import itertools
 import socket
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, ClassVar, Protocol
@@ -17,7 +18,9 @@ import dns.message
 import dns.name
 import dns.query
 import dns.rcode
+import dns.rdataset
 import dns.rdatatype
+import dns.transaction
 import dns.tsig
 import dns.tsigkeyring
 import dns.xfr
@@ -27,6 +30,7 @@ from .base import BaseProvider, Capability, ConnectionResult, RawRecord, ViewRef
 from .errors import (
     AuthError,
     ConfigError,
+    LimitExceeded,
     ProviderError,
     ProviderPermissionError,
     TargetNotAllowed,
@@ -58,10 +62,23 @@ _SUPPORTED_ALGORITHMS = frozenset(
 
 
 class Transport(Protocol):
-    """Network operations used by the provider. Replaceable in tests."""
+    """Network operations used by the provider. Replaceable in tests.
+
+    ``transfer`` must stop (raise :class:`LimitExceeded`) as soon as the transfer holds more than ``max_records``
+    records or ``max_bytes`` bytes; it must not collect an unbounded transfer first.
+    """
 
     def transfer(  # noqa: PLR0917
-        self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+        self,
+        address: str,
+        port: int,
+        zone: str,
+        query: dns.message.Message,
+        timeout: float,
+        lifetime: float,
+        *,
+        max_records: int,
+        max_bytes: int,
     ) -> dns.zone.Zone: ...
 
     def query_tcp(
@@ -69,13 +86,58 @@ class Transport(Protocol):
     ) -> dns.message.Message: ...
 
 
+class BoundedZone(dns.zone.Zone):
+    """A zone that refuses to grow past a record count or byte budget while a transfer is applied.
+
+    ``dns.query.inbound_xfr`` applies every message through a writer transaction; the check hook installed here runs
+    before each rdataset is stored, so an oversized transfer is aborted message by message (the transaction is
+    never committed) instead of being collected completely first. Bytes are measured as wire size of owner names
+    and rdata, the same order of magnitude as the guard's text based accounting.
+    """
+
+    def __init__(self, origin: str, *, max_records: int, max_bytes: int) -> None:
+        super().__init__(origin, relativize=False)
+        self._max_records = max_records
+        self._max_bytes = max_bytes
+        self._records = 0
+        self._bytes = 0
+
+    def writer(self, replacement: bool = False) -> dns.zone.Transaction:
+        txn = super().writer(replacement)
+        txn.check_put_rdataset(self._count)
+        return txn
+
+    def _count(self, txn: dns.transaction.Transaction, name: dns.name.Name, rdataset: dns.rdataset.Rdataset) -> None:
+        existing = txn.get(name, rdataset.rdtype, rdataset.covers)
+        added = len(rdataset) - (len(existing) if existing is not None else 0)
+        if added <= 0:
+            return
+        self._records += added
+        if self._records > self._max_records:
+            raise LimitExceeded("zone transfer exceeded the record limit")
+        owner_size = sum(len(label) + 1 for label in name.labels)
+        for rdata in itertools.islice(reversed(rdataset.items), added):
+            self._bytes += owner_size + len(rdata.to_digestable())
+        if self._bytes > self._max_bytes:
+            raise LimitExceeded("zone transfer exceeded the size limit")
+
+
 class DnspythonTransport:
     """Default transport built on dnspython."""
 
     def transfer(  # noqa: PLR0917
-        self, address: str, port: int, zone: str, query: dns.message.Message, timeout: float, lifetime: float
+        self,
+        address: str,
+        port: int,
+        zone: str,
+        query: dns.message.Message,
+        timeout: float,
+        lifetime: float,
+        *,
+        max_records: int,
+        max_bytes: int,
     ) -> dns.zone.Zone:
-        z = dns.zone.Zone(zone, relativize=False)
+        z = BoundedZone(zone, max_records=max_records, max_bytes=max_bytes)
         dns.query.inbound_xfr(address, z, query=query, port=port, timeout=timeout, lifetime=lifetime)
         return z
 
@@ -109,6 +171,7 @@ class AxfrProvider(BaseProvider):
     key: ClassVar[str] = "axfr"
     capabilities: ClassVar[Capability] = Capability.RECORD_ENUMERATION | Capability.FULL_SNAPSHOT | Capability.SERIAL
     secret_fields: ClassVar[tuple[str, ...]] = ("tsig_secret",)
+    DEFAULT_PORTS: ClassVar[frozenset[int]] = frozenset({53})
 
     def __init__(
         self,
@@ -191,12 +254,18 @@ class AxfrProvider(BaseProvider):
     def _servers(self) -> list[tuple[str, int]]:
         return [(str(s["host"]), int(s.get("port", 53))) for s in self.config["servers"]]
 
+    def _identity(self) -> str:
+        """Stable identity of this source: the first configured server entry, exactly as configured."""
+        first = self.config["servers"][0]
+        return f"{first['host']}:{int(first.get('port', 53))}"
+
     # -- helpers -------------------------------------------------------------------------------------------
     def _try_servers(self, operation: Any) -> Any:
         """Run ``operation(address, port, host)`` against each server, pinned and allow-listed, until one works."""
         failures: list[ProviderError] = []
         for host, port in self._servers():
-            addresses = self.target_policy.resolve_and_check(host, port)  # raises TargetNotAllowed first
+            # raises TargetNotAllowed first
+            addresses = self.target_policy.resolve_and_check(host, port, default_ports=self.DEFAULT_PORTS)
             for address in addresses:
                 try:
                     return operation(address, port, host)
@@ -235,8 +304,9 @@ class AxfrProvider(BaseProvider):
             zone = str(self.config["zones"][0])
             self._try_servers(lambda address, port, _host: self._soa_serial(address, port, zone))
         except ProviderError as exc:
+            # The caller gets one generic failure: the failure class would turn the test into a port/host scanner.
             self.log.info("connection test failed: %s", type(exc).__name__)
-            return ConnectionResult(False, "The connection test failed.", {"error": type(exc).__name__})
+            return ConnectionResult(False, "The connection test failed.")
         return ConnectionResult(True, "The server answered an SOA query.", {})
 
     def list_views(self) -> Sequence[ViewRef]:
@@ -262,11 +332,24 @@ class AxfrProvider(BaseProvider):
                 origin, serial=None, keyring=keyring, keyname=key_name, keyalgorithm=algorithm
             )
             result = self._transport.transfer(
-                address, port, zone.name, query, self.limits.timeout, self.limits.max_seconds_per_zone
+                address,
+                port,
+                zone.name,
+                query,
+                self.limits.timeout,
+                self.limits.max_seconds_per_zone,
+                max_records=self.limits.max_records_per_zone,
+                max_bytes=self.limits.max_bytes_per_zone,
             )
             return result, f"{host}:{port}"
 
-        transferred, server = self._try_servers(transfer)
+        transferred, answered_by = self._try_servers(transfer)
+        # Sightings carry a stable identity (the first configured server entry, as written), never the server that
+        # happened to answer: a failover must not look like every record moved. The answering server is logged and
+        # reported in the completeness marker meta.
+        server = self._identity()
+        if answered_by != server:
+            self.log.info("zone %s was transferred from %s (failover)", zone.name, answered_by)
         origin_name = transferred.origin
         serial: int | None = None
         soa = transferred.get_rdataset(origin_name, dns.rdatatype.SOA) if origin_name is not None else None
@@ -278,4 +361,4 @@ class AxfrProvider(BaseProvider):
             for rdata in rdataset:
                 count += 1
                 yield RawRecord(owner.to_text(), rrtype, int(rdataset.ttl), rdata.to_text(), server=server)
-        yield ZoneComplete(serial, count)
+        yield ZoneComplete(serial, count, {"answered_by": answered_by})

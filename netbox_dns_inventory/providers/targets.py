@@ -33,8 +33,32 @@ def _parse_ip(text: str) -> IPAddress:
     return ip
 
 
+_SPECIAL_NETS: tuple[IPNetwork, ...] = tuple(
+    ipaddress.ip_network(n)
+    for n in (
+        "0.0.0.0/8",  # "this network"
+        "100.64.0.0/10",  # carrier-grade NAT shared space
+        "168.63.129.16/32",  # Azure platform endpoint
+        "169.254.169.254/32",  # cloud metadata (also link-local)
+        "64:ff9b::/96",  # NAT64: can embed any IPv4 address
+        "64:ff9b:1::/48",  # local-use NAT64
+        "2002::/16",  # 6to4: embeds an IPv4 address
+        "2001::/32",  # Teredo
+        "fd00:ec2::254/128",  # AWS IPv6 metadata endpoint
+    )
+)
+
+
 def _is_special(ip: IPAddress) -> bool:
-    return ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
+    """Addresses that are denied unless an explicit IP/CIDR entry allows them.
+
+    Private ranges (RFC 1918, ULA) are *not* special: internal DNS servers live there.
+    """
+    if ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
+        return True
+    if isinstance(ip, ipaddress.IPv6Address) and ip.is_site_local:
+        return True
+    return any(ip.version == net.version and ip in net for net in _SPECIAL_NETS)
 
 
 def _norm_host(host: str) -> str:
@@ -47,7 +71,10 @@ class TargetPolicy:
     * A CIDR or IP entry allows addresses inside it (and is the only way to allow loopback, link-local,
       multicast or unspecified addresses).
     * A hostname entry allows that exact host name; the addresses it resolves to at check time are pinned.
-    * ``allowed_ports`` optionally restricts the destination ports (``None`` = any).
+    * ``allowed_suffixes`` (for example ``internal.example``) lets host names under that domain be resolved so that
+      they can match a CIDR entry. A host name that is neither listed nor under a suffix is denied without being
+      resolved, so user input cannot trigger arbitrary DNS lookups.
+    * Ports are deny-by-default: the caller passes the provider's ``DEFAULT_PORTS``; ``allowed_ports`` replaces them.
     """
 
     def __init__(
@@ -55,6 +82,7 @@ class TargetPolicy:
         allowed: Iterable[str],
         *,
         allowed_ports: Iterable[int] | None = None,
+        allowed_suffixes: Iterable[str] = (),
         resolver: Resolver | None = None,
     ) -> None:
         self._hosts: set[str] = set()
@@ -72,6 +100,7 @@ class TargetPolicy:
                 if "/" in text or any(c in text for c in " :@"):
                     raise ConfigError(f"invalid allow-list entry {text!r}") from None
                 self._hosts.add(_norm_host(text))
+        self._suffixes = tuple(sorted({_norm_host(str(x)).lstrip(".") for x in allowed_suffixes if str(x).strip()}))
         self._ports = None if allowed_ports is None else frozenset(int(p) for p in allowed_ports)
         self._resolver: Resolver = resolver or system_resolver
 
@@ -82,12 +111,22 @@ class TargetPolicy:
     def _addr_in_nets(self, ip: IPAddress) -> bool:
         return any(ip.version == net.version and ip in net for net in self._nets)
 
-    def resolve_and_check(self, host: str, port: int) -> list[str]:  # noqa: PLR0912
-        """Return the pinned addresses for ``host``. Raises :class:`TargetNotAllowed` before any connection."""
+    def _under_suffix(self, name: str) -> bool:
+        return any(name == suffix or name.endswith("." + suffix) for suffix in self._suffixes)
+
+    def resolve_and_check(  # noqa: PLR0912
+        self, host: str, port: int, *, default_ports: Iterable[int] = ()
+    ) -> list[str]:
+        """Return the pinned addresses for ``host``. Raises :class:`TargetNotAllowed` before any connection.
+
+        ``default_ports`` are the ports the calling provider needs; they apply unless ``allowed_ports`` was set.
+        With neither, every port is denied.
+        """
         denied = TargetNotAllowed("target is not permitted by the allow-list")
         if self.is_empty or not host or not isinstance(host, str):
             raise denied
-        if self._ports is not None and port not in self._ports:
+        ports = self._ports if self._ports is not None else frozenset(default_ports)
+        if isinstance(port, bool) or port not in ports:
             raise denied
         name = _norm_host(host)
         try:
@@ -98,9 +137,9 @@ class TargetPolicy:
             addresses = [literal]
             host_allowed = False
         else:
-            if not self._nets and name not in self._hosts:
-                raise denied  # nothing could allow it; do not even resolve
             host_allowed = name in self._hosts
+            if not host_allowed and not (self._nets and self._under_suffix(name)):
+                raise denied  # nothing could allow it; do not even resolve
             try:
                 resolved = self._resolver(host, port)
             except OSError:

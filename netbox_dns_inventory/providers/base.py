@@ -67,6 +67,7 @@ class ZoneComplete:
 
     serial: int | None
     count: int
+    meta: Mapping[str, Any] = field(default_factory=dict, hash=False)
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,8 @@ class BaseProvider(abc.ABC):
     capabilities: ClassVar[Capability]
     secret_fields: ClassVar[tuple[str, ...]] = ()
     api_version: ClassVar[int] = 1
+    DEFAULT_PORTS: ClassVar[frozenset[int]] = frozenset()
+    """Destination ports the provider may use unless the operator sets ``allowed_ports`` (deny by default)."""
 
     def __init__(
         self,
