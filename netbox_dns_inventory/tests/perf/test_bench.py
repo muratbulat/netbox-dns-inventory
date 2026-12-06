@@ -42,6 +42,8 @@ OUT_DIR = Path(os.environ.get("DNSINV_BENCH_OUT", "/tmp/claude-1000/dnsinv-bench
 PHASE_TIMEOUT = int(os.environ.get("DNSINV_BENCH_PHASE_TIMEOUT", str(90 * 60)))
 SEED = int(os.environ.get("DNSINV_BENCH_SEED", "1"))
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SLOW_STATEMENT_SECONDS = 1.0
+EXPLAIN = os.environ.get("DNSINV_BENCH_EXPLAIN") == "1"
 STAGING_INSERT = 'INSERT INTO "netbox_dns_inventory_syncstagedrecord"'
 
 
@@ -61,16 +63,20 @@ class Counter:
         self.statements = 0
         self.staging_inserts = 0
         self.db_seconds = 0.0
+        self.slowest: list[tuple[float, str, Any]] = []  # the slowest few statements of the current phase
 
     def __call__(self, execute: Callable[..., Any], sql: str, params: Any, many: bool, context: Any) -> Any:
         start = time.perf_counter()
         try:
             return execute(sql, params, many, context)
         finally:
-            self.db_seconds += time.perf_counter() - start
+            elapsed = time.perf_counter() - start
+            self.db_seconds += elapsed
             self.statements += 1
             if sql.startswith(STAGING_INSERT):
                 self.staging_inserts += 1
+            elif elapsed >= SLOW_STATEMENT_SECONDS and not many:
+                self.slowest = sorted([*self.slowest, (elapsed, sql, params)], key=lambda t: -t[0])[:3]
 
     def snapshot(self) -> tuple[int, int, float]:
         return self.statements, self.staging_inserts, self.db_seconds
@@ -182,6 +188,7 @@ class BenchmarkTest(TransactionTestCase):
         reset_ok = reset_peak_rss()
         rss_before = _proc_status("VmRSS")
         self.unit_log = []
+        self.counter.slowest = []
         self.current_phase = name
         s0, i0, d0 = self.counter.snapshot()
         error: str | None = None
@@ -196,6 +203,8 @@ class BenchmarkTest(TransactionTestCase):
             error = f"{type(exc).__name__}: {str(exc)[:300]}"
         seconds = time.perf_counter() - started
         s1, i1, d1 = self.counter.snapshot()
+        slow = self.explain_slowest() if EXPLAIN and error is None else []
+        self.counter.statements, self.counter.staging_inserts, self.counter.db_seconds = s1, i1, d1
         peak = _proc_status("VmHWM") if reset_ok else None
         entry: dict[str, Any] = {
             "seconds": round(seconds, 3),
@@ -209,6 +218,8 @@ class BenchmarkTest(TransactionTestCase):
         }
         if isinstance(value, dict):
             entry["detail"] = value
+        if slow:
+            entry["slow_statements"] = slow
         self.results["phases"][name] = entry
         if units:
             kinds = sorted({u["kind"] for u in self.unit_log})
@@ -221,6 +232,97 @@ class BenchmarkTest(TransactionTestCase):
         if error:
             raise PhaseError(f"{name}: {error}")
         return value
+
+    def explain_slowest(self) -> list[dict[str, Any]]:
+        """EXPLAIN (ANALYZE, BUFFERS) of the slowest statements of the phase, rolled back (opt-in, test database)."""
+        from django.db import transaction  # noqa: PLC0415
+
+        class Rollback(Exception):
+            pass
+
+        out: list[dict[str, Any]] = []
+        for elapsed, sql, params in list(self.counter.slowest):
+            plan: list[str] = []
+            try:
+                with transaction.atomic(), connection.cursor() as cursor:
+                    cursor.execute("EXPLAIN (ANALYZE, BUFFERS) " + sql, params)
+                    plan = [row[0] for row in cursor.fetchall()]
+                    raise Rollback
+            except Rollback:
+                pass
+            except Exception as exc:
+                plan = [f"explain failed: {type(exc).__name__}: {str(exc)[:200]}"]
+            out.append({"seconds": round(elapsed, 3), "sql": sql[:6000], "plan": plan[:150]})
+        return out
+
+    def diagnose_unused(self) -> dict[str, Any]:
+        """Planner statistics and plan of the unused-report query for the largest forward zone, before and after
+        ``ANALYZE`` (opt-in, to investigate a slow report phase)."""
+        from netbox_dns_inventory.models import DNSZone  # noqa: PLC0415
+        from netbox_dns_inventory.reports import unused as unused_module  # noqa: PLC0415
+        from netbox_dns_inventory.reports.settings import get_report_settings  # noqa: PLC0415
+
+        report_settings = get_report_settings()
+        content_types = unused_module._content_types()
+        now = timezone.now()
+        zones = {z.name: z for z in DNSZone.objects.all()}
+        per_zone: list[dict[str, Any]] = []
+
+        def time_zones(label: str) -> None:
+            budget = time.perf_counter() + 240
+            for name, count in sorted(self.sizes_by_zone.items(), key=lambda kv: -kv[1]):
+                if time.perf_counter() > budget:
+                    break
+                zone_params = unused_module._params(zones[name], now, report_settings, content_types)
+                t0 = time.perf_counter()
+                with connection.cursor() as cursor:
+                    cursor.execute(unused_module.SQL_UNUSED, zone_params)
+                    cursor.fetchall()
+                entry = next((e for e in per_zone if e["zone"] == name), None)
+                if entry is None:
+                    entry = {"zone": name, "records": count}
+                    per_zone.append(entry)
+                entry[label] = round(time.perf_counter() - t0, 3)
+
+        # plans first (plan only, no execution), so they show the statistics as they are right after correlation
+        plans: dict[str, list[str]] = {}
+        for name in self.sizes_by_zone:
+            zone_params = unused_module._params(zones[name], now, report_settings, content_types)
+            with connection.cursor() as cursor:
+                cursor.execute("EXPLAIN " + unused_module.SQL_UNUSED, zone_params)
+                plans[name] = [r[0] for r in cursor.fetchall()]
+        top_cost = {n: float(pl[0].split("..")[1].split(" ")[0]) for n, pl in plans.items()}
+        worst = max(top_cost, key=lambda n: top_cost[n])
+        time_zones("seconds_before_analyze")
+        slowest = max(per_zone, key=lambda e: e["seconds_before_analyze"])
+        zone = zones[slowest["zone"]]
+        params = unused_module._params(zone, now, report_settings, content_types)
+        out: dict[str, Any] = {"zone": zone.name, "zone_records": slowest["records"], "per_zone": per_zone}
+
+        def statistics_freshness() -> list[list[Any]]:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT relname, n_live_tup, n_mod_since_analyze, last_analyze IS NOT NULL, "
+                    "last_autoanalyze IS NOT NULL FROM pg_stat_user_tables "
+                    "WHERE relname LIKE 'netbox_dns_inventory\\_%%' ORDER BY relname"
+                )
+                return [list(r) for r in cursor.fetchall()]
+
+        def plan() -> list[str]:
+            with connection.cursor() as cursor:
+                cursor.execute("EXPLAIN " + unused_module.SQL_UNUSED, params)
+                return [r[0] for r in cursor.fetchall()]
+
+        out["freshness_before"] = statistics_freshness()
+        out["plan_before"] = plans[worst][:200]
+        out["plan_cost_before"] = top_cost
+        out["plan_worst_zone"] = worst
+        with connection.cursor() as cursor:
+            cursor.execute("ANALYZE")
+        out["freshness_after"] = statistics_freshness()
+        out["plan_after"] = plan()[:200]
+        time_zones("seconds_after_analyze")
+        return out
 
     def write_results(self) -> None:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -386,6 +488,8 @@ class BenchmarkTest(TransactionTestCase):
             oc_before = object_changes()
             with report_off:
                 self.phase("correlation_recompute", self.recompute, units="correlation")
+            if os.environ.get("DNSINV_BENCH_DIAG") == "1":
+                self.phase("diag_unused_statistics", self.diagnose_unused)
             self.phase("report_unused", lambda: self.reports(unused=True, consistency=False), units="report_unused")
             self.phase(
                 "report_consistency", lambda: self.reports(unused=False, consistency=True), units="report_consistency"
