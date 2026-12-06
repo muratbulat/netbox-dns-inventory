@@ -255,11 +255,12 @@ class SyncRunFilterSet(_InventoryFilterSet):
     mode = django_filters.MultipleChoiceFilter(choices=SyncRunModeChoices)
     status = django_filters.MultipleChoiceFilter(choices=SyncRunStatusChoices)
     source_id = _multi(DNSSource, _("Source (ID)"))
+    approved_by_id = django_filters.ModelMultipleChoiceFilter(queryset=User.objects.all(), label=_("Approved by (ID)"))
     job_id = django_filters.ModelMultipleChoiceFilter(queryset=Job.objects.all(), label=_("Job (ID)"))
 
     class Meta:
         model = SyncRun
-        fields = ("id", "started", "finished", "snapshot_digest")
+        fields = ("id", "started", "finished", "snapshot_digest", "approved_at")
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
@@ -276,7 +277,7 @@ class SourceZoneStateFilterSet(_InventoryFilterSet):
 
     class Meta:
         model = SourceZoneState
-        fields = ("id", "last_serial", "record_count")
+        fields = ("id", "scope", "last_serial", "last_complete_at", "record_count", "skipped_runs")
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
@@ -334,6 +335,7 @@ class DNSRecordFilterSet(AddressFilterMixin, _InventoryFilterSet):
             "standard",
             "first_seen",
             "last_seen",
+            "stale_since",
         )
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
@@ -355,7 +357,7 @@ class DNSRecordSightingFilterSet(_InventoryFilterSet):
 
     class Meta:
         model = DNSRecordSighting
-        fields = ("id", "server", "scope", "first_seen", "last_seen")
+        fields = ("id", "server", "scope", "ttl", "first_seen", "last_seen")
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
@@ -397,9 +399,12 @@ class DNSRecordChangeFilterSet(_InventoryFilterSet):
 
     class Meta:
         model = DNSRecordChange
-        fields = ("id", "server", "at")
+        fields = ("id", "server", "at", "fqdn", "rrtype", "zone_name", "view_name")
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
             return queryset
-        return queryset.filter(Q(rrset__fqdn_ci__icontains=value.strip().lower()) | Q(server__icontains=value))
+        value = value.strip()
+        return queryset.filter(
+            Q(fqdn__icontains=value) | Q(rrset__fqdn_ci__icontains=value.lower()) | Q(server__icontains=value)
+        )

@@ -231,7 +231,7 @@ DNSRecordSightingAPITest = _read_only(
     DNSRecordSighting, ["display", "id", "record", "scope", "server", "source", "url"]
 )
 IPAssociationAPITest = _read_only(IPAssociation, ["address", "display", "id", "state", "url"])
-DNSRecordChangeAPITest = _read_only(DNSRecordChange, ["action", "at", "display", "id", "rrset", "url"])
+DNSRecordChangeAPITest = _read_only(DNSRecordChange, ["action", "at", "display", "fqdn", "id", "rrset", "url"])
 
 
 class InventoryAPIContentTest(APITestCase):

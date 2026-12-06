@@ -309,8 +309,8 @@ class IndexTest(TestCase):
                 self.assertIn(opclass, definitions[name])
         for name in (
             "dnsinv_record_address",
-            "dnsinv_rrset_fqdn_rev",
-            "dnsinv_sighting_src_run",
+            "dnsinv_rrset_fqdn_rev_pat",
+            "dnsinv_sighting_src_scope",
             "dnsinv_sighting_record",
             "dnsinv_ipassoc_ip_address",
             "dnsinv_ipassoc_addr_vrf",

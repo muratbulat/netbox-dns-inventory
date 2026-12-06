@@ -7,17 +7,19 @@ requesting user's object permissions inside NetBox's generic views.
 
 from typing import Any
 
+from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import View
 from extras.ui.panels import CustomFieldsPanel, TagsPanel
 from netbox.ui import layout
 from netbox.ui.panels import CommentsPanel, JSONPanel, ObjectsTablePanel
 from netbox.views import generic
-from utilities.views import ConditionalLoginRequiredMixin, register_model_view
+from utilities.views import ConditionalLoginRequiredMixin, ObjectPermissionRequiredMixin, register_model_view
 
 from . import __version__, filtersets, forms, panels, tables
+from .choices import SyncRunStatusChoices
 from .models import (
     DNSFinding,
     DNSRecord,
@@ -147,6 +149,30 @@ class DNSSourceView(generic.ObjectView):
             ),
         ],
     )
+
+
+@register_model_view(DNSSource, "run_sync", path="sync")
+class DNSSourceRunSyncView(ObjectPermissionRequiredMixin, View):
+    """Queue a synchronization (or dry run) of one source. Requires the ``run_sync`` action on the source."""
+
+    queryset = DNSSource.objects.all()
+
+    def get_required_permission(self) -> str:
+        return "netbox_dns_inventory.run_sync_dnssource"
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        from .sync.jobs import enqueue_sync  # noqa: PLC0415
+
+        source = get_object_or_404(self.queryset, pk=pk)
+        dry_run = request.POST.get("dry_run") in ("1", "true", "on")
+        job = enqueue_sync(source, user=request.user, dry_run=dry_run)
+        if dry_run:
+            messages.success(request, _("Dry run of {source} queued as job {job}.").format(source=source, job=job.pk))
+        else:
+            messages.success(
+                request, _("Synchronization of {source} queued as job {job}.").format(source=source, job=job.pk)
+            )
+        return redirect(source.get_absolute_url())
 
 
 @register_model_view(DNSSource, "add", detail=False)
@@ -413,6 +439,29 @@ class SyncRunView(InventoryObjectView):
             ),
         ],
     )
+
+
+@register_model_view(SyncRun, "approve", path="approve")
+class SyncRunApproveView(ObjectPermissionRequiredMixin, View):
+    """Queue the application of a held run's staged snapshot. Requires the ``approve`` action on sync runs."""
+
+    queryset = SyncRun.objects.all()
+
+    def get_required_permission(self) -> str:
+        return "netbox_dns_inventory.approve_syncrun"
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        from .sync.jobs import enqueue_approval  # noqa: PLC0415
+
+        run = get_object_or_404(self.queryset, pk=pk)
+        if run.status != SyncRunStatusChoices.STATUS_HELD:
+            messages.error(request, _("Only held sync runs can be approved."))
+        else:
+            job = enqueue_approval(run, user=request.user)
+            messages.success(
+                request, _("Approval of sync run {run} queued as job {job}.").format(run=run.pk, job=job.pk)
+            )
+        return redirect(run.get_absolute_url())
 
 
 @register_model_view(SourceZoneState, "list", path="", detail=False)

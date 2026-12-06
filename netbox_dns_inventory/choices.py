@@ -13,6 +13,7 @@ class DNSSourceStatusChoices(ChoiceSet):
     STATUS_OK = "ok"
     STATUS_PARTIAL = "partial"
     STATUS_FAILED = "failed"
+    STATUS_HELD = "held"
     STATUS_DISABLED = "disabled"
 
     CHOICES = [
@@ -20,6 +21,7 @@ class DNSSourceStatusChoices(ChoiceSet):
         (STATUS_OK, _("OK"), "green"),
         (STATUS_PARTIAL, _("Partial"), "orange"),
         (STATUS_FAILED, _("Failed"), "red"),
+        (STATUS_HELD, _("Held"), "yellow"),
         (STATUS_DISABLED, _("Disabled"), "gray"),
     ]
 
@@ -72,6 +74,7 @@ class SyncRunStatusChoices(ChoiceSet):
     STATUS_PARTIAL = "partial"
     STATUS_FAILED = "failed"
     STATUS_HELD = "held"
+    STATUS_SKIPPED = "skipped"
 
     CHOICES = [
         (STATUS_RUNNING, _("Running"), "blue"),
@@ -79,6 +82,7 @@ class SyncRunStatusChoices(ChoiceSet):
         (STATUS_PARTIAL, _("Partial"), "orange"),
         (STATUS_FAILED, _("Failed"), "red"),
         (STATUS_HELD, _("Held"), "yellow"),
+        (STATUS_SKIPPED, _("Skipped"), "gray"),
     ]
 
 

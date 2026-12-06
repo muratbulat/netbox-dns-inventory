@@ -14,10 +14,17 @@ class DNSRecordChange(InventoryModel):
 
     rrset = models.ForeignKey(
         to="netbox_dns_inventory.DNSRRset",
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="changes",
+        blank=True,
+        null=True,
         verbose_name=_("record set"),
     )
+    # Copies of the identifying data, so that the history survives the deletion of the record set or zone.
+    fqdn = models.CharField(verbose_name=_("FQDN"), max_length=1024, blank=True)
+    rrtype = models.PositiveIntegerField(verbose_name=_("record type"), blank=True, null=True)
+    zone_name = models.CharField(verbose_name=_("zone name"), max_length=255, blank=True)
+    view_name = models.CharField(verbose_name=_("view name"), max_length=100, blank=True)
     record = models.ForeignKey(
         to="netbox_dns_inventory.DNSRecord",
         on_delete=models.SET_NULL,
@@ -62,7 +69,7 @@ class DNSRecordChange(InventoryModel):
         )
 
     def __str__(self) -> str:
-        return f"{self.get_action_display()} {self.rrset_id} @ {self.at:%Y-%m-%d %H:%M:%S}"
+        return f"{self.get_action_display()} {self.fqdn or self.rrset_id} @ {self.at:%Y-%m-%d %H:%M:%S}"
 
     def get_action_color(self) -> str | None:
         return choice_color(DNSRecordChangeActionChoices, self.action)

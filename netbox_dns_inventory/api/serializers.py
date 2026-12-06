@@ -254,6 +254,7 @@ class SyncRunSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
     job = JobSerializer(nested=True, allow_null=True)
     mode = ChoiceField(choices=SyncRunModeChoices)
     status = ChoiceField(choices=SyncRunStatusChoices)
+    approved_by = UserSerializer(nested=True, allow_null=True, read_only=True)
 
     class Meta:
         model = SyncRun
@@ -270,6 +271,8 @@ class SyncRunSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "status",
             "counters",
             "snapshot_digest",
+            "approved_by",
+            "approved_at",
         )
         brief_fields = ("id", "url", "display", "source", "status", "started")
 
@@ -289,10 +292,13 @@ class SourceZoneStateSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "display",
             "source",
             "zone",
+            "scope",
             "last_serial",
             "last_complete_run",
+            "last_complete_at",
             "last_attempt_status",
             "record_count",
+            "skipped_runs",
         )
         brief_fields = ("id", "url", "display", "source", "zone")
 
@@ -347,6 +353,7 @@ class DNSRecordSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "standard",
             "first_seen",
             "last_seen",
+            "stale_since",
             "provider_meta",
         )
         brief_fields = ("id", "url", "display", "rrset", "rdata_text", "state")
@@ -368,6 +375,7 @@ class DNSRecordSightingSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "source",
             "server",
             "scope",
+            "ttl",
             "first_seen",
             "last_seen",
             "last_run",
@@ -406,7 +414,7 @@ class IPAssociationSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
 
 
 class DNSRecordChangeSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
-    rrset = DNSRRsetSerializer(nested=True)
+    rrset = DNSRRsetSerializer(nested=True, allow_null=True)
     record = DNSRecordSerializer(nested=True, allow_null=True)
     run = SyncRunSerializer(nested=True, allow_null=True)
     source = DNSSourceSerializer(nested=True, allow_null=True)
@@ -420,6 +428,10 @@ class DNSRecordChangeSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "display_url",
             "display",
             "rrset",
+            "fqdn",
+            "rrtype",
+            "zone_name",
+            "view_name",
             "record",
             "run",
             "source",
@@ -429,4 +441,4 @@ class DNSRecordChangeSerializer(ReadOnlyFieldsMixin, BaseModelSerializer):
             "after",
             "at",
         )
-        brief_fields = ("id", "url", "display", "rrset", "action", "at")
+        brief_fields = ("id", "url", "display", "rrset", "fqdn", "action", "at")

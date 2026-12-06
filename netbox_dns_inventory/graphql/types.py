@@ -105,6 +105,7 @@ class DNSFindingType(NetBoxObjectType):
 @register_type(models.SyncRun, exclude=["job"], filters=SyncRunFilter, pagination=True)
 class SyncRunType(BaseObjectType):
     source: Annotated["DNSSourceType", strawberry.lazy(_HERE)] | None
+    approved_by: Annotated["UserType", strawberry.lazy("users.graphql.types")] | None
 
     @strawberry_django.field
     def display(self) -> str:

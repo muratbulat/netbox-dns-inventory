@@ -157,11 +157,11 @@ class DNSRRset(InventoryModel):
         related_name="rrsets",
         verbose_name=_("zone"),
     )
-    fqdn = models.CharField(verbose_name=_("FQDN"), max_length=255)
-    fqdn_ci = models.CharField(verbose_name=_("FQDN (case-folded)"), max_length=255)
+    fqdn = models.CharField(verbose_name=_("FQDN"), max_length=1024)
+    fqdn_ci = models.CharField(verbose_name=_("FQDN (case-folded)"), max_length=1024)
     fqdn_rev = models.CharField(
         verbose_name=_("FQDN (reversed labels)"),
-        max_length=255,
+        max_length=1024,
         help_text=_("Labels in reverse order, so that everything below a domain is a prefix search."),
     )
     rrtype = models.PositiveIntegerField(verbose_name=_("record type"), help_text=_("Numeric DNS type code."))
@@ -178,7 +178,7 @@ class DNSRRset(InventoryModel):
         indexes = (
             models.Index(fields=("fqdn_ci",), name="dnsinv_rrset_fqdn_ci_pat", opclasses=("text_pattern_ops",)),
             GinIndex(fields=("fqdn_ci",), name="dnsinv_rrset_fqdn_ci_trgm", opclasses=("gin_trgm_ops",)),
-            models.Index(fields=("fqdn_rev",), name="dnsinv_rrset_fqdn_rev"),
+            models.Index(fields=("fqdn_rev",), name="dnsinv_rrset_fqdn_rev_pat", opclasses=("text_pattern_ops",)),
         )
 
     def __str__(self) -> str:
@@ -211,7 +211,7 @@ class DNSRecord(InventoryModel):
     ttl = models.PositiveIntegerField(verbose_name=_("TTL"), blank=True, null=True)
     address = models.GenericIPAddressField(verbose_name=_("address"), blank=True, null=True)
     target_ci = models.CharField(  # noqa: DJ001  (NULL means "no target", distinct from an empty name)
-        verbose_name=_("target (case-folded)"), max_length=255, blank=True, null=True
+        verbose_name=_("target (case-folded)"), max_length=1024, blank=True, null=True
     )
     port = models.PositiveIntegerField(verbose_name=_("port"), blank=True, null=True)
     priority = models.PositiveIntegerField(verbose_name=_("priority"), blank=True, null=True)
@@ -228,6 +228,12 @@ class DNSRecord(InventoryModel):
     )
     first_seen = models.DateTimeField(verbose_name=_("first seen"))
     last_seen = models.DateTimeField(verbose_name=_("last seen"))
+    stale_since = models.DateTimeField(
+        verbose_name=_("stale since"),
+        blank=True,
+        null=True,
+        help_text=_("When the record lost its last sighting or was last seen too long ago."),
+    )
     provider_meta = models.JSONField(verbose_name=_("provider metadata"), default=dict, blank=True)
 
     class Meta:
@@ -276,8 +282,12 @@ class DNSRecordSighting(InventoryModel):
         blank=True,
         help_text=_("Zone scope or view name on the server. Empty means the default scope."),
     )
+    ttl = models.PositiveIntegerField(verbose_name=_("TTL"), blank=True, null=True)
     first_seen = models.DateTimeField(verbose_name=_("first seen"))
-    last_seen = models.DateTimeField(verbose_name=_("last seen"))
+    last_seen = models.DateTimeField(
+        verbose_name=_("last changed"),
+        help_text=_("When the sync engine last wrote this sighting (created or changed)."),
+    )
     last_run = models.ForeignKey(
         to="netbox_dns_inventory.SyncRun",
         on_delete=models.RESTRICT,
@@ -294,9 +304,26 @@ class DNSRecordSighting(InventoryModel):
             models.UniqueConstraint(fields=("record", "source", "server", "scope"), name="dnsinv_unique_sighting"),
         )
         indexes = (
-            models.Index(fields=("source", "last_run"), name="dnsinv_sighting_src_run"),
+            models.Index(fields=("source", "scope"), name="dnsinv_sighting_src_scope"),
             models.Index(fields=("record",), name="dnsinv_sighting_record"),
         )
 
     def __str__(self) -> str:
         return f"{self.record_id} @ {self.server}"
+
+    @property
+    def last_confirmed(self) -> Any:
+        """When this sighting was last confirmed: the last complete snapshot of its source, zone and scope.
+
+        Unchanged sightings are not rewritten on every run, so ``last_seen`` is the time of the last change only.
+        """
+        from netbox_dns_inventory.models.sources import SourceZoneState  # noqa: PLC0415
+
+        state = (
+            SourceZoneState.objects.filter(
+                source_id=self.source_id, zone_id=self.record.rrset.zone_id, scope=self.scope
+            )
+            .only("last_complete_at")
+            .first()
+        )
+        return state.last_complete_at if state else None

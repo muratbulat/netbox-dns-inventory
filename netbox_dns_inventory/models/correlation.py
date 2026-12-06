@@ -21,7 +21,7 @@ class IPAssociation(InventoryModel):
     address = models.GenericIPAddressField(verbose_name=_("address"))
     vrf = models.ForeignKey(
         to="ipam.VRF",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="+",
         blank=True,
         null=True,
