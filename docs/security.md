@@ -29,7 +29,31 @@ a network attacker between workers and sources.
 | Incomplete data causing deletions | A stream without a valid completeness marker, or any exception, means the zone is incomplete and must not be reconciled. |
 | Windows DNS (WinRM) | The provider issues only `Get-DnsServerZone`, `Get-DnsServerZoneScope` and `Get-DnsServerResourceRecord` with named parameters (never script text); the parameters are checked against the JEA role patterns before they are sent and `-ComputerName`/`-CimSession` are never used, so even a compromised worker cannot use the endpoint to write or to pivot. The endpoint runs as a group managed service account that holds only read access (never `DnsAdmins`; no virtual account on domain controllers). Transport: HTTPS (5986) with certificate verification on by default (`ca_bundle` for a private CA; `insecure_skip_verify` is an explicit opt-out that logs a warning), message encryption required on HTTP, no environment proxy. The target is allow-listed, resolved once and pinned: the socket goes to the checked address while the host name is kept for the certificate check and the Kerberos service name, and the runner refuses to connect if that cannot be applied. Kerberos uses the worker's keytab or ticket cache (no password stored); NTLM credentials come from `secret_ref` and are never logged, returned by the API or included in errors. Limits for records, bytes and time apply while converting and stop the remote pipeline. Residual risks: the code uses one private `pypsrp` method to pin the TLS name (version range pinned, tested against the real library); `pypsrp` debug logging prints DNS data (do not enable it); the provider has not been run against a real Windows server. |
 | Untrusted provider packages | Providers loaded through entry points with an unsupported `api_version` major are refused and logged; a provider that fails to load does not stop the others. Entry-point providers run with the worker's privileges, so install only trusted packages. |
+| Reading hidden DNS data through derived models | Sightings, IP associations, change records and records follow the visibility of the records they expose ([ADR-0009](adr/0009-visibility-of-derived-inventory-rows.md), see "Permission model" below). |
+| Forged or leaking findings | Findings are created by the sync engine only; the API and UI change workflow fields only. A finding's target must be a plugin object, an IP address, a prefix, a device or a virtual machine, and is shown only to users who may view it. |
 | TSIG and AXFR exposure | Use a dedicated key limited to the required zones. Address-only transfer ACLs expose data to anyone who can spoof or share that address. Windows DNS has no TSIG: use a dedicated collector address with IPsec, or the offline exporter. |
+
+## Permission model
+
+Every list, detail, REST, GraphQL, export, filter and search path restricts its queryset with
+`restrict(user, 'view')`. DNS data is sensitive per record, so the derived models are restricted together with the
+records they expose: a sighting, IP association or change record is visible only if the user may view its record (and
+record set). Rows whose record was deleted (a change keeps a copy of the FQDN) are visible only to users who are not
+constrained on records.
+
+A user therefore needs the `view` permission on the derived model and on `DNSRecord` and `DNSRRset`. Constraints
+on records and record sets then apply to all of them. Examples (object permissions, JSON constraints):
+
+| Goal | Permissions |
+| --- | --- |
+| Operators see everything | `view` on all inventory models, no constraints. |
+| A team sees one zone's records, sightings, associations and changes | `view` on `DNSRRset` with `{"zone__name_ci": "example.com."}`; `view` on `DNSRecord` with `{"rrset__zone__name_ci": "example.com."}`; `view` on `DNSRecordSighting`, `IPAssociation` and `DNSRecordChange` without constraints. |
+| A team sees one domain tree | `view` on `DNSRRset` with `{"fqdn_ci__endswith": ".example.com."}`; `view` on `DNSRecord` with `{"rrset__fqdn_ci__endswith": ".example.com."}`; the derived models without constraints. |
+| Auditors see sync history but no DNS data | `view` on `SyncRun`, `SourceZoneState` and `DNSSource` only. Change records, sightings and associations stay empty without `view` on records. |
+
+Change-history `before` and `after` documents and the FQDN copy of a change are covered by the same rule. Findings
+(`details`, severity, status) are visible to everyone with `view` on findings; their `details` hold counts and source
+names, never record data. The object a finding is about is shown only to users who may view that object.
 
 ## Supply chain
 
@@ -43,8 +67,10 @@ updates for Actions and Python dependencies.
   auto-escaping and never call `mark_safe` on DNS data; graph labels are set as text, not HTML. Provider error messages
   that quote untrusted text pass through a sanitizer that replaces control characters.
 * **CSV and formula injection.** The CSV importer keeps cells such as `=1+1` or `@SUM(1)` as plain data and never
-  evaluates them. Exports must prefix cells that start with `=`, `+`, `-` or `@` with `'`; this applies to the plugin's
-  CSV exports (a later phase) and should be mentioned to users of NetBox's own export templates.
+  evaluates them. Every table export of the plugin (`?export=table`, buffered or streaming) prefixes cells that start
+  with `=`, `+`, `-`, `@`, a tab or a carriage return with `'`, so a TXT or WINS value such as `=cmd|' /C calc'!A0`
+  is shown as text in a spreadsheet. The REST API and GraphQL return the raw values. Export templates are written by
+  administrators; they are not changed, so review them before use with spreadsheets.
 * **Terminal escapes in logs.** Provider error messages are sanitized; the sync layer (a later phase) must escape control characters in any log line that contains record data.
 
 ## Operator checklist

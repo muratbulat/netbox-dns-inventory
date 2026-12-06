@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Derived inventory rows follow record visibility: sightings, IP associations, change records and records are listed,
+  searched, exported and returned by REST and GraphQL only when the user may view the record and its record set
+  (ADR-0009; permission model in the security page). Existing permission sets for these models also need `view` on
+  records and record sets.
+- Findings cannot be created or forged through the UI or API: only workflow fields are writable, the target type is
+  limited to plugin objects, IP addresses, prefixes, devices and virtual machines, and the target is shown only to
+  users who may view it.
+- Table exports neutralize spreadsheet formulas (cells starting with `=`, `+`, `-`, `@`, tab or carriage return get a
+  leading `'`), for buffered and streaming CSV exports.
+- GraphQL `display` of sync runs and source zone states no longer names the source or zone.
 - Zone-file imports are bounded while parsing (record limit and deadline through a transaction hook), closing a
   `$GENERATE` bypass (quoted or parenthesized ranges); imports default to a 32 MiB cap.
 - AXFR is applied to a bounded zone and aborts at the record and byte limits instead of collecting the whole transfer.
@@ -29,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (keytab or ticket cache) or NTLM, limits enforced while converting and typed errors. Not yet tested against a real
   Windows server (see `docs/providers/windows-dns.md`).
 - Shared JSON-to-record conversion (`providers.json_records`) used by the file import and Windows DNS providers.
+- Read-only Windows DNS exporter and JEA endpoint templates (`exporters/windows`) that produce plugin JSON for the
+  `file_import` provider.
 - Sync engine (`netbox_dns_inventory.sync`, see the Synchronization docs): per (source, zone, scope) units, persistent staging,
   completeness and SOA validation, mass-deletion guard with held runs and approval, set-based reconciliation with a
   constant number of statements per zone and no writes for unchanged data, stale/absent/reappeared handling, TTL per
@@ -45,6 +57,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records
   are skipped and counted in the zone `meta.skipped_types`; TXT strings longer than 255 bytes are split and control
   characters escaped; WINS and WINS-R timeouts and the replicate flag go to the record `meta`; zone scopes carry no serial.
+- GraphQL query fields are prefixed with `dns_` (`dns_zone_group`, `dns_sync_run`, `dns_source_zone_state`,
+  `dns_ip_association` and their `_list` variants).
+- Search filters (`q`, `under`) lower-case and IDNA-encode their input and use trigram and prefix indexes.
+- Zones: the name is validated as a DNS name and `is_reverse` is derived from it; a source's `provider` must be an
+  installed provider (form choices and validation).
+- Detail pages use plugin-owned tags and custom field panels instead of NetBox's `extras.ui.panels`.
 - Migration 0002: staging model, `SyncRun.approved_by`/`approved_at`, `SourceZoneState.scope`/`last_complete_at`/
   `skipped_runs`, `DNSRecord.stale_since`, `DNSRecordSighting.ttl`; change rows keep FQDN, type, zone and view and
   survive record-set deletion; names up to 1024 characters; `fqdn_rev` index with `text_pattern_ops`;
@@ -54,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin skeleton for NetBox 4.7 (`min_version` 4.7.0, `max_version` 4.7.99), base URL `dns-inventory`.
 - Navigation menu and an overview page.
-- Architecture decision records 0001–0005.
+- Architecture decision records 0001–0009.
 - DNS normalization library (`netbox_dns_inventory.normalize`): IDNA 2008 names, RDATA digests, RRset content hash, DNSSEC record policy.
 - Provider framework (`netbox_dns_inventory.providers`): capability flags, typed errors, SSRF target allow-list with address pinning, secret references (`env:` and `file:`), registry with entry-point discovery (`netbox_dns_inventory.providers`), and a core guard that enforces limits and the completeness marker.
 - Read-only `axfr` provider (AXFR with optional TSIG, TSIG-signed SOA serial check) and `file_import` provider (zone files with `$INCLUDE` disabled, CSV, plugin JSON schema v1).

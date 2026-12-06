@@ -104,6 +104,9 @@ class DNSZoneViewSet(NetBoxModelViewSet):
 
 
 class DNSFindingViewSet(NetBoxModelViewSet):
+    """Findings are created by the sync engine: no POST. PATCH/PUT change the workflow fields only."""
+
+    http_method_names = ["get", "put", "patch", "delete", "head", "options"]
     queryset = DNSFinding.objects.all()
     serializer_class = serializers.DNSFindingSerializer
     filterset_class = filtersets.DNSFindingFilterSet

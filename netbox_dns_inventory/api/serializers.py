@@ -10,7 +10,6 @@ Binary digests are exposed as lower-case hexadecimal strings.
 from typing import Any
 
 from core.api.serializers import JobSerializer
-from core.models import ObjectType
 from extras.api.serializers import TagSerializer
 from ipam.api.serializers import IPAddressSerializer, PrefixSerializer, VRFSerializer
 from netbox.api.fields import ChoiceField, ContentTypeField
@@ -52,6 +51,7 @@ from netbox_dns_inventory.models import (
     SyncRun,
     ZoneGroup,
 )
+from netbox_dns_inventory.visibility import can_view_object
 
 __all__ = (
     "DNSFindingSerializer",
@@ -202,15 +202,29 @@ class DNSZoneSerializer(NetBoxModelSerializer):
             "last_updated",
         )
         brief_fields = ("id", "url", "display", "name", "view", "kind")
-        read_only_fields = ("name_ci",)
+        read_only_fields = ("name_ci", "is_reverse")
+
+
+class ViewableGFKSerializerField(GFKSerializerField):
+    """Nested representation of a generic relation, or ``None`` when the user may not view the target (F5)."""
+
+    def to_representation(self, instance: Any, **kwargs: Any) -> Any:
+        if instance is None or not can_view_object(self.context["request"].user, instance):
+            return None
+        return super().to_representation(instance, **kwargs)
 
 
 class DNSFindingSerializer(NetBoxModelSerializer):
-    severity = ChoiceField(choices=DNSFindingSeverityChoices, required=False)
+    """
+    Findings are created by the sync engine. Only the workflow fields (status, assignee, suppression, acknowledgement
+    comment, tags, custom fields) can be written; everything that was detected is read-only.
+    """
+
+    severity = ChoiceField(choices=DNSFindingSeverityChoices, read_only=True)
     status = ChoiceField(choices=DNSFindingStatusChoices, required=False)
-    object_type = ContentTypeField(queryset=ObjectType.objects.all(), required=False, allow_null=True)
-    object = GFKSerializerField(read_only=True, allow_missing_serializer=True)
-    view = DNSViewSerializer(nested=True, required=False, allow_null=True)
+    object_type = ContentTypeField(read_only=True)
+    object = ViewableGFKSerializerField(read_only=True, allow_missing_serializer=True)
+    view = DNSViewSerializer(nested=True, read_only=True)
     assigned_to = UserSerializer(nested=True, required=False, allow_null=True)
 
     class Meta:
@@ -242,6 +256,19 @@ class DNSFindingSerializer(NetBoxModelSerializer):
             "last_updated",
         )
         brief_fields = ("id", "url", "display", "kind", "severity", "status")
+        read_only_fields = (
+            "kind",
+            "reason_code",
+            "severity",
+            "score",
+            "object_type",
+            "object_id",
+            "view",
+            "fingerprint",
+            "details",
+            "first_seen",
+            "last_seen",
+        )
 
 
 #

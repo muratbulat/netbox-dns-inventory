@@ -112,3 +112,16 @@ def make_finding(**kwargs: Any) -> DNSFinding:
     kwargs.setdefault("first_seen", NOW)
     kwargs.setdefault("last_seen", NOW)
     return DNSFinding.objects.create(**kwargs)
+
+
+class LinkedViewPermissionsMixin:
+    """
+    Derived inventory rows are visible only together with the records they expose, so tests of the derived models
+    also grant the view permission on the linked models (unconstrained, which hides nothing).
+    """
+
+    linked_view_models: tuple[str, ...] = ("dnsrecord", "dnsrrset")
+
+    def setUp(self) -> None:
+        super().setUp()  # type: ignore[misc]
+        self.add_permissions(*(f"netbox_dns_inventory.view_{model}" for model in self.linked_view_models))

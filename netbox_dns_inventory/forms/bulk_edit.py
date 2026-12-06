@@ -13,7 +13,6 @@ from utilities.forms.rendering import FieldSet
 from utilities.forms.widgets import BulkEditNullBooleanSelect, DateTimePicker
 
 from netbox_dns_inventory.choices import (
-    DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
     DNSViewKindChoices,
     DNSZoneKindChoices,
@@ -73,23 +72,19 @@ class DNSZoneBulkEditForm(NetBoxModelBulkEditForm):
     view = DynamicModelChoiceField(queryset=DNSView.objects.all(), required=False, label=_("View"))
     kind = forms.ChoiceField(label=_("Kind"), choices=add_blank_choice(DNSZoneKindChoices), required=False)
     group = DynamicModelChoiceField(queryset=ZoneGroup.objects.all(), required=False, label=_("Zone group"))
-    is_reverse = forms.NullBooleanField(label=_("Reverse zone"), required=False, widget=BulkEditNullBooleanSelect)
     dnssec_signed = forms.NullBooleanField(label=_("DNSSEC signed"), required=False, widget=BulkEditNullBooleanSelect)
 
     model = DNSZone
-    fieldsets = (FieldSet("view", "kind", "group", "is_reverse", "dnssec_signed"),)
+    fieldsets = (FieldSet("view", "kind", "group", "dnssec_signed"),)
     nullable_fields = ("group",)
 
 
 class DNSFindingBulkEditForm(NetBoxModelBulkEditForm):
-    severity = forms.ChoiceField(
-        label=_("Severity"), choices=add_blank_choice(DNSFindingSeverityChoices), required=False
-    )
     status = forms.ChoiceField(label=_("Status"), choices=add_blank_choice(DNSFindingStatusChoices), required=False)
     assigned_to = DynamicModelChoiceField(queryset=User.objects.all(), required=False, label=_("Assigned to"))
     suppressed_until = forms.DateTimeField(label=_("Suppressed until"), required=False, widget=DateTimePicker())
     ack_comment = forms.CharField(label=_("Acknowledgement comment"), required=False, widget=forms.Textarea)
 
     model = DNSFinding
-    fieldsets = (FieldSet("severity", "status", "assigned_to", "suppressed_until", "ack_comment"),)
+    fieldsets = (FieldSet("status", "assigned_to", "suppressed_until", "ack_comment"),)
     nullable_fields = ("assigned_to", "suppressed_until", "ack_comment")

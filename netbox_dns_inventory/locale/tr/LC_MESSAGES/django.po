@@ -1055,3 +1055,36 @@ msgstr "Önce"
 
 msgid "After"
 msgstr "Sonra"
+
+msgid "An object ID needs an object type."
+msgstr "Bir nesne kimliği için nesne türü gerekir."
+
+msgid "An object type needs an object ID."
+msgstr "Bir nesne türü için nesne kimliği gerekir."
+
+msgid "Findings cannot refer to objects of this type."
+msgstr "Bulgular bu türdeki nesnelere başvuramaz."
+
+msgid "The referenced object does not exist."
+msgstr "Başvurulan nesne mevcut değil."
+
+msgid "This is not a valid DNS zone name."
+msgstr "Bu geçerli bir DNS bölge adı değil."
+
+msgid "Unknown provider. Install the provider or pick an available one."
+msgstr "Bilinmeyen sağlayıcı. Sağlayıcıyı kurun veya kullanılabilir birini seçin."
+
+msgid "hidden"
+msgstr "gizli"
+
+msgid "Tags"
+msgstr "Etiketler"
+
+msgid "Custom fields"
+msgstr "Özel alanlar"
+
+msgid "No tags assigned"
+msgstr "Etiket atanmamış"
+
+msgid "Findings are created by synchronizations; import can only update them (id column)."
+msgstr "Bulgular eşitlemelerle oluşturulur; içe aktarma yalnızca mevcut bulguları güncelleyebilir (id sütunu)."

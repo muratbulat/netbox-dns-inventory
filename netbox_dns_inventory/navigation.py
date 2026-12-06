@@ -65,7 +65,7 @@ menu = PluginMenu(
             _("Activity"),
             (
                 _item("dnsrecordchange", _("Record changes")),
-                _item("dnsfinding", _("Findings"), add=True),
+                _item("dnsfinding", _("Findings")),
             ),
         ),
     ),
