@@ -13,7 +13,7 @@ $(shell mkdir -p $(dir $(SCRATCH)))
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || echo 315532800)
 export SOURCE_DATE_EPOCH
 
-.PHONY: lint format typecheck test docs i18n openapi build check-dist check-manifest sbom reproducible release-checks pre-commit clean
+.PHONY: lint format typecheck test docs i18n openapi build check-dist check-manifest sbom reproducible release-checks pre-commit clean bench
 lint:
 	$(BIN)ruff check .
 	$(BIN)ruff format --check .
@@ -77,3 +77,8 @@ pre-commit:
 
 clean:
 	rm -rf *.egg-info dist build .build site .coverage* htmlcov
+
+# Opt-in benchmark (10k to 1M records, one fresh test database per size); see docs/benchmarks.md.
+# Example: make bench DNSINV_BENCH_SIZES=10000,50000
+bench:
+	tests/perf/run_bench.sh

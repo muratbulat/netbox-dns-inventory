@@ -53,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- Benchmark suite (Phase 7): a deterministic synthetic dataset generator (`tests/fixtures/generate.py`, reserved names
+  and addresses only), an opt-in harness for 10k to 1M records (`make bench`, `DNSINV_BENCH=1`) and the measured
+  results with hardware and versions in `docs/benchmarks.md`.
 - Documentation: installation guide (with a first AXFR source and a file import), complete settings reference with
   types and defaults, operator runbook (scheduling, held runs, replica divergence, stale and absent records,
   re-correlation, retention, troubleshooting by symptom, logging, backup and restore, upgrade procedure), REST and
