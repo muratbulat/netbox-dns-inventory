@@ -561,3 +561,30 @@ def test_guard_accepts_file_import_stream() -> None:
     p = provider("zone", ZONE_TEXT)
     items = list(guarded_fetch(p, ViewRef("default"), ZoneRef("example.test.")))
     assert items[-1].count == 6  # type: ignore[union-attr]
+
+
+def test_plugin_json_accepts_zone_meta_from_windows_exporter() -> None:
+    doc = {
+        "schema": "netbox-dns-inventory/v1",
+        "generated": "2026-12-06T10:00:00+00:00",
+        "source": {"server": "dns1.internal.example", "provider": "windows_dns_exporter"},
+        "views": [
+            {
+                "name": "default",
+                "zones": [
+                    {
+                        "name": "example.test.",
+                        "serial": 1,
+                        "kind": "primary",
+                        "scope": None,
+                        "dynamic_update": True,
+                        "meta": {"is_ds_integrated": True, "replication_scope": "Domain", "is_reverse": False},
+                        "records": [],
+                    }
+                ],
+            }
+        ],
+    }
+    assert validate_plugin_json(doc) == []
+    doc["views"][0]["zones"][0]["meta"] = "not-an-object"  # type: ignore[index]
+    assert any("meta" in err for err in validate_plugin_json(doc))

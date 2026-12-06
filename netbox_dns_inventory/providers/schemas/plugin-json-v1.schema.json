@@ -37,6 +37,7 @@
                 "kind": { "type": ["string", "null"], "maxLength": 255 },
                 "scope": { "type": ["string", "null"], "maxLength": 255 },
                 "dynamic_update": { "type": ["boolean", "null"] },
+                "meta": { "type": "object" },
                 "records": {
                   "type": "array",
                   "items": {

@@ -68,6 +68,7 @@ errors with a path.
 | `zone.kind` | string or null | no | for example `primary`, `secondary`, `stub`, `forwarder` |
 | `zone.scope` | string or null | no | Windows zone scope; zones with the same name and different scopes are distinct |
 | `zone.dynamic_update` | boolean or null | no | |
+| `zone.meta` | object | no | provider metadata about the zone, e.g. Windows `is_ds_integrated`, `replication_scope`, `is_reverse` (same depth limit as record `meta`) |
 | `zone.records[]` | array | yes | |
 | `record.name` | string | yes | owner name, not empty, up to 1024 characters |
 | `record.type` | string | yes | a DNS record type mnemonic (or `TYPEnnn`); case-insensitive, stored upper-case |

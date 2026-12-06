@@ -24,7 +24,7 @@ MAX_META_DEPTH = 8
 _TOP = {"schema", "generated", "source", "views"}
 _SOURCE = {"server", "provider"}
 _VIEW = {"name", "zones"}
-_ZONE = {"name", "serial", "kind", "scope", "dynamic_update", "records"}
+_ZONE = {"name", "serial", "kind", "scope", "dynamic_update", "meta", "records"}
 _RECORD = {"name", "type", "ttl", "data", "timestamp", "meta"}
 
 
@@ -144,6 +144,11 @@ def _check_zone(c: _Collector, path: str, zone: object, max_records: int, seen: 
     dyn = zone.get("dynamic_update")
     if dyn is not None and not isinstance(dyn, bool):
         c.add(f"{path}.dynamic_update", "must be null or a boolean")
+    if "meta" in zone:
+        if isinstance(zone["meta"], dict):
+            _check_meta(c, f"{path}.meta", zone["meta"])
+        else:
+            c.add(f"{path}.meta", "must be an object")
     records = zone.get("records")
     if records is None:
         return
