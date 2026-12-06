@@ -17,7 +17,7 @@ a network attacker between workers and sources.
 | Threat | Control |
 | --- | --- |
 | Providers changing DNS data | Providers are read-only. The AXFR provider uses only AXFR and SOA queries; there is no UPDATE or NOTIFY code path, and the provider contract tests check the provider modules for such operations. |
-| SSRF and unauthorized outbound connections | `TargetPolicy`: an allow-list of host names, IPs and CIDRs that is empty by default (deny everything). The check runs before any connection; a denied target raises `TargetNotAllowed` with a generic message, so it cannot be used to scan the network. Ports are deny-by-default: each provider declares `DEFAULT_PORTS` (AXFR: 53) and the setting `allowed_ports` replaces them. A host name is resolved only if it is listed or lies under an operator-configured `allowed_target_suffixes` entry, so user input cannot trigger arbitrary lookups. Loopback, link-local, multicast, unspecified, reserved, "this network" (0.0.0.0/8), carrier-grade NAT (100.64.0.0/10), site-local, NAT64, 6to4, Teredo addresses and the cloud metadata endpoints (169.254.169.254, 168.63.129.16, fd00:ec2::254) need an explicit IP or CIDR entry. |
+| SSRF and unauthorized outbound connections | `TargetPolicy`: an allow-list of host names, IPs and CIDRs that is empty by default (deny everything). The check runs before any connection; a denied target raises `TargetNotAllowed` with a generic message, so it cannot be used to scan the network. Ports are deny-by-default: each provider declares `DEFAULT_PORTS` (AXFR: 53, Windows DNS: 5986 and 5985) and the setting `allowed_ports` replaces them. A host name is resolved only if it is listed or lies under an operator-configured `allowed_target_suffixes` entry, so user input cannot trigger arbitrary lookups. Loopback, link-local, multicast, unspecified, reserved, "this network" (0.0.0.0/8), carrier-grade NAT (100.64.0.0/10), site-local, NAT64, 6to4, Teredo addresses and the cloud metadata endpoints (169.254.169.254, 168.63.129.16, fd00:ec2::254) need an explicit IP or CIDR entry. |
 | DNS rebinding | The host is resolved once per check, every resolved address is verified, and the provider connects to those pinned addresses without resolving again. |
 | Secret reference abuse | A `secret_ref` is restricted deny-by-default ([ADR-0008](adr/0008-secret-reference-restrictions.md)): `env:` names must start with `secret_env_prefix` (default `DNSINV_`), `file:` paths must resolve (realpath) inside one of `secret_dirs` (default none, so files are denied). The model validator and `resolve_secret_ref` enforce the same policy. Every resolution failure returns one generic error, so a user cannot probe which variables or files exist or how large they are; details go to the server-side debug log without the value. |
 | Credential leakage | Secrets are referenced as `env:NAME` or `file:/absolute/path` and wrapped in `Secret` (`repr` and `str` are `***`). Errors and provider log output are scrubbed of known secret values; error messages built from dnspython or socket errors are generic. Secret files must be regular files, at most 64 KiB, and the final path component must not be a symbolic link (`O_NOFOLLOW` covers only that component; the `secret_dirs` real-path check covers the rest of the path); they are opened non-blocking so a FIFO cannot stall a worker; a world-readable file triggers a warning. Configuration keys such as `tsig_key`, `key`, `pwd`, `passphrase`, `auth`, `bearer`, `psk` and `keytab`, and base64 key material under key-like names, are rejected in `config`; nesting deeper than 8 levels is refused. Planned: encrypted storage and write-only API fields. |
@@ -27,8 +27,33 @@ a network attacker between workers and sources.
 | Resource exhaustion | Limits for records, bytes and wall time per zone, enforced by `guarded_fetch` and not left to providers; per-request timeouts. AXFR is applied through a bounded zone: the record count and byte budget are checked for every rdataset before it is stored, so a hostile server is cut off after the message that crosses the limit; the lifetime limit applies to the whole transfer. Residual risk: one DNS message is at most 64 KiB, and a server that sends only empty messages is bounded by the lifetime only. Zone-file and JSON parsing cannot be interrupted inside dnspython and `json.loads`; their memory is bounded by the byte cap and their duration is checked between phases and every 1024 records. |
 | Record integrity | The guard rejects records whose owner is outside the zone and clamps TTLs above 2^31-1 to 0 (RFC 2181 section 8). Zone names in JSON and CSV are canonicalized, so `example.test` and `Example.Test.` are one zone. |
 | Incomplete data causing deletions | A stream without a valid completeness marker, or any exception, means the zone is incomplete and must not be reconciled. |
+| Windows DNS (WinRM) | The provider issues only `Get-DnsServerZone`, `Get-DnsServerZoneScope` and `Get-DnsServerResourceRecord` with named parameters (never script text); the parameters are checked against the JEA role patterns before they are sent and `-ComputerName`/`-CimSession` are never used, so even a compromised worker cannot use the endpoint to write or to pivot. The endpoint runs as a group managed service account that holds only read access (never `DnsAdmins`; no virtual account on domain controllers). Transport: HTTPS (5986) with certificate verification on by default (`ca_bundle` for a private CA; `insecure_skip_verify` is an explicit opt-out that logs a warning), message encryption required on HTTP, no environment proxy. The target is allow-listed, resolved once and pinned: the socket goes to the checked address while the host name is kept for the certificate check and the Kerberos service name, and the runner refuses to connect if that cannot be applied. Kerberos uses the worker's keytab or ticket cache (no password stored); NTLM credentials come from `secret_ref` and are never logged, returned by the API or included in errors. Limits for records, bytes and time apply while converting and stop the remote pipeline. Residual risks: the code uses one private `pypsrp` method to pin the TLS name (version range pinned, tested against the real library); `pypsrp` debug logging prints DNS data (do not enable it); the provider has not been run against a real Windows server. |
 | Untrusted provider packages | Providers loaded through entry points with an unsupported `api_version` major are refused and logged; a provider that fails to load does not stop the others. Entry-point providers run with the worker's privileges, so install only trusted packages. |
+| Reading hidden DNS data through derived models | Sightings, IP associations, change records and records follow the visibility of the records they expose ([ADR-0009](adr/0009-visibility-of-derived-inventory-rows.md), see "Permission model" below). |
+| Forged or leaking findings | Findings are created by the sync engine only; the API and UI change workflow fields only. A finding's target must be a plugin object, an IP address, a prefix, a device or a virtual machine, and is shown only to users who may view it. |
 | TSIG and AXFR exposure | Use a dedicated key limited to the required zones. Address-only transfer ACLs expose data to anyone who can spoof or share that address. Windows DNS has no TSIG: use a dedicated collector address with IPsec, or the offline exporter. |
+
+## Permission model
+
+Every list, detail, REST, GraphQL, export, filter and search path restricts its queryset with
+`restrict(user, 'view')`. DNS data is sensitive per record, so the derived models are restricted together with the
+records they expose: a sighting, IP association or change record is visible only if the user may view its record (and
+record set). Rows whose record was deleted (a change keeps a copy of the FQDN) are visible only to users who are not
+constrained on records.
+
+A user therefore needs the `view` permission on the derived model and on `DNSRecord` and `DNSRRset`. Constraints
+on records and record sets then apply to all of them. Examples (object permissions, JSON constraints):
+
+| Goal | Permissions |
+| --- | --- |
+| Operators see everything | `view` on all inventory models, no constraints. |
+| A team sees one zone's records, sightings, associations and changes | `view` on `DNSRRset` with `{"zone__name_ci": "example.com."}`; `view` on `DNSRecord` with `{"rrset__zone__name_ci": "example.com."}`; `view` on `DNSRecordSighting`, `IPAssociation` and `DNSRecordChange` without constraints. |
+| A team sees one domain tree | `view` on `DNSRRset` with `{"fqdn_ci__endswith": ".example.com."}`; `view` on `DNSRecord` with `{"rrset__fqdn_ci__endswith": ".example.com."}`; the derived models without constraints. |
+| Auditors see sync history but no DNS data | `view` on `SyncRun`, `SourceZoneState` and `DNSSource` only. Change records, sightings and associations stay empty without `view` on records. |
+
+Change-history `before` and `after` documents and the FQDN copy of a change are covered by the same rule. Findings
+(`details`, severity, status) are visible to everyone with `view` on findings; their `details` hold counts and source
+names, never record data. The object a finding is about is shown only to users who may view that object.
 
 ## Supply chain
 
@@ -42,8 +67,10 @@ updates for Actions and Python dependencies.
   auto-escaping and never call `mark_safe` on DNS data; graph labels are set as text, not HTML. Provider error messages
   that quote untrusted text pass through a sanitizer that replaces control characters.
 * **CSV and formula injection.** The CSV importer keeps cells such as `=1+1` or `@SUM(1)` as plain data and never
-  evaluates them. Exports must prefix cells that start with `=`, `+`, `-` or `@` with `'`; this applies to the plugin's
-  CSV exports (a later phase) and should be mentioned to users of NetBox's own export templates.
+  evaluates them. Every table export of the plugin (`?export=table`, buffered or streaming) prefixes cells that start
+  with `=`, `+`, `-`, `@`, a tab or a carriage return with `'`, so a TXT or WINS value such as `=cmd|' /C calc'!A0`
+  is shown as text in a spreadsheet. The REST API and GraphQL return the raw values. Export templates are written by
+  administrators; they are not changed, so review them before use with spreadsheets.
 * **Terminal escapes in logs.** Provider error messages are sanitized; the sync layer (a later phase) must escape control characters in any log line that contains record data.
 
 ## Operator checklist

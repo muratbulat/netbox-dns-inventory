@@ -15,12 +15,14 @@ nav:
       - adr/0006-change-logging-of-sync-owned-models.md
       - adr/0007-persistent-staging-and-held-runs.md
       - adr/0008-secret-reference-restrictions.md
+      - adr/0009-visibility-of-derived-inventory-rows.md
   - Design notes:
       - design/0001-phase-1-data-model.md
   - Normalization library: normalization.md
   - Providers:
       - providers/index.md
       - providers/axfr.md
+      - providers/windows-dns.md
       - providers/file-import.md
       - providers/json-schema-v1.md
   - Security: security.md

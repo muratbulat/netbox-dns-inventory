@@ -1,7 +1,11 @@
 """Data-quality findings."""
 
+from typing import Any
+
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -10,7 +14,27 @@ from netbox.models import NetBoxModel
 from netbox_dns_inventory.choices import DNSFindingSeverityChoices, DNSFindingStatusChoices
 from netbox_dns_inventory.models.base import choice_color
 
-__all__ = ("DNSFinding",)
+__all__ = ("FINDING_OBJECT_TARGETS", "DNSFinding", "finding_object_types")
+
+# Objects a finding may point at: every model of this plugin plus the NetBox objects the correlation reports on.
+# (app label, model name); a finding that points anywhere else is rejected.
+FINDING_OBJECT_TARGETS = (
+    ("ipam", "ipaddress"),
+    ("ipam", "prefix"),
+    ("dcim", "device"),
+    ("virtualization", "virtualmachine"),
+)
+PLUGIN_APP_LABEL = "netbox_dns_inventory"
+
+
+def finding_object_types() -> Any:
+    """Queryset of the content types a finding may point at."""
+    from django.db.models import Q  # noqa: PLC0415
+
+    query = Q(app_label=PLUGIN_APP_LABEL)
+    for app_label, model in FINDING_OBJECT_TARGETS:
+        query |= Q(app_label=app_label, model=model)
+    return ContentType.objects.filter(query)
 
 
 class DNSFinding(NetBoxModel):
@@ -85,6 +109,24 @@ class DNSFinding(NetBoxModel):
 
     def get_absolute_url(self) -> str:
         return str(reverse("plugins:netbox_dns_inventory:dnsfinding", args=[self.pk]))
+
+    def clean(self) -> None:
+        self._validate_object()
+        super().clean()
+
+    def _validate_object(self) -> None:
+        if self.object_type_id is None:
+            if self.object_id is not None:
+                raise ValidationError({"object_id": _("An object ID needs an object type.")})
+            return
+        if not finding_object_types().filter(pk=self.object_type_id).exists():
+            raise ValidationError({"object_type": _("Findings cannot refer to objects of this type.")})
+        if self.object_id is None:
+            raise ValidationError({"object_id": _("An object type needs an object ID.")})
+        # An existing finding keeps pointing at an object that was deleted since; only a new finding must hit one.
+        model = self.object_type.model_class()
+        if self._state.adding and (model is None or not model._default_manager.filter(pk=self.object_id).exists()):
+            raise ValidationError({"object_id": _("The referenced object does not exist.")})
 
     def get_severity_color(self) -> str | None:
         return choice_color(DNSFindingSeverityChoices, self.severity)

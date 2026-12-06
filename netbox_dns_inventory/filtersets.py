@@ -23,6 +23,7 @@ from users.models import User
 from utilities.filters import MultiValueCharFilter, MultiValueContentTypeFilter
 from utilities.filtersets import register_filterset
 
+from . import normalize
 from .choices import (
     DNSFindingSeverityChoices,
     DNSFindingStatusChoices,
@@ -112,6 +113,26 @@ class AddressFilterMixin(django_filters.FilterSet):
         return queryset.filter(_ContainedBy("address", cidr))
 
 
+def _fqdn_fragment(value: str) -> str:
+    """
+    Lower-case, IDNA-encoded search fragment for the case-folded name columns (``fqdn_ci``, ``target_ci``, ``name_ci``).
+
+    The columns hold lower-case A-labels, so a plain ``contains`` (served by the trigram index) finds what an
+    ``UPPER(col) LIKE UPPER(...)`` search would. Partial input such as ``ww`` or ``-a`` is not a valid name; it is
+    lower-cased and its non-ASCII labels are encoded one by one instead. The trailing dot of a normalized name is
+    dropped unless the user typed it, so that ``example`` still matches ``www.example.com.``.
+    """
+    text = value.strip().lower()
+    try:
+        name = normalize.fqdn_ci(text)
+    except normalize.NormalizationError:
+        try:
+            return text.encode("idna").decode("ascii")
+        except UnicodeError:
+            return text
+    return name if text.endswith(".") else name[:-1]
+
+
 def _multi(model: Any, label: Any, field_name: str | None = None) -> django_filters.ModelMultipleChoiceFilter:
     kwargs: dict[str, Any] = {"queryset": model.objects.all(), "label": label}
     if field_name:
@@ -198,7 +219,7 @@ class DNSZoneFilterSet(NetBoxModelFilterSet):
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
             return queryset
-        return queryset.filter(name_ci__icontains=value.strip().lower())
+        return queryset.filter(name_ci__contains=_fqdn_fragment(value))
 
 
 @register_filterset
@@ -282,7 +303,7 @@ class SourceZoneStateFilterSet(_InventoryFilterSet):
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
             return queryset
-        return queryset.filter(Q(source__name__icontains=value) | Q(zone__name_ci__icontains=value.strip().lower()))
+        return queryset.filter(Q(source__name__icontains=value) | Q(zone__name_ci__contains=_fqdn_fragment(value)))
 
 
 @register_filterset
@@ -300,14 +321,18 @@ class DNSRRsetFilterSet(_InventoryFilterSet):
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         if not value.strip():
             return queryset
-        return queryset.filter(fqdn_ci__icontains=value.strip().lower())
+        return queryset.filter(fqdn_ci__contains=_fqdn_fragment(value))
 
     def filter_under(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
-        labels = [label for label in value.strip().lower().strip(".").split(".") if label]
-        if not labels:
+        if not value.strip():
             return queryset
-        prefix = ".".join(reversed(labels))
-        # fqdn_rev has no trailing dot: "com.example" matches "com.example" and "com.example.www".
+        try:
+            prefix = normalize.fqdn_rev(value.strip())
+        except normalize.NormalizationError:
+            return queryset.none()
+        if not prefix:  # the root: everything
+            return queryset
+        # fqdn_rev has no trailing dot: "com.example" matches "com.example" and "com.example.www" (prefix index).
         return queryset.filter(Q(fqdn_rev=prefix) | Q(fqdn_rev__startswith=f"{prefix}."))
 
 
@@ -342,10 +367,9 @@ class DNSRecordFilterSet(AddressFilterMixin, _InventoryFilterSet):
         value = value.strip()
         if not value:
             return queryset
+        fragment = _fqdn_fragment(value)
         return queryset.filter(
-            Q(rdata_text__icontains=value)
-            | Q(target_ci__icontains=value.lower())
-            | Q(rrset__fqdn_ci__icontains=value.lower())
+            Q(rdata_text__icontains=value) | Q(target_ci__contains=fragment) | Q(rrset__fqdn_ci__contains=fragment)
         )
 
 
@@ -385,7 +409,7 @@ class IPAssociationFilterSet(AddressFilterMixin, _InventoryFilterSet):
         return queryset.filter(
             Q(reason__icontains=value)
             | Q(record__rdata_text__icontains=value)
-            | Q(record__rrset__fqdn_ci__icontains=value.lower())
+            | Q(record__rrset__fqdn_ci__contains=_fqdn_fragment(value))
         )
 
 
@@ -406,5 +430,5 @@ class DNSRecordChangeFilterSet(_InventoryFilterSet):
             return queryset
         value = value.strip()
         return queryset.filter(
-            Q(fqdn__icontains=value) | Q(rrset__fqdn_ci__icontains=value.lower()) | Q(server__icontains=value)
+            Q(fqdn__icontains=value) | Q(rrset__fqdn_ci__contains=_fqdn_fragment(value)) | Q(server__icontains=value)
         )

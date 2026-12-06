@@ -70,7 +70,7 @@ jobs:
         with:
           python-version: "3.12"
       # Installs the package's own dependencies (dnspython[idna]) from pyproject.toml; NetBox is stubbed by the tests.
-      - run: pip install -e . "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
+      - run: pip install -e ".[windows]" "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
       - name: Unit tests with coverage
         run: pytest tests/unit --cov=netbox_dns_inventory.normalize --cov=netbox_dns_inventory.providers
       - name: Coverage gates (unit tests only; integration tests need DNS containers)

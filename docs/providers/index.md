@@ -7,6 +7,7 @@ the database, and they never write to a DNS server. The core normalizes and reco
 | Provider | Key | Capabilities | Use |
 | --- | --- | --- | --- |
 | [AXFR](axfr.md) | `axfr` | `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `SERIAL` | BIND, Knot, NSD and other servers that allow zone transfers |
+| [Windows DNS](windows-dns.md) | `windows_dns` | `ZONE_ENUMERATION`, `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `SERIAL`, `ZONE_SCOPES` | Windows Server DNS over WinRM and a JEA endpoint (optional extra `windows`; not yet tested on a real server) |
 | [File import](file-import.md) | `file_import` | `OFFLINE_IMPORT`, `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `VIEWS`, `ZONE_SCOPES` | Zone files, [plugin JSON](json-schema-v1.md), CSV |
 
 ## Interface
@@ -97,7 +98,7 @@ default, which denies everything. Entries are host names, exact IPs or CIDRs:
 * A host name entry allows that exact name. The host is resolved once, every resolved address is checked, and the
   provider connects to the returned addresses (pinning). It never resolves the name again, so DNS rebinding cannot
   redirect the connection.
-* Ports are deny-by-default. Each provider exposes `DEFAULT_PORTS` (AXFR: `{53}`) and passes them to the check;
+* Ports are deny-by-default. Each provider exposes `DEFAULT_PORTS` (AXFR: `{53}`, Windows DNS: `{5986, 5985}`) and passes them to the check;
   the setting `allowed_ports` replaces them.
 * A host name is resolved only if it is on the host allow-list or under an `allowed_target_suffixes` entry;
   otherwise it is denied without a lookup.

@@ -1,12 +1,18 @@
 """Model, constraint, index and validator tests."""
 
+import uuid
+from collections.abc import Callable
+from typing import Any
+
 from core.models import ObjectChange, ObjectType
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError, RestrictedError
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from ipam.models import VRF, IPAddress
+from netbox.context_managers import event_tracking
 from netbox.models.features import ChangeLoggingMixin
+from users.models import User
 from utilities.querysets import RestrictedQuerySet
 
 from netbox_dns_inventory import models
@@ -25,6 +31,7 @@ from netbox_dns_inventory.models import (
 from netbox_dns_inventory.validators import validate_non_secret_config, validate_secret_ref
 
 from .helpers import (
+    NOW,
     digest,
     make_association,
     make_change,
@@ -65,13 +72,36 @@ class ModelKindTest(TestCase):
                 self.assertTrue(issubclass(model, ChangeLoggingMixin))
                 self.assertIsInstance(model.objects.all(), RestrictedQuerySet)
 
-    def test_inventory_writes_create_no_object_changes(self) -> None:
+    def _tracked(self, func: Callable[[], Any]) -> Any:
+        """Run *func* the way a web request does: object changes are only recorded inside a request context."""
+        request = RequestFactory().get("/")
+        request.id = uuid.uuid4()
+        request.user = User.objects.create(username=f"tracker-{uuid.uuid4().hex[:8]}")
+        with event_tracking(request):
+            return func()
+
+    def test_config_writes_create_object_changes(self) -> None:
+        """Positive control: inside a request context a configuration model is change-logged."""
         before = ObjectChange.objects.count()
-        record = make_record()
-        make_sighting(record)
-        make_association(record)
-        make_change(record.rrset)
+        self._tracked(lambda: make_view("tracked.internal.example"))
+        self.assertEqual(ObjectChange.objects.count(), before + 1)
+
+    def test_inventory_writes_create_no_object_changes(self) -> None:
+        # Configuration parents (source, view, zone) are change-logged, so create them outside the tracked block.
+        source = make_source()
+        run = make_run(source)
+        rrset = make_rrset()
+        before = ObjectChange.objects.count()
+
+        def write() -> None:
+            record = make_record(rrset)
+            make_sighting(record, source, run)
+            make_association(record)
+            make_change(rrset, record=record)
+
+        self._tracked(write)
         self.assertEqual(ObjectChange.objects.count(), before)
+        self.assertEqual(IPAssociation.objects.count(), 1)  # the writes did happen
 
     def test_all_models_are_public_object_types(self) -> None:
         for model in (*CONFIG_MODELS, *INVENTORY_MODELS):
@@ -137,7 +167,7 @@ class ValidatorTest(TestCase):
         validate_non_secret_config({})
 
     def test_source_full_clean_applies_validators(self) -> None:
-        source = DNSSource(name="s1", provider="example", view=make_view(), secret_ref="plain-secret")  # noqa: S106
+        source = DNSSource(name="s1", provider="axfr", view=make_view(), secret_ref="plain-secret")  # noqa: S106
         with self.assertRaises(ValidationError) as ctx:
             source.full_clean()
         self.assertIn("secret_ref", ctx.exception.message_dict)
@@ -165,6 +195,28 @@ class ZoneTest(TestCase):
         self.assertIn("name", ctx.exception.message_dict)
         DNSZone(view=view, name="xn--bcher-kva.example.com.").full_clean()
 
+    def test_clean_rejects_invalid_dns_names(self) -> None:
+        view = make_view()
+        for name in ("a..example.com.", "-" * 64 + ".example.com.", ("a" * 60 + ".") * 5 + "example.com."):
+            with self.subTest(name=name[:30]), self.assertRaises(ValidationError) as ctx:
+                DNSZone(view=view, name=name).full_clean()
+            self.assertIn("name", ctx.exception.message_dict)
+
+    def test_reverse_flag_follows_the_name(self) -> None:
+        view = make_view()
+        for name, expected in (
+            ("2.0.192.in-addr.arpa.", True),
+            ("8.B.D.0.1.0.0.2.IP6.ARPA.", True),
+            ("example.com.", False),
+            ("in-addr.arpa.example.com.", False),
+        ):
+            with self.subTest(name=name):
+                zone = DNSZone(view=view, name=name, is_reverse=not expected)  # a wrong input value is overridden
+                zone.full_clean()
+                self.assertEqual(zone.is_reverse, expected)
+                saved = DNSZone.objects.create(view=view, name=name, is_reverse=not expected)
+                self.assertEqual(saved.is_reverse, expected)
+
     def test_duplicate_name_in_view_is_a_validation_error(self) -> None:
         view = make_view()
         make_zone(view, "example.com.")
@@ -183,6 +235,36 @@ class ZoneTest(TestCase):
     def test_editing_a_zone_does_not_conflict_with_itself(self) -> None:
         zone = make_zone(name="example.org.")
         zone.full_clean()
+
+
+class SourceProviderTest(TestCase):
+    def test_unknown_provider_is_rejected_known_one_is_accepted(self) -> None:
+        view = make_view()
+        with self.assertRaises(ValidationError) as ctx:
+            DNSSource(name="s", provider="no-such-provider", view=view).full_clean()
+        self.assertIn("provider", ctx.exception.message_dict)
+        DNSSource(name="s", provider="axfr", view=view).full_clean()
+
+    def test_form_offers_the_available_providers_only(self) -> None:
+        from netbox_dns_inventory.forms import DNSSourceForm  # noqa: PLC0415
+        from netbox_dns_inventory.providers.registry import available_providers  # noqa: PLC0415
+
+        offered = {value for value, _label in DNSSourceForm().fields["provider"].choices if value}
+        self.assertEqual(offered, set(available_providers()))
+
+    def test_existing_source_with_a_removed_provider_stays_editable_in_the_form(self) -> None:
+        from netbox_dns_inventory.forms import DNSSourceForm  # noqa: PLC0415
+
+        source = make_source(provider="gone")
+        offered = {value for value, _label in DNSSourceForm(instance=source).fields["provider"].choices}
+        self.assertIn("gone", offered)
+
+
+class FindingModelTest(TestCase):
+    def test_object_without_type_is_rejected(self) -> None:
+        finding = DNSFinding(kind="k", fingerprint="x", first_seen=NOW, last_seen=NOW, object_id=1)
+        with self.assertRaises(ValidationError):
+            finding.full_clean()
 
 
 class UniqueConstraintTest(TestCase):

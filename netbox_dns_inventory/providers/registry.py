@@ -16,6 +16,7 @@ SUPPORTED_API_MAJOR = 1
 _BUILTIN = {
     "axfr": "netbox_dns_inventory.providers.axfr:AxfrProvider",
     "file_import": "netbox_dns_inventory.providers.file_import:FileImportProvider",
+    "windows_dns": "netbox_dns_inventory.providers.windows_dns:WindowsDnsProvider",
 }
 
 _cache: dict[str, type[BaseProvider]] | None = None

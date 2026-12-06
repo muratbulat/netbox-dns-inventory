@@ -371,6 +371,7 @@ class SyncEngine:
                 has_soa=result.has_soa,
                 zone_kind=unit.zone.kind,
                 require_soa=self.settings.require_soa,
+                scope=unit.scope or "",
             )
         except (ProviderError, guards.ValidationFailed, NormalizationError) as exc:
             stager.clear()

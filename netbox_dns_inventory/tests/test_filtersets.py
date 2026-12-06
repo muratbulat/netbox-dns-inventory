@@ -254,7 +254,7 @@ class DNSRRsetFilterSetTest(TestCase, BaseFilterSetTestMixin):
         make_rrset(cls.zone, "www.example.com.", 1)
         make_rrset(cls.zone, "WWW.example.com.", 28)
         make_rrset(cls.zone, "example.com.", 15)
-        make_rrset(cls.zone, "notexample.com.", 1)
+        make_rrset(cls.zone, "notexample.test.", 1)
         make_rrset(cls.other_zone, "*.example.org.", 1, is_wildcard=True)
 
     def test_q(self) -> None:
@@ -265,6 +265,25 @@ class DNSRRsetFilterSetTest(TestCase, BaseFilterSetTestMixin):
         self.assertEqual(count(self.filterset, self.queryset, {"view_id": [self.view.pk]}), 4)
         self.assertEqual(count(self.filterset, self.queryset, {"rrtype": [1]}), 3)
         self.assertEqual(count(self.filterset, self.queryset, {"is_wildcard": True}), 1)
+
+    def test_q_folds_case_and_encodes_idn_without_upper(self) -> None:
+        make_rrset(self.zone, "xn--bcher-kva.example.com.", 1)
+        self.assertEqual(count(self.filterset, self.queryset, {"q": "B\u00dcCHER"}), 1)  # U-label input
+        self.assertEqual(count(self.filterset, self.queryset, {"q": "XN--BCHER"}), 1)  # partial A-label
+        self.assertEqual(count(self.filterset, self.queryset, {"q": "www.example.com."}), 2)  # trailing dot kept
+        sql = str(self.filterset({"q": "WWW"}, self.queryset).qs.query)
+        self.assertNotIn("UPPER(", sql)
+        self.assertIn("LIKE", sql)
+
+    def test_q_does_not_treat_like_wildcards_as_wildcards(self) -> None:
+        self.assertEqual(count(self.filterset, self.queryset, {"q": "%"}), 0)
+        self.assertEqual(count(self.filterset, self.queryset, {"q": "_"}), 0)
+
+    def test_under_rejects_invalid_names_and_accepts_idn(self) -> None:
+        make_rrset(self.zone, "www.xn--bcher-kva.example.com.", 1)
+        self.assertEqual(count(self.filterset, self.queryset, {"under": "b\u00fccher.example.com"}), 1)
+        self.assertEqual(count(self.filterset, self.queryset, {"under": "bad name..example"}), 0)
+        self.assertEqual(count(self.filterset, self.queryset, {"under": "."}), self.queryset.count())
 
     def test_under_matches_domain_and_subdomains_only(self) -> None:
         names = set(self.filterset({"under": "Example.COM."}, self.queryset).qs.values_list("fqdn_ci", flat=True))

@@ -4,13 +4,15 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from netbox_dns_inventory.choices import DNSRecordChangeActionChoices
-from netbox_dns_inventory.models.base import InventoryModel, choice_color
+from netbox_dns_inventory.models.base import InventoryModel, RecordAndSetLinkedQuerySet, choice_color
 
 __all__ = ("DNSRecordChange",)
 
 
 class DNSRecordChange(InventoryModel):
     """A change of a record set or record detected by a synchronization."""
+
+    objects = RecordAndSetLinkedQuerySet.as_manager()
 
     rrset = models.ForeignKey(
         to="netbox_dns_inventory.DNSRRset",

@@ -4,13 +4,15 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from netbox_dns_inventory.choices import IPAssociationPinChoices, IPAssociationStateChoices
-from netbox_dns_inventory.models.base import InventoryModel, choice_color
+from netbox_dns_inventory.models.base import InventoryModel, RecordLinkedQuerySet, choice_color
 
 __all__ = ("IPAssociation",)
 
 
 class IPAssociation(InventoryModel):
     """Link between a record's address and a NetBox IP address, scoped by VRF."""
+
+    objects = RecordLinkedQuerySet.as_manager()
 
     record = models.ForeignKey(
         to="netbox_dns_inventory.DNSRecord",

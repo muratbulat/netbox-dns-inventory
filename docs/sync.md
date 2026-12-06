@@ -33,7 +33,7 @@ Provider data is mapped onto configuration, never the other way round:
    staging table. DNSSEC records are dropped by the DNSSEC policy (the zone is marked as signed); unknown types are
    kept; records that fail to parse are counted as `invalid`. The SOA is not stored as a record; its serial is kept on
    the unit state.
-5. **Validate.** A snapshot without completeness marker, or (with `require_soa`) an authoritative zone without SOA,
+5. **Validate.** A snapshot without completeness marker, or (with `require_soa`) an authoritative zone without SOA (named zone scopes are exempt: they carry no SOA of their own),
    fails the unit; nothing is deleted. Then the **mass-deletion guard** compares the number of staged records with the
    last complete snapshot of the unit: if more than `mass_delete_threshold` (default 30 %) would disappear, the unit
    is **held**.

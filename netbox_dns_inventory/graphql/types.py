@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 import strawberry
 import strawberry_django
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils.translation import gettext_lazy as _
 from netbox.graphql.types import (
     BaseObjectType,
     NetBoxObjectType,
@@ -107,9 +108,10 @@ class SyncRunType(BaseObjectType):
     source: Annotated["DNSSourceType", strawberry.lazy(_HERE)] | None
     approved_by: Annotated["UserType", strawberry.lazy("users.graphql.types")] | None
 
-    @strawberry_django.field
+    @strawberry_django.field(only=["started"])
     def display(self) -> str:
-        return _safe_display(self)
+        # Own columns only: str(run) names the source, which the user may not be allowed to view.
+        return f"{_('sync run')} {self.pk} @ {self.started:%Y-%m-%d %H:%M:%S}"
 
 
 @register_type(models.SourceZoneState, fields="__all__", filters=SourceZoneStateFilter, pagination=True)
@@ -118,9 +120,11 @@ class SourceZoneStateType(BaseObjectType):
     zone: Annotated["DNSZoneType", strawberry.lazy(_HERE)] | None
     last_complete_run: Annotated["SyncRunType", strawberry.lazy(_HERE)] | None
 
-    @strawberry_django.field
+    @strawberry_django.field(only=["scope"])
     def display(self) -> str:
-        return _safe_display(self)
+        # Own columns only: str(state) names the source and the zone, which the user may not be allowed to view.
+        suffix = f" [{self.scope}]" if self.scope else ""
+        return f"{_('source zone state')} {self.pk}{suffix}"
 
 
 @register_type(models.DNSRRset, exclude=["content_hash"], filters=DNSRRsetFilter, pagination=True)

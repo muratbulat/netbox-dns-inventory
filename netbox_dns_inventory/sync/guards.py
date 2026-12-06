@@ -43,9 +43,13 @@ def mass_deletion_guard(previous: int | None, current: int, threshold: float) ->
     return GuardDecision(held=drop > threshold, previous=previous, current=current, drop=drop)
 
 
-def validate_snapshot(*, complete: bool, has_soa: bool, zone_kind: str, require_soa: bool) -> None:
-    """Raise :class:`ValidationFailed` when a staged snapshot must not be reconciled."""
+def validate_snapshot(*, complete: bool, has_soa: bool, zone_kind: str, require_soa: bool, scope: str = "") -> None:
+    """Raise :class:`ValidationFailed` when a staged snapshot must not be reconciled.
+
+    Named zone scopes (Windows DNS policies) carry no SOA of their own, so the SOA check applies to the default
+    scope only.
+    """
     if not complete:
         raise ValidationFailed("incomplete", "the snapshot has no completeness marker")
-    if require_soa and zone_kind in AUTHORITATIVE_KINDS and not has_soa:
+    if require_soa and not scope and zone_kind in AUTHORITATIVE_KINDS and not has_soa:
         raise ValidationFailed("missing_soa", "the snapshot of an authoritative zone contains no SOA record")

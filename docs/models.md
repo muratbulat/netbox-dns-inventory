@@ -38,13 +38,19 @@ Groups zones that are replicated across servers or belong together.
 ### DNS zone
 
 A zone inside a view. Names are stored absolute, in A-label form, with a trailing dot (`example.com.`). The
-case-folded `name_ci` is derived and read-only. A zone name is unique per view, ignoring case.
+case-folded `name_ci` and the `is_reverse` flag (names under `in-addr.arpa.` or `ip6.arpa.`) are derived from the name
+and read-only. The name is validated as a DNS name. A zone name is unique per view, ignoring case.
 
 ### Finding
 
 A result of an analysis, such as a stale record or a dangling CNAME. A finding is identified by `kind` and
 `fingerprint`, so a repeated detection updates the same finding. It has a severity, a workflow status, an assignee and
 an optional suppression date.
+
+Findings are created by the synchronization engine. Users change only the workflow fields: status, assignee,
+suppression date, acknowledgement comment, tags and custom fields. There is no "add" in the UI or the API, bulk import
+only updates existing findings, and what was detected (kind, fingerprint, severity, target object, details,
+timestamps) is read-only. The target object is shown only to users who may view it.
 
 ## Inventory models
 
@@ -62,7 +68,9 @@ These models are written by the synchronization engine. The plugin offers no way
 
 ## Search and filters
 
-- The list views, the REST API and GraphQL share the same filter sets. `q` searches the main text fields.
+- The list views, the REST API and GraphQL share the same filter sets. `q` searches the main text fields. On name
+  columns the input is lower-cased and IDNA-encoded (partial input is accepted), so the search uses the trigram and
+  prefix indexes instead of `UPPER(...) LIKE`; the free-text search of record data (`rdata_text`) has no index.
 - Records and IP associations can be filtered by exact `address` or by CIDR containment (`within`). The containment
   filter uses a GiST index.
 - Record sets can be filtered with `under`, which returns everything at or below a domain.
@@ -75,7 +83,8 @@ Base path: `/api/plugins/dns-inventory/`.
 
 | Endpoint | Methods |
 | --- | --- |
-| `sources/`, `views/`, `zone-groups/`, `zones/`, `findings/` | GET, POST, PUT, PATCH, DELETE |
+| `sources/`, `views/`, `zone-groups/`, `zones/` | GET, POST, PUT, PATCH, DELETE |
+| `findings/` | GET, PUT, PATCH, DELETE (workflow fields only; no POST) |
 | `sync-runs/`, `zone-states/`, `rrsets/`, `records/`, `sightings/`, `ip-associations/`, `record-changes/` | GET only |
 
 Binary digests are returned as lower-case hexadecimal strings. `secret_ref` is returned as the reference text; it is
@@ -84,4 +93,11 @@ not a secret.
 ## GraphQL
 
 Each model has a single-object field and a list field, for example `dns_record` and `dns_record_list`. Related
-objects are nullable: if you may view a record but not its record set, the record set is returned as `null`.
+objects are nullable. Records, sightings, IP associations and change records are returned only if you may view the
+record and its record set ([ADR-0009](adr/0009-visibility-of-derived-inventory-rows.md), see the permission model in
+[Security](security.md)).
+
+Query field names are prefixed with `dns_`: `dns_view`, `dns_source`, `dns_zone_group`, `dns_zone`, `dns_finding`,
+`dns_sync_run`, `dns_source_zone_state`, `dns_rrset`, `dns_record`, `dns_record_sighting`, `dns_ip_association` and
+`dns_record_change`, each with a `_list` variant. The `display` field of sync runs and source zone states is built
+from the row's own columns and does not name the source or zone.

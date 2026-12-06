@@ -1,0 +1,642 @@
+{
+  "server": "dns01.example.test",
+  "zones": [
+    {
+      "zone": {
+        "ZoneName": "example.test",
+        "ZoneType": "Primary",
+        "IsDsIntegrated": true,
+        "ReplicationScope": "Domain",
+        "IsReverseLookupZone": false,
+        "IsAutoCreated": false,
+        "DynamicUpdate": {
+          "@tostring": "Secure",
+          "@types": [
+            "Microsoft.DnsServer.DynamicUpdate"
+          ]
+        }
+      },
+      "scopes": [
+        "example.test",
+        "internal"
+      ],
+      "records": {
+        "@default": [
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "SOA",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordSOA"
+              ],
+              "PrimaryServer": "ns1.example.test.",
+              "ResponsiblePerson": "hostmaster.example.test.",
+              "SerialNumber": 2026120601,
+              "RefreshInterval": {
+                "@ts": "PT15M"
+              },
+              "RetryDelay": {
+                "@ts": "PT10M"
+              },
+              "ExpireLimit": {
+                "@ts": "P1D"
+              },
+              "MinimumTimeToLive": {
+                "@ts": "PT1H"
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "NS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordNS"
+              ],
+              "NameServer": "ns1.example.test."
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "ns1",
+            "RecordType": "A",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordA"
+              ],
+              "IPv4Address": {
+                "@tostring": "192.0.2.53",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "www",
+            "RecordType": "A",
+            "TimeToLive": {
+              "@ts": "PT20M"
+            },
+            "Timestamp": {
+              "@dt": "2026-12-01T10:00:00.0000000Z"
+            },
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordA"
+              ],
+              "IPv4Address": {
+                "@tostring": "192.0.2.10",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "www",
+            "RecordType": "AAAA",
+            "TimeToLive": {
+              "@ts": "PT20M"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordAAAA"
+              ],
+              "IPv6Address": {
+                "@tostring": "2001:db8::10",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "MX",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordMX"
+              ],
+              "MailExchange": "mail.example.test.",
+              "Preference": 10
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "app",
+            "RecordType": "CNAME",
+            "TimeToLive": {
+              "@ts": "PT5M"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordCNAME"
+              ],
+              "HostNameAlias": "www.example.test."
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "_sip._tcp",
+            "RecordType": "SRV",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordSRV"
+              ],
+              "DomainName": "sip.example.test.",
+              "Port": 5060,
+              "Priority": 10,
+              "Weight": 60
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "txt",
+            "RecordType": "TXT",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordTXT"
+              ],
+              "DescriptiveText": "v=spf1 -all\nsecond string with \"quote\" and \\ backslash"
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "legacy",
+            "RecordType": "WINS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordWins"
+              ],
+              "WinsServers": {
+                "@list": [
+                  "192.0.2.20",
+                  "192.0.2.21"
+                ]
+              },
+              "CacheTimeout": {
+                "@ts": "PT15M"
+              },
+              "LookupTimeout": {
+                "@ts": "PT10S"
+              },
+              "Replicate": false
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "WINSR",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordWinsR"
+              ],
+              "ResultDomain": "example.test",
+              "CacheTimeout": {
+                "@ts": "PT15M"
+              },
+              "LookupTimeout": {
+                "@ts": "PT10S"
+              },
+              "Replicate": true
+            }
+          }
+        ],
+        "internal": [
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "www",
+            "RecordType": "A",
+            "TimeToLive": {
+              "@ts": "PT20M"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordA"
+              ],
+              "IPv4Address": {
+                "@tostring": "198.51.100.10",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "db",
+            "RecordType": "A",
+            "TimeToLive": {
+              "@ts": "PT20M"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordA"
+              ],
+              "IPv4Address": {
+                "@tostring": "10.0.0.5",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "zone": {
+        "ZoneName": "2.0.192.in-addr.arpa",
+        "ZoneType": "Primary",
+        "IsDsIntegrated": true,
+        "ReplicationScope": "Forest",
+        "IsReverseLookupZone": true,
+        "IsAutoCreated": false,
+        "DynamicUpdate": "NonsecureAndSecure"
+      },
+      "scopes": [
+        "2.0.192.in-addr.arpa"
+      ],
+      "records": {
+        "@default": [
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "SOA",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordSOA"
+              ],
+              "PrimaryServer": "ns1.example.test.",
+              "ResponsiblePerson": "hostmaster.example.test.",
+              "SerialNumber": 2026120602,
+              "RefreshInterval": {
+                "@ts": "PT15M"
+              },
+              "RetryDelay": {
+                "@ts": "PT10M"
+              },
+              "ExpireLimit": {
+                "@ts": "P1D"
+              },
+              "MinimumTimeToLive": {
+                "@ts": "PT1H"
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "NS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordNS"
+              ],
+              "NameServer": "ns1.example.test."
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "53",
+            "RecordType": "PTR",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordPTR"
+              ],
+              "PtrDomainName": "ns1.example.test."
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "10",
+            "RecordType": "PTR",
+            "TimeToLive": {
+              "@ts": "PT20M"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordPTR"
+              ],
+              "PtrDomainName": "www.example.test."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "zone": {
+        "ZoneName": "example.net",
+        "ZoneType": "Secondary",
+        "IsDsIntegrated": false,
+        "ReplicationScope": "None",
+        "IsReverseLookupZone": false,
+        "IsAutoCreated": false,
+        "DynamicUpdate": "None"
+      },
+      "scopes": [
+        "example.net"
+      ],
+      "records": {
+        "@default": [
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "SOA",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordSOA"
+              ],
+              "PrimaryServer": "ns1.example.net.",
+              "ResponsiblePerson": "hostmaster.example.net.",
+              "SerialNumber": 7,
+              "RefreshInterval": {
+                "@ts": "PT15M"
+              },
+              "RetryDelay": {
+                "@ts": "PT10M"
+              },
+              "ExpireLimit": {
+                "@ts": "P1D"
+              },
+              "MinimumTimeToLive": {
+                "@ts": "PT1H"
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "@",
+            "RecordType": "NS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordNS"
+              ],
+              "NameServer": "ns1.example.net."
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "host",
+            "RecordType": "A",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordA"
+              ],
+              "IPv4Address": {
+                "@tostring": "203.0.113.7",
+                "@types": [
+                  "System.Net.IPAddress"
+                ],
+                "AddressFamily": 2
+              }
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "long",
+            "RecordType": "TXT",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordTXT"
+              ],
+              "DescriptiveText": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "ctl",
+            "RecordType": "TXT",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordTXT"
+              ],
+              "DescriptiveText": "tab\there"
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "sec",
+            "RecordType": "DS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordDS"
+              ],
+              "KeyTag": 1
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "sec",
+            "RecordType": "DS",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordDS"
+              ],
+              "KeyTag": 2
+            }
+          },
+          {
+            "@types": [
+              "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecord"
+            ],
+            "HostName": "n",
+            "RecordType": "NAPTR",
+            "TimeToLive": {
+              "@ts": "PT1H"
+            },
+            "Timestamp": null,
+            "RecordData": {
+              "@types": [
+                "Microsoft.Management.Infrastructure.CimInstance#root/Microsoft/Windows/DNS/DnsServerResourceRecordNAPTR"
+              ],
+              "Order": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "zone": {
+        "ZoneName": "fwd.example.org",
+        "ZoneType": "Forwarder",
+        "IsDsIntegrated": false,
+        "ReplicationScope": "None",
+        "IsReverseLookupZone": false,
+        "IsAutoCreated": false,
+        "DynamicUpdate": "None"
+      },
+      "scopes": [],
+      "records": {}
+    },
+    {
+      "zone": {
+        "ZoneName": "TrustAnchors",
+        "ZoneType": "Primary",
+        "IsDsIntegrated": true,
+        "ReplicationScope": "Forest",
+        "IsReverseLookupZone": false,
+        "IsAutoCreated": false,
+        "DynamicUpdate": "Secure"
+      },
+      "scopes": [
+        "TrustAnchors"
+      ],
+      "records": {
+        "@default": []
+      }
+    },
+    {
+      "zone": {
+        "ZoneName": "0.in-addr.arpa",
+        "ZoneType": "Primary",
+        "IsDsIntegrated": false,
+        "ReplicationScope": "None",
+        "IsReverseLookupZone": true,
+        "IsAutoCreated": true,
+        "DynamicUpdate": "None"
+      },
+      "scopes": [
+        "0.in-addr.arpa"
+      ],
+      "records": {
+        "@default": []
+      }
+    }
+  ]
+}
