@@ -354,6 +354,9 @@ class DNSRecordChangeTable(InventoryTable):
     id = tables.Column(verbose_name=_("ID"), linkify=True)
     at = columns.DateTimeColumn(verbose_name=_("At"), linkify=True)
     rrset = tables.Column(verbose_name=_("Record set"), linkify=True)
+    fqdn = tables.Column(verbose_name=_("FQDN"))
+    zone_name = tables.Column(verbose_name=_("Zone name"))
+    view_name = tables.Column(verbose_name=_("View name"))
     record = tables.Column(verbose_name=_("Record"), linkify=True)
     run = tables.Column(verbose_name=_("Sync run"), linkify=True)
     source = tables.Column(verbose_name=_("Source"), linkify=True)
@@ -361,5 +364,18 @@ class DNSRecordChangeTable(InventoryTable):
 
     class Meta(NetBoxTable.Meta):
         model = DNSRecordChange
-        fields = ("pk", "id", "at", "rrset", "record", "run", "source", "server", "action")
-        default_columns = ("at", "rrset", "action", "source", "server")
+        fields = (
+            "pk",
+            "id",
+            "at",
+            "rrset",
+            "fqdn",
+            "zone_name",
+            "view_name",
+            "record",
+            "run",
+            "source",
+            "server",
+            "action",
+        )
+        default_columns = ("at", "fqdn", "action", "zone_name", "source", "server")

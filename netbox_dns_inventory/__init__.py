@@ -2,6 +2,8 @@
 
 from netbox.plugins import PluginConfig
 
+from .conf import DEFAULTS
+
 __version__ = "0.1.0"
 
 
@@ -13,12 +15,16 @@ class DNSInventoryConfig(PluginConfig):
     base_url = "dns-inventory"
     min_version = "4.7.0"
     max_version = "4.7.99"
-    default_settings: dict[str, object] = {
-        # Add DNS sources, views, zones, record sets and records to NetBox global search. Disable on very large
-        # inventories to keep the search cache small.
-        "global_search": True,
-    }
+    # Every setting and its default is documented in conf.py (deny-by-default values) and docs/configuration.md.
+    default_settings: dict[str, object] = dict(DEFAULTS)
     graphql_schema = "graphql.schema"
+
+    def ready(self) -> None:
+        super().ready()
+        from .events import register_event_types  # noqa: PLC0415  (needs the app registry)
+        from .sync import jobs  # noqa: PLC0415  (imports the job runner)
+
+        register_event_types()
 
 
 config = DNSInventoryConfig

@@ -82,6 +82,8 @@ class SyncRunPanel(panels.ObjectAttributesPanel):
     started = attrs.DateTimeAttr("started", label=_("Started"))
     finished = attrs.DateTimeAttr("finished", label=_("Finished"))
     snapshot_digest = attrs.TextAttr("snapshot_digest", label=_("Snapshot digest"), style="font-monospace")
+    approved_by = attrs.RelatedObjectAttr("approved_by", label=_("Approved by"))
+    approved_at = attrs.DateTimeAttr("approved_at", label=_("Approved at"))
 
 
 class SourceZoneStatePanel(panels.ObjectAttributesPanel):
@@ -91,7 +93,10 @@ class SourceZoneStatePanel(panels.ObjectAttributesPanel):
     last_serial = attrs.NumericAttr("last_serial", label=_("Last serial"))
     last_complete_run = attrs.RelatedObjectAttr("last_complete_run", label=_("Last complete run"), linkify=True)
     last_attempt_status = attrs.ChoiceAttr("last_attempt_status", label=_("Last attempt status"))
+    scope = attrs.TextAttr("scope", label=_("Scope"))
+    last_complete_at = attrs.DateTimeAttr("last_complete_at", label=_("Last complete at"))
     record_count = attrs.NumericAttr("record_count", label=_("Record count"))
+    skipped_runs = attrs.NumericAttr("skipped_runs", label=_("Skipped runs"))
 
 
 class DNSRRsetPanel(panels.ObjectAttributesPanel):
@@ -133,7 +138,9 @@ class DNSRecordSightingPanel(panels.ObjectAttributesPanel):
     server = attrs.TextAttr("server", label=_("Server"))
     scope = attrs.TextAttr("scope", label=_("Scope"))
     first_seen = attrs.DateTimeAttr("first_seen", label=_("First seen"))
-    last_seen = attrs.DateTimeAttr("last_seen", label=_("Last seen"))
+    ttl = attrs.NumericAttr("ttl", label=_("TTL"))
+    last_seen = attrs.DateTimeAttr("last_seen", label=_("Last changed"))
+    last_confirmed = attrs.DateTimeAttr("last_confirmed", label=_("Last confirmed"))
     last_run = attrs.RelatedObjectAttr("last_run", label=_("Last run"), linkify=True)
 
 
@@ -156,6 +163,9 @@ class DNSRecordChangePanel(panels.ObjectAttributesPanel):
     at = attrs.DateTimeAttr("at", label=_("At"))
     action = attrs.ChoiceAttr("action", label=_("Action"))
     rrset = attrs.RelatedObjectAttr("rrset", label=_("Record set"), linkify=True)
+    fqdn = attrs.TextAttr("fqdn", label=_("FQDN"), style="font-monospace")
+    zone_name = attrs.TextAttr("zone_name", label=_("Zone name"))
+    view_name = attrs.TextAttr("view_name", label=_("View name"))
     record = attrs.RelatedObjectAttr("record", label=_("Record"), linkify=True)
     run = attrs.RelatedObjectAttr("run", label=_("Sync run"), linkify=True)
     source = attrs.RelatedObjectAttr("source", label=_("Source"), linkify=True)

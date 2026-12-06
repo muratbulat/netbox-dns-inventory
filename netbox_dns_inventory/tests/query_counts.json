@@ -4,7 +4,7 @@
   "dnsrecord:api_list_objects": 10,
   "dnsrecord:list_objects_with_permission": 16,
   "dnsrecordchange:api_list_objects": 10,
-  "dnsrecordchange:list_objects_with_permission": 16,
+  "dnsrecordchange:list_objects_with_permission": 15,
   "dnsrecordsighting:api_list_objects": 14,
   "dnsrecordsighting:list_objects_with_permission": 20,
   "dnsrrset:api_list_objects": 11,

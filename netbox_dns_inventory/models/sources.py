@@ -1,9 +1,13 @@
 """Sources and synchronization bookkeeping models."""
 
+from typing import Any
+
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from netbox.models import PrimaryModel
+from netbox.models.features import JobsMixin
 
 from netbox_dns_inventory.choices import DNSSourceStatusChoices, SyncRunModeChoices, SyncRunStatusChoices
 from netbox_dns_inventory.models.base import InventoryModel, choice_color
@@ -12,7 +16,7 @@ from netbox_dns_inventory.validators import validate_non_secret_config, validate
 __all__ = ("DNSSource", "SourceZoneState", "SyncRun")
 
 
-class DNSSource(PrimaryModel):
+class DNSSource(JobsMixin, PrimaryModel):
     """A configured collection endpoint (one DNS server, one zone-transfer primary, one import feed)."""
 
     name = models.CharField(verbose_name=_("name"), max_length=100, unique=True)
@@ -108,9 +112,17 @@ class DNSSource(PrimaryModel):
         ordering = ("name",)
         verbose_name = _("DNS source")
         verbose_name_plural = _("DNS sources")
+        permissions = (("run_sync", "Run a synchronization of the DNS source"),)
 
     def __str__(self) -> str:
         return str(self.name)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        super().save(*args, **kwargs)
+        # Keep the periodic synchronization job in line with sync_interval and enabled (documented JobRunner API).
+        from netbox_dns_inventory.sync.jobs import schedule_source  # noqa: PLC0415  (jobs import the models)
+
+        schedule_source(self)
 
     def get_absolute_url(self) -> str:
         return str(reverse("plugins:netbox_dns_inventory:dnssource", args=[self.pk]))
@@ -152,12 +164,22 @@ class SyncRun(InventoryModel):
     )
     counters = models.JSONField(verbose_name=_("counters"), default=dict, blank=True)
     snapshot_digest = models.CharField(verbose_name=_("snapshot digest"), max_length=64, blank=True)
+    approved_by = models.ForeignKey(
+        to=settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        blank=True,
+        null=True,
+        verbose_name=_("approved by"),
+    )
+    approved_at = models.DateTimeField(verbose_name=_("approved at"), blank=True, null=True)
 
     class Meta:
         ordering = ("-started", "-id")
         verbose_name = _("sync run")
         verbose_name_plural = _("sync runs")
         indexes = (models.Index(fields=("source", "-started"), name="dnsinv_syncrun_src_started"),)
+        permissions = (("approve", "Approve a held sync run and apply its staged snapshot"),)
 
     def __str__(self) -> str:
         return f"{self.source} @ {self.started:%Y-%m-%d %H:%M:%S}"
@@ -181,6 +203,13 @@ class SourceZoneState(InventoryModel):
         related_name="source_states",
         verbose_name=_("zone"),
     )
+    scope = models.CharField(
+        verbose_name=_("scope"),
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Zone scope on the server. Empty means the default scope."),
+    )
     last_serial = models.PositiveBigIntegerField(verbose_name=_("last serial"), blank=True, null=True)
     last_complete_run = models.ForeignKey(
         to="netbox_dns_inventory.SyncRun",
@@ -196,16 +225,30 @@ class SourceZoneState(InventoryModel):
         choices=SyncRunStatusChoices,
         blank=True,
     )
+    last_complete_at = models.DateTimeField(
+        verbose_name=_("last complete at"),
+        blank=True,
+        null=True,
+        help_text=_("When a complete snapshot last confirmed the data (reconciled or serial unchanged)."),
+    )
     record_count = models.PositiveIntegerField(verbose_name=_("record count"), default=0)
+    skipped_runs = models.PositiveIntegerField(
+        verbose_name=_("skipped runs"),
+        default=0,
+        help_text=_("Consecutive runs that skipped this zone because its serial was unchanged."),
+    )
 
     class Meta:
-        ordering = ("source_id", "zone_id")
+        ordering = ("source_id", "zone_id", "scope")
         verbose_name = _("source zone state")
         verbose_name_plural = _("source zone states")
-        constraints = (models.UniqueConstraint(fields=("source", "zone"), name="dnsinv_unique_sourcezonestate"),)
+        constraints = (
+            models.UniqueConstraint(fields=("source", "zone", "scope"), name="dnsinv_unique_sourcezonestate_scope"),
+        )
 
     def __str__(self) -> str:
-        return f"{self.source} / {self.zone}"
+        suffix = f" [{self.scope}]" if self.scope else ""
+        return f"{self.source} / {self.zone}{suffix}"
 
     def get_last_attempt_status_color(self) -> str | None:
         return choice_color(SyncRunStatusChoices, self.last_attempt_status)

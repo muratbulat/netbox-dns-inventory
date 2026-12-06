@@ -8,7 +8,6 @@ import netbox_dns_inventory.validators
 import taggit.managers
 import utilities.json
 from django.conf import settings
-from django.contrib.postgres.operations import TrigramExtension
 from django.db import migrations, models
 
 
@@ -28,7 +27,7 @@ class Migration(migrations.Migration):
 
     operations = [
         # gin_trgm_ops indexes below need pg_trgm (trusted extension since PostgreSQL 13).
-        TrigramExtension(),
+        migrations.RunSQL("CREATE EXTENSION IF NOT EXISTS pg_trgm", reverse_sql=migrations.RunSQL.noop),
         migrations.CreateModel(
             name='DNSRRset',
             fields=[

@@ -1,0 +1,7 @@
+{% load i18n %}
+<form action="{% url 'plugins:netbox_dns_inventory:syncrun_approve' pk=run.pk %}" method="post" class="d-inline">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-warning">
+    <i class="mdi mdi-check-decagram" aria-hidden="true"></i> {% trans "Approve and apply" %}
+  </button>
+</form>
