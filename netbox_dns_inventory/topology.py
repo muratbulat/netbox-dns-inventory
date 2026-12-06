@@ -167,6 +167,7 @@ class _Builder:
         self.level = 0
         self.fresh: dict[str, set[int]] = {}  # expandable nodes added in the current level, by type
         self.vip_ip: dict[int, int] = {}  # VIP pk -> IP address pk
+        self.ip_text: dict[int, str] = {}  # IP address pk -> address, only for addresses the user may view
 
     # -- helpers --------------------------------------------------------------------------------------------------
     def add(
@@ -209,17 +210,38 @@ class _Builder:
         return self.add(T_RRSET, rrset.pk, rrset.fqdn, detail=detail, url=self.url(rrset))
 
     def add_ip(self, ip: Any) -> str | None:
+        self.ip_text[ip.pk] = str(ip.address.ip)
         return self.add(T_IP, ip.pk, str(ip.address.ip), detail=str(ip.address), url=self.url(ip))
 
     def add_host(self, ref: Any) -> str | None:
         node_type = T_VM if ref.model == "virtualization.virtualmachine" else T_DEVICE
         return self.add(node_type, ref.pk, ref.display, url=ref.url)
 
+    def learn_ips(self, pks: Any) -> None:
+        """Remember the addresses of these IPs the user may view (one restricted query for all unknown ones)."""
+        wanted = {pk for pk in pks if pk is not None and pk not in self.ip_text}
+        if wanted:
+            for ip in restricted(IPAddress, self.user).filter(pk__in=wanted).only("pk", "address"):
+                self.ip_text[ip.pk] = str(ip.address.ip)
+
+    def vip_text(self, vip: Any) -> str:
+        """Label from data the user may view: the VIP name, else address, port and protocol, else a neutral text.
+
+        ``str(vip)`` is not used: it reads the IP address through an unrestricted relation (one query per VIP).
+        """
+        if vip.name:
+            return str(vip.name)
+        address = self.ip_text.get(vip.ip_address_id)
+        if address is None:
+            return str(_("VIP #%(pk)s") % {"pk": vip.pk})
+        port = f":{vip.port}" if vip.port else ""
+        return f"{address}{port}/{vip.protocol}"
+
     def add_vip(self, vip: Any) -> str | None:
         self.vip_ip[vip.pk] = vip.ip_address_id
         port = f"{vip.protocol}/{vip.port}" if vip.protocol and vip.port else ""
         detail = " · ".join(part for part in (vip.load_balancer.name, port) if part)
-        return self.add(T_VIP, vip.pk, str(vip), detail=detail, url=self.url(vip))
+        return self.add(T_VIP, vip.pk, self.vip_text(vip), detail=detail, url=self.url(vip))
 
     # -- anchor ---------------------------------------------------------------------------------------------------
     def seed(self, node_type: str, pk: int) -> bool:
@@ -233,6 +255,8 @@ class _Builder:
         obj = queryset.first()
         if obj is None:
             return False
+        if node_type == T_VIP:
+            self.learn_ips([obj.ip_address_id])
         if node_type == T_RRSET:
             self.add_rrset(obj)
         elif node_type == T_IP:
@@ -256,7 +280,10 @@ class _Builder:
             self._vips(frontier[T_VIP])
 
     def _visible_ips(self, **lookup: Any) -> list[Any]:
-        return self.bounded(restricted(IPAddress, self.user).filter(**lookup).order_by("pk"))
+        rows = self.bounded(restricted(IPAddress, self.user).filter(**lookup).order_by("pk"))
+        for ip in rows:
+            self.ip_text[ip.pk] = str(ip.address.ip)
+        return rows
 
     def _rrsets(self, ids: set[int]) -> None:  # noqa: PLR0912 - four independent lookups, one hop
         rrsets = {r.pk: r for r in restricted(DNSRRset, self.user).filter(pk__in=ids).select_related("zone")}
@@ -391,6 +418,7 @@ class _Builder:
             .select_related("vip", "vip__load_balancer")
             .order_by("pk")
         )
+        self.learn_ips({m.vip.ip_address_id for m in members})
         for member in members:
             self.link(self.add_vip(member.vip), node_ids.get(int(member.target_object_id)), E_MEMBER)
 

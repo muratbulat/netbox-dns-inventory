@@ -129,12 +129,12 @@ the transcript directory (not rotated by Windows, see the exporter README).
 | --- | --- | --- |
 | `host` | yes | host name (preferred) or IP address of the DNS server. The name is used to verify the TLS certificate and to build the Kerberos service name |
 | `port` | no | default 5986 (HTTPS) or 5985 when `ssl` is false; must be allowed (see below) |
-| `ssl` | no | default `true`. `false` uses HTTP with mandatory WinRM message encryption (no plain text); prefer HTTPS |
+| `ssl` | no | default `true`. `false` uses HTTP with mandatory WinRM message encryption (no plain text); prefer HTTPS. Refused unless the operator sets `allow_insecure_winrm` |
 | `auth` | no | `negotiate` (default), `kerberos` or `ntlm` |
 | `configuration_name` | no | JEA endpoint name, default `DnsInventory` |
 | `service` | no | Kerberos service class, default `WSMAN` |
-| `ca_bundle` | no | absolute path of a PEM CA bundle that signed the server certificates (default: the system trust store) |
-| `insecure_skip_verify` | no | `true` disables certificate verification. Logs a warning on every connection; cannot be combined with `ca_bundle`. Do not use outside a lab |
+| `ca_bundle` | no | absolute path of a PEM CA bundle that signed the server certificates (default: the system trust store). The file must lie inside a directory listed in the operator setting `ca_dirs` (default: none, so the option is denied) |
+| `insecure_skip_verify` | no | `true` disables certificate verification. Refused unless the operator sets `allow_insecure_winrm` in `PLUGINS_CONFIG` (default `false`; checked when the source is saved and at every run). Logs a warning on every connection; cannot be combined with `ca_bundle`. Do not use outside a lab |
 | `zone_scopes` | no | default `true`: also read named zone scopes (Windows Server 2016+). Set `false` for older servers |
 | `zones` | no | only these zones (default: every zone) |
 | `exclude_zones` | no | zones to skip, default `TrustAnchors`, `..roothints`, `..cache`; auto-created zones are always skipped |

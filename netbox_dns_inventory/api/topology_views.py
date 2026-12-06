@@ -113,4 +113,4 @@ class MetricsView(APIView):
 
     @extend_schema(responses={(200, "text/plain"): OpenApiTypes.STR})
     def get(self, request: Request) -> Response:
-        return Response(metrics_module.render_metrics(request.user), content_type=metrics_module.CONTENT_TYPE)
+        return Response(metrics_module.render_metrics_cached(request.user), content_type=metrics_module.CONTENT_TYPE)

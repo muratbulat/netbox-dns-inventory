@@ -40,6 +40,10 @@ DEFAULTS: dict[str, Any] = {
     "max_import_bytes": 32 * 1024 * 1024,
     # Environment variables a ``secret_ref`` of the form ``env:NAME`` may read must start with this prefix.
     "secret_env_prefix": "DNSINV_",  # nosec B105 - a name prefix, not a secret
+    # Windows DNS: allow sources to disable TLS (``ssl: false``, ``insecure_skip_verify: true``). Off: refused.
+    "allow_insecure_winrm": False,
+    # Windows DNS: directories a source's ``ca_bundle`` file may be in. Empty: ``ca_bundle`` is denied.
+    "ca_dirs": [],
     # Directories a ``file:/path`` secret reference may point into. Empty: file references are denied.
     "secret_dirs": [],
     # Destination ports allowed for provider targets. ``None``: each provider's DEFAULT_PORTS (AXFR: 53).
@@ -83,6 +87,8 @@ DEFAULTS: dict[str, Any] = {
     "health_recent_runs": 10,
     # Prometheus-style metrics endpoint /api/plugins/dns-inventory/metrics/ (off by default; needs view_dnssource).
     "metrics_enabled": False,
+    # Seconds the rendered metrics text is cached per user and permission set. 0 disables the cache.
+    "metrics_cache_seconds": 30,
 }
 
 

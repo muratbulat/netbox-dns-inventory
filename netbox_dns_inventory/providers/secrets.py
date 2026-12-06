@@ -70,6 +70,17 @@ def _inside(real: str, base: str) -> bool:
         return False
 
 
+def path_inside_dirs(path: str, dirs: Iterable[str]) -> bool:
+    """True when the absolute ``path`` (resolved with ``realpath``) lies strictly inside one of ``dirs`` (resolved too).
+
+    Shared containment check for ``file:`` secrets and CA bundles; an empty directory list denies.
+    """
+    if not isinstance(path, str) or "\x00" in path or not os.path.isabs(path):
+        return False
+    real = os.path.realpath(path)
+    return any(_inside(real, base) for base in _real_dirs(dirs))
+
+
 def reference_permitted(ref: str, *, env_prefix: str = DEFAULT_ENV_PREFIX, secret_dirs: Iterable[str] = ()) -> bool:
     """Policy check without touching the secret: syntax, ``env_prefix`` for env refs, ``secret_dirs`` for files.
 

@@ -442,3 +442,6 @@ test-results/
 
 # integration DNS servers (generated TSIG secrets)
 tests/integration/dnsservers/.run/
+
+# Makefile scratch directory (docs site, OpenAPI schema, SBOM environment)
+.build/

@@ -28,7 +28,7 @@ artifact.
 The SBOM is generated from a scratch virtual environment with the wheel installed (extra `windows` included), so it
 lists the package and the dependencies pip resolved at that time (dnspython, idna, pypsrp and their dependencies). It
 describes the resolved environment of the build, not NetBox itself. Attach the SBOM to the release from
-`make sbom SCRATCH=<dir>` (the file is `<dir>-sbom.json`).
+`make sbom SCRATCH=<prefix>` (the file is `<prefix>-sbom.json`; the default prefix is `.build/dnsinv` in the checkout).
 
 ## Reproducible builds
 

@@ -10,6 +10,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel
+from utilities.querysets import RestrictedQuerySet
 
 from netbox_dns_inventory.choices import (
     DNSFindingDispositionChoices,
@@ -41,8 +42,26 @@ def finding_object_types() -> Any:
     return ContentType.objects.filter(query)
 
 
+class DNSFindingQuerySet(RestrictedQuerySet):
+    """
+    ``RestrictedQuerySet`` that shows a finding only together with its target (A15, ADR-0009 amendment).
+
+    ``details`` copy names and data of the target record, so every path that goes through ``restrict()`` (REST,
+    GraphQL, UI list and detail, filters, exports, bulk edit, search) also applies ``visible_findings``, the single
+    source of truth for this rule. ``visible_findings`` is called on the already restricted queryset and only
+    restricts the target models, never findings, so it cannot recurse.
+    """
+
+    def restrict(self, user: Any, action: str = "view") -> Any:
+        from netbox_dns_inventory.reports.visibility import visible_findings  # noqa: PLC0415
+
+        return visible_findings(super().restrict(user, action), user)
+
+
 class DNSFinding(NetBoxModel):
     """A data-quality result with a workflow (acknowledge, suppress, resolve)."""
+
+    objects = DNSFindingQuerySet.as_manager()
 
     kind = models.CharField(verbose_name=_("kind"), max_length=100)
     reason_code = models.CharField(verbose_name=_("reason code"), max_length=100, blank=True)
@@ -120,6 +139,13 @@ class DNSFinding(NetBoxModel):
 
     def __str__(self) -> str:
         return f"{self.kind} ({self.fingerprint[:12]})"
+
+    def serialize_object(self, exclude: Any = None) -> dict[str, Any]:
+        """
+        Change-log snapshot without ``details``: it copies the data of the finding's target, and the change log is
+        readable with ``core.view_objectchange`` alone. ``exclude`` is the documented ``ChangeLoggingMixin`` hook.
+        """
+        return dict(super().serialize_object(exclude=[*(exclude or []), "details"]))
 
     def get_absolute_url(self) -> str:
         return str(reverse("plugins:netbox_dns_inventory:dnsfinding", args=[self.pk]))
