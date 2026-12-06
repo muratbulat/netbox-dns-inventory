@@ -28,6 +28,7 @@ from .plugin_json import SCHEMA_ID, validate_plugin_json
 from .registry import available_providers, get_provider
 from .secrets import Secret, reference_permitted, resolve_secret_fields, resolve_secret_ref
 from .targets import TargetPolicy
+from .windows_dns import WindowsDnsProvider
 
 __all__ = [
     "SCHEMA_ID",
@@ -48,6 +49,7 @@ __all__ = [
     "TargetPolicy",
     "TransientError",
     "ViewRef",
+    "WindowsDnsProvider",
     "ZoneComplete",
     "ZoneError",
     "ZoneRef",

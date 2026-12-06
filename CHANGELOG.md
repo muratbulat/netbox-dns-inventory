@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: actions and pre-commit hooks pinned by commit, integration images by digest, Dependabot, provider coverage gate.
 
 ### Added
+- `windows_dns` provider (optional extra `windows`, `pypsrp`): read-only collection of zones, zone scopes, record
+  timestamps and the types A, AAAA, CNAME, DNAME, MX, NS, PTR, SOA, SRV, TXT, WINS and WINS-R from Windows DNS through a
+  WinRM JEA endpoint, with the target allow-list and address pinning, HTTPS with certificate verification, Kerberos
+  (keytab or ticket cache) or NTLM, limits enforced while converting and typed errors. Not yet tested against a real
+  Windows server (see `docs/providers/windows-dns.md`).
+- Shared JSON-to-record conversion (`providers.json_records`) used by the file import and Windows DNS providers.
 - Sync engine (`netbox_dns_inventory.sync`, see the Synchronization docs): per (source, zone, scope) units, persistent staging,
   completeness and SOA validation, mass-deletion guard with held runs and approval, set-based reconciliation with a
   constant number of statements per zone and no writes for unchanged data, stale/absent/reappeared handling, TTL per
@@ -36,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New settings for the sync engine and `global_search_records`.
 
 ### Changed
+- `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records
+  are skipped and counted in the zone `meta.skipped_types`; TXT strings longer than 255 bytes are split and control
+  characters escaped; WINS and WINS-R timeouts and the replicate flag go to the record `meta`; zone scopes carry no serial.
 - Migration 0002: staging model, `SyncRun.approved_by`/`approved_at`, `SourceZoneState.scope`/`last_complete_at`/
   `skipped_runs`, `DNSRecord.stale_since`, `DNSRecordSighting.ttl`; change rows keep FQDN, type, zone and view and
   survive record-set deletion; names up to 1024 characters; `fqdn_rev` index with `text_pattern_ops`;
