@@ -32,6 +32,7 @@ from netbox_dns_inventory.providers import (
     get_provider,
     guarded_fetch,
     registry,
+    resolve_secret_fields,
     resolve_secret_ref,
     scrub,
 )
@@ -146,57 +147,111 @@ class TestErrorsAndSecrets:
             pickle.dumps(s)
 
     def test_env_reference(self) -> None:
-        assert resolve_secret_ref("env:X_SECRET", {"X_SECRET": "abcdef"}).reveal() == "abcdef"
+        assert resolve_secret_ref("env:DNSINV_X_SECRET", {"DNSINV_X_SECRET": "abcdef"}).reveal() == "abcdef"
+        for ref in ("env:DNSINV_MISSING", "vault:x", "nocolon", "env:OTHER_NAME", "env:dnsinv_lower"):
+            with pytest.raises(ConfigError, match="could not be resolved"):
+                resolve_secret_ref(ref, {"OTHER_NAME": "abcdef"})
         with pytest.raises(ConfigError):
-            resolve_secret_ref("env:MISSING", {})
-        with pytest.raises(ConfigError):
-            resolve_secret_ref("env:EMPTY", {"EMPTY": ""})
-        with pytest.raises(ConfigError):
-            resolve_secret_ref("vault:x")
-        with pytest.raises(ConfigError):
-            resolve_secret_ref("nocolon")
+            resolve_secret_ref("env:DNSINV_EMPTY", {"DNSINV_EMPTY": ""})
 
     def test_env_reference_uses_process_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("DNSINV_TEST_SECRET", "value-from-env")
+        monkeypatch.setenv("UNRELATED_TEST_SECRET", "other")
         assert resolve_secret_ref("env:DNSINV_TEST_SECRET").reveal() == "value-from-env"
+        with pytest.raises(ConfigError):
+            resolve_secret_ref("env:UNRELATED_TEST_SECRET")
+        assert resolve_secret_ref("env:UNRELATED_TEST_SECRET", env_prefix="UNRELATED_").reveal() == "other"
 
     def test_file_reference(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
         f = tmp_path / "s"
         f.write_text("file-secret-value\n")
         f.chmod(0o600)
-        assert resolve_secret_ref(f"file:{f}").reveal() == "file-secret-value"
+        dirs = [str(tmp_path)]
+        assert resolve_secret_ref(f"file:{f}", secret_dirs=dirs).reveal() == "file-secret-value"
         f.chmod(0o644)
         with caplog.at_level(logging.WARNING):
-            resolve_secret_ref(f"file:{f}")
+            resolve_secret_ref(f"file:{f}", secret_dirs=dirs)
         assert "world-readable" in caplog.text
         assert "file-secret-value" not in caplog.text
 
-    def test_file_reference_rejections(self, tmp_path: Path) -> None:
-        with pytest.raises(ConfigError, match="absolute"):
-            resolve_secret_ref("file:relative/path")
-        with pytest.raises(ConfigError, match="cannot be opened"):
-            resolve_secret_ref(f"file:{tmp_path / 'missing'}")
-        with pytest.raises(ConfigError, match="regular"):
-            resolve_secret_ref(f"file:{tmp_path}")
+    def test_file_reference_denied_without_secret_dirs(self, tmp_path: Path) -> None:
+        f = tmp_path / "s"
+        f.write_text("file-secret-value")
+        with pytest.raises(ConfigError, match="could not be resolved"):
+            resolve_secret_ref(f"file:{f}")
+
+    def test_file_reference_rejections(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+        dirs = [str(tmp_path)]
+        generic = "the secret reference could not be resolved"
+
+        def resolve(ref: str) -> None:
+            with pytest.raises(ConfigError) as info:
+                resolve_secret_ref(ref, secret_dirs=dirs)
+            assert str(info.value) == generic  # one message for every failure: no existence or size oracle
+
+        resolve("file:relative/path")
+        resolve(f"file:{tmp_path / 'missing'}")
+        resolve(f"file:{tmp_path}")
+        resolve("file:/etc/passwd")
+        resolve(f"file:{tmp_path}/../etc/passwd")
         big = tmp_path / "big"
         big.write_bytes(b"x" * (64 * 1024 + 1))
-        with pytest.raises(ConfigError, match="64 KiB"):
-            resolve_secret_ref(f"file:{big}")
+        resolve(f"file:{big}")
         bad = tmp_path / "bad"
         bad.write_bytes(b"\xff\xfe\xfd")
-        with pytest.raises(ConfigError, match="UTF-8"):
-            resolve_secret_ref(f"file:{bad}")
+        resolve(f"file:{bad}")
         empty = tmp_path / "empty"
         empty.write_text("\n")
-        with pytest.raises(ConfigError, match="empty"):
-            resolve_secret_ref(f"file:{empty}")
-        link = tmp_path / "link"
+        resolve(f"file:{empty}")
         real = tmp_path / "real"
         real.write_text("abcdef")
+        link = tmp_path / "link"
         os.symlink(real, link)
-        with pytest.raises(ConfigError):
-            resolve_secret_ref(f"file:{link}")  # symlinks are refused (O_NOFOLLOW)
+        resolve(f"file:{link}")  # a symbolic link as the final component is refused (O_NOFOLLOW)
         assert stat.S_ISREG(real.stat().st_mode)
+        with caplog.at_level(logging.DEBUG):
+            resolve(f"file:{big}")
+        assert "larger than the limit" in caplog.text  # details stay in the server-side debug log
+        assert "xxxx" not in caplog.text
+
+    def test_symlinked_directory_escaping_the_secret_dir_is_denied(self, tmp_path: Path) -> None:
+        inside = tmp_path / "secrets"
+        inside.mkdir()
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "s").write_text("abcdef")
+        os.symlink(outside, inside / "dir")
+        with pytest.raises(ConfigError):
+            resolve_secret_ref(f"file:{inside}/dir/s", secret_dirs=[str(inside)])
+
+    def test_fifo_does_not_block(self, tmp_path: Path) -> None:
+        fifo = tmp_path / "fifo"
+        os.mkfifo(fifo)
+        with pytest.raises(ConfigError):
+            resolve_secret_ref(f"file:{fifo}", secret_dirs=[str(tmp_path)])
+
+    def test_structured_secrets(self, tmp_path: Path) -> None:
+        env = {"DNSINV_S": '{"tsig_secret": "abcdef", "api_token": "tok-123"}'}
+        got = resolve_secret_fields("env:DNSINV_S", ("tsig_secret", "api_token"), env)
+        assert {k: v.reveal() for k, v in got.items()} == {"tsig_secret": "abcdef", "api_token": "tok-123"}
+        assert str(got["tsig_secret"]) == "***"
+        # partial objects are fine; the provider decides what is required
+        assert set(resolve_secret_fields("env:DNSINV_P", ("a", "b"), {"DNSINV_P": '{"a": "x"}'})) == {"a"}
+        # a single declared field takes the raw value (no JSON)
+        assert resolve_secret_fields("env:DNSINV_R", ("only",), {"DNSINV_R": "raw"})["only"].reveal() == "raw"
+        assert resolve_secret_fields("env:DNSINV_R", (), {"DNSINV_R": "raw"}) == {}
+        f = tmp_path / "multi.json"
+        f.write_text('{"a": "one", "b": "two"}\n')
+        from_file = resolve_secret_fields(f"file:{f}", ("a", "b"), secret_dirs=[str(tmp_path)])
+        assert from_file["b"].reveal() == "two"
+
+    @pytest.mark.parametrize(
+        "value",
+        ["not json", "[1]", '{"zzz": "x"}', '{"a": 5}', '{"a": ""}', '"text"'],
+    )
+    def test_structured_secrets_reject_bad_documents(self, value: str) -> None:
+        with pytest.raises(ConfigError, match="could not be resolved"):
+            resolve_secret_fields("env:DNSINV_S", ("a", "b"), {"DNSINV_S": value})
 
     def test_logger_scrubs(self, caplog: pytest.LogCaptureFixture) -> None:
         provider = mock()

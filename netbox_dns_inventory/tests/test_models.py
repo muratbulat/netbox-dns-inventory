@@ -106,7 +106,7 @@ class ModelKindTest(TestCase):
 
 class ValidatorTest(TestCase):
     def test_secret_ref_accepts_references(self) -> None:
-        for value in ("env:DNS_PASSWORD", "env:_X1", "file:/run/secrets/dns"):
+        for value in ("env:DNSINV_PASSWORD", "env:DNSINV_X1"):
             with self.subTest(value=value):
                 validate_secret_ref(value)
 
@@ -141,7 +141,7 @@ class ValidatorTest(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             source.full_clean()
         self.assertIn("secret_ref", ctx.exception.message_dict)
-        source.secret_ref = "env:DNS_SECRET"  # noqa: S105
+        source.secret_ref = "env:DNSINV_DNS_SECRET"  # noqa: S105
         source.config = {"password": "x"}
         with self.assertRaises(ValidationError) as ctx:
             source.full_clean()

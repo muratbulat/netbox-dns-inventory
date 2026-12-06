@@ -26,7 +26,7 @@ from .file_import import FileImportProvider
 from .guard import ZoneSnapshot, fetch_snapshot, guarded_fetch
 from .plugin_json import SCHEMA_ID, validate_plugin_json
 from .registry import available_providers, get_provider
-from .secrets import Secret, resolve_secret_ref
+from .secrets import Secret, reference_permitted, resolve_secret_fields, resolve_secret_ref
 from .targets import TargetPolicy
 
 __all__ = [
@@ -56,6 +56,8 @@ __all__ = [
     "fetch_snapshot",
     "get_provider",
     "guarded_fetch",
+    "reference_permitted",
+    "resolve_secret_fields",
     "resolve_secret_ref",
     "scrub",
     "validate_plugin_json",

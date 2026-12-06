@@ -379,7 +379,8 @@ class FileImportProvider(BaseProvider):
         try:
             parsed = self._load()
         except ProviderError as exc:
-            return ConnectionResult(False, "The import could not be read.", {"error": type(exc).__name__})
+            self.log.info("import test failed: %s", type(exc).__name__)
+            return ConnectionResult(False, "The import could not be read.")
         zones = sum(len(z) for z in parsed.views.values())
         records = sum(len(z.records) for zs in parsed.views.values() for z in zs)
         return ConnectionResult(
