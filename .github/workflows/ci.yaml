@@ -182,4 +182,4 @@ jobs:
       - name: CycloneDX SBOM can be generated
         run: make BIN= DIST="$RUNNER_TEMP/dist" SCRATCH="$RUNNER_TEMP/dnsinv" sbom
       - name: Build is reproducible
-        run: make reproducible
+        run: make BIN= reproducible

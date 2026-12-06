@@ -65,7 +65,7 @@ sbom: build
 # Build twice and compare: the wheel must be identical; the sdist is compared by content (tar and gzip headers carry
 # file modification times, which setuptools does not normalize).
 reproducible:
-	python3 scripts/check_reproducible.py
+	$(BIN)python scripts/check_reproducible.py
 
 release-checks: lint typecheck i18n check-dist check-manifest docs
 
