@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Findings are visible only together with their target (ADR-0009 amendment): `details` (FQDN, record data, addresses,
+  zone) no longer reach users who may view findings but not the underlying records, in REST, GraphQL, the UI, exports,
+  search and workflow edits; the change log no longer stores `details` of findings.
+- Windows DNS sources cannot disable TLS (`ssl: false`, `insecure_skip_verify: true`) unless the operator sets
+  `allow_insecure_winrm`, and `ca_bundle` must be inside the new `ca_dirs` setting (empty: denied). Both checks run
+  when the source is saved and at run time.
+- Topology and VIP labels use only data the user may view; the metrics endpoint no longer runs the server aggregation,
+  bounds the runs it reads and caches its output for 30 s per user and permission set.
+- `pip-audit` in CI also audits the `windows` extra.
+- Saving a source no longer hides unexpected errors of the provider configuration check; they surface as a generic
+  validation error and are logged.
 - Derived inventory rows follow record visibility: sightings, IP associations, change records and records are listed,
   searched, exported and returned by REST and GraphQL only when the user may view the record and its record set
   (ADR-0009; permission model in the security page). Existing permission sets for these models also need `view` on

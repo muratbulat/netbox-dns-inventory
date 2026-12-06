@@ -51,3 +51,11 @@ A finding points at an arbitrary object through a generic relation. If users cou
 - Denormalize a zone or view column onto every derived row and constrain on it: wider tables and a second source of
   truth for the same visibility.
 - Row-level visibility inside every serializer and table: misses filters, search and exports.
+
+## Amendment (Gate 7 review)
+Findings are derived rows too: `details` copies the FQDN, data, addresses and zone of the finding's target. They
+follow the rule above. `DNSFinding.objects` is a `RestrictedQuerySet` whose `restrict()` also applies
+`reports.visibility.visible_findings` (single source of truth; it restricts only the target models and cannot
+recurse), so every path that uses `restrict()` is covered. `DNSFinding.serialize_object()` (the documented
+`ChangeLoggingMixin` hook) omits `details` from change-log snapshots. A user who may view findings but not their
+targets sees no findings; findings without a target are visible to superusers only.

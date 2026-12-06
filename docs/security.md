@@ -51,9 +51,16 @@ on records and record sets then apply to all of them. Examples (object permissio
 | A team sees one domain tree | `view` on `DNSRRset` with `{"fqdn_ci__endswith": ".example.com."}`; `view` on `DNSRecord` with `{"rrset__fqdn_ci__endswith": ".example.com."}`; the derived models without constraints. |
 | Auditors see sync history but no DNS data | `view` on `SyncRun`, `SourceZoneState` and `DNSSource` only. Change records, sightings and associations stay empty without `view` on records. |
 
-Change-history `before` and `after` documents and the FQDN copy of a change are covered by the same rule. Findings
-(`details`, severity, status) are visible to everyone with `view` on findings; their `details` hold counts and source
-names, never record data. The object a finding is about is shown only to users who may view that object.
+Change-history `before` and `after` documents and the FQDN copy of a change are covered by the same rule.
+
+Findings follow the same rule (ADR-0009, amendment). A finding's `details` can copy the FQDN, record data, addresses
+and zone of its target. A finding is therefore listed, retrieved, searched, filtered, exported, edited and returned by
+GraphQL only when the user has `view` on findings **and** may view its target (a record, record set or zone, with the
+constraints of those permissions). `DNSFinding.objects.restrict()` applies this through `visible_findings`, so REST,
+GraphQL, UI, exports, bulk edit and search all inherit it. Findings without a target are listed for superusers only. A
+user who may view findings but no records sees no findings. The change log keeps an entry for each workflow edit of a
+finding, but its snapshots leave out `details`. Entries written before this change can still hold `details`: prune
+them with `dnsinv_prune` or restrict `view` on object changes to trusted staff.
 
 ## Supply chain
 
