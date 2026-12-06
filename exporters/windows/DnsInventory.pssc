@@ -1,0 +1,21 @@
+@{
+    # JEA session configuration for NetBox DNS Inventory. Edit the two marked values, then run
+    # Install-DnsInventoryJea.ps1. Reserved example names below must be replaced with your own.
+    SchemaVersion       = '2.0.0.0'
+    GUID                = 'b1e8a0f4-2c6d-4f7a-8e31-5d9c0a7b4f22'
+    Description         = 'NetBox DNS Inventory read-only endpoint'
+    SessionType         = 'RestrictedRemoteServer'
+    LanguageMode        = 'NoLanguage'
+    ExecutionPolicy     = 'Restricted'
+    TranscriptDirectory = 'C:\ProgramData\DnsInventoryJEA\Transcripts'
+
+    # Run as a group managed service account that holds only the read DACL on the MicrosoftDNS containers.
+    # Do NOT use RunAsVirtualAccount on domain controllers: there the virtual account is a member of Domain Admins.
+    # >>> EDIT: your gMSA (created with New-ADServiceAccount, installed with Install-ADServiceAccount)
+    GroupManagedServiceAccount = 'EXAMPLE\gmsa-dnsinv$'
+
+    # >>> EDIT: the AD group whose members (the NetBox collector account) may connect.
+    RoleDefinitions = @{
+        'EXAMPLE\DnsInventoryReaders' = @{ RoleCapabilities = 'DnsInventoryReader' }
+    }
+}

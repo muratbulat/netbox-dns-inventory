@@ -1,0 +1,19 @@
+@{
+    # JEA role capability for NetBox DNS Inventory: read-only DNS Server cmdlets only.
+    # Copy to <module path>\DnsInventoryJEA\RoleCapabilities\DnsInventoryReader.psrc (see Install-DnsInventoryJea.ps1).
+    GUID             = '6d7c1c0e-3f1a-4c8e-9d43-0a5b2f3c7e11'
+    Author           = 'NetBox DNS Inventory'
+    Description      = 'Read-only access to Windows DNS Server data for NetBox DNS Inventory.'
+    ModulesToImport  = 'DnsServer'
+    VisibleCmdlets   = @(
+        'DnsServer\Get-DnsServerZone',
+        'DnsServer\Get-DnsServerResourceRecord',
+        'DnsServer\Get-DnsServerZoneScope',
+        'DnsServer\Get-DnsServerVirtualizationInstance',
+        'DnsServer\Get-DnsServerSetting'
+    )
+    # No functions, providers, external commands or aliases are exposed.
+    VisibleFunctions = @()
+    VisibleExternalCommands = @()
+    VisibleProviders = @()
+}
