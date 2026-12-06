@@ -46,6 +46,14 @@ DEFAULTS: dict[str, Any] = {
     "allowed_ports": None,
     # Domain suffixes whose host names may be resolved and matched against CIDR entries of the target allow-list.
     "allowed_target_suffixes": [],
+    # Correlation (docs/correlation.md). Correlate each reconciled zone right after its transaction commits.
+    "correlate_after_sync": True,
+    # Minutes between scheduled full correlation runs (system job; NetBox data changes too). 0 disables it.
+    "correlation_interval": 60,
+    # A/AAAA with several candidates in scope: link the single one with role vip or anycast (state inferred).
+    "correlation_prefer_vip_role": True,
+    # Read-only mapping of NetBox data (tags, custom fields) to load balancer VIPs and members. None: disabled.
+    "lb_mapping": None,
 }
 
 

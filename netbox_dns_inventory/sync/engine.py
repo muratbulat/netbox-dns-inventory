@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from netbox_dns_inventory.choices import DNSFindingSeverityChoices as Severity
@@ -151,6 +151,7 @@ class SyncEngine:
         settings: SyncSettings | None = None,
         provider_factory: ProviderFactory | None = None,
         payload: bytes | str | None = None,
+        correlation: Any = None,
         job: Any = None,
         user: Any = None,
         log: logging.Logger | None = None,
@@ -162,6 +163,7 @@ class SyncEngine:
         self.settings = settings or get_settings()
         self.provider_factory = provider_factory
         self.payload = payload
+        self.correlation = correlation or _correlation_settings()
         self.job = job
         self.user = user
         self.log = log or logger
@@ -474,7 +476,22 @@ class SyncEngine:
                 transaction.on_commit(lambda: buffer.extend(events))
         except _Rollback:
             staging.clear_staging(run.pk, unit.zone.pk, unit.scope)
+            return diff
+        self._correlate(unit.zone, now)
         return diff
+
+    def _correlate(self, zone: DNSZone, now: datetime) -> None:
+        """Correlate the zone right after its unit committed (own transaction; a failure never fails the sync)."""
+        from netbox_dns_inventory.correlation.run import correlate_one_zone  # noqa: PLC0415  (imports sync.findings)
+
+        if not self.correlation.correlate_after_sync:
+            return
+        try:
+            stats = correlate_one_zone(zone, now=now, prefer_vip_role=self.correlation.prefer_vip_role)
+        except DatabaseError:
+            self.log.exception("source %s: correlation of zone %s failed; the scheduled job retries", self.source, zone)
+            return
+        self.log.debug("source %s: zone %s correlated: %s", self.source, zone, stats.as_dict())
 
     def _unit_events(
         self, run: SyncRun, unit: Unit, diff: reconcile.UnitDiff, now: datetime
@@ -630,6 +647,12 @@ class SyncEngine:
         run.save(update_fields=("status", "finished", "counters", "snapshot_digest"))
         self.log.info("source %s: run %s finished with status %s", self.source, run.pk, status)
         return run
+
+
+def _correlation_settings() -> Any:
+    from netbox_dns_inventory.correlation.run import get_correlation_settings  # noqa: PLC0415
+
+    return get_correlation_settings()
 
 
 _SUMMED = ("records", "added", "removed", "value_changed", "ttl_changed", "reappeared", "sightings_removed", "changes")
