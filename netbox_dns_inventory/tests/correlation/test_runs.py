@@ -19,6 +19,7 @@ from netbox_dns_inventory.correlation import findings as f
 from netbox_dns_inventory.correlation import jobs, mapping
 from netbox_dns_inventory.correlation.mapping import MappingError, apply_mapping, parse_mapping
 from netbox_dns_inventory.correlation.run import (
+    ASSOCIATIONS,
     CorrelationSettings,
     correlate_one_zone,
     get_correlation_settings,
@@ -31,6 +32,7 @@ from netbox_dns_inventory.models import (
     LoadBalancerMember,
     LoadBalancerVIP,
 )
+from netbox_dns_inventory.sync.reconcile import ANALYZE_MIN_ROWS, refresh_statistics
 from netbox_dns_inventory.tests.helpers import NOW, make_state
 from netbox_dns_inventory.tests.sync.base import SOA, SyncTestCase
 
@@ -295,3 +297,46 @@ class SyncHookTest(SyncTestCase):
             run = self.sync(source)
         self.assertEqual(run.status, "ok")
         self.assertFalse(IPAssociation.objects.exists())
+
+
+class PlannerStatisticsTest(CorrelationTestCase):
+    """A large write is followed by an ANALYZE of the association table (regression of a measured 20 s report query)."""
+
+    def test_large_correlation_refreshes_statistics_before_the_reports(self) -> None:
+        view = self.view()
+        zone = self.zone(view)
+        source = self.source(view)
+        make_state(source, zone)
+        count = ANALYZE_MIN_ROWS + 5
+        IPAddress.objects.bulk_create([IPAddress(address=f"10.77.{i // 250}.{i % 250 + 1}/32") for i in range(count)])
+        for i in range(count):
+            self.record(zone, f"h{i}.example.com.", "A", f"10.77.{i // 250}.{i % 250 + 1}", source=source)
+
+        order: list[str] = []
+        real = refresh_statistics
+
+        def analyze(written: dict[str, int]) -> list[str]:
+            order.append("analyze")
+            return real(written)
+
+        def reports(*args: Any, **kwargs: Any) -> None:
+            order.append("reports")
+
+        with (
+            mock.patch("netbox_dns_inventory.correlation.run.refresh_statistics", side_effect=analyze) as spy,
+            mock.patch("netbox_dns_inventory.reports.run.safe_zone_reports", side_effect=reports),
+        ):
+            stats = correlate_one_zone(zone, now=NOW)
+
+        self.assertEqual(stats.written, count)
+        spy.assert_called_once_with({ASSOCIATIONS: count})
+        self.assertEqual(order, ["analyze", "reports"])
+
+    def test_small_correlation_runs_no_analyze(self) -> None:
+        view = self.view()
+        zone = self.zone(view)
+        self.ip("192.0.2.80/24")
+        self.record(zone, "one.example.com.", "A", "192.0.2.80")
+        with mock.patch("netbox_dns_inventory.sync.reconcile._fetch") as fetch:
+            correlate_one_zone(zone, now=NOW)
+        fetch.assert_not_called()  # below ANALYZE_MIN_ROWS: not even the estimate query is issued
