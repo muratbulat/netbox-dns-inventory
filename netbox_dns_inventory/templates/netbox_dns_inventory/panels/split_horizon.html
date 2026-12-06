@@ -1,0 +1,46 @@
+{% load i18n dnsinv_ui %}
+<div class="card" data-dnsinv-panel="split-horizon">
+  <h2 class="card-header">{{ title }}</h2>
+  <div class="card-body pb-0">
+    <p class="mb-2">
+      {% if differ %}
+        <span class="badge text-bg-blue" data-dnsinv-differ="1">{% trans "Answers differ between views" %}</span>
+        {% trans "This is expected for split-horizon DNS and is not an error." %}
+      {% else %}
+        <span class="badge text-bg-secondary" data-dnsinv-differ="0">{% trans "Answers are identical in all views" %}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0">
+      <caption class="visually-hidden">{% trans "Answers for this name in every DNS view" %}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{% trans "View" %}</th>
+          <th scope="col">{% trans "Kind" %}</th>
+          <th scope="col">{% trans "Type" %}</th>
+          <th scope="col">{% trans "Data" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for answer in answers %}
+          {% for rrtype, values in answer.answers.items %}
+            <tr{% if answer.view.pk == current_view_id %} class="table-active"{% endif %}>
+              {% if forloop.first %}
+                <th scope="row" rowspan="{{ answer.answers|length }}">
+                  {% if answer.view.url %}<a href="{{ answer.view.url }}">{{ answer.view.display }}</a>{% else %}{{ answer.view.display }}{% endif %}
+                  {% if answer.view.pk == current_view_id %}<span class="badge text-bg-secondary ms-1">{% trans "this record set" %}</span>{% endif %}
+                </th>
+                <td rowspan="{{ answer.answers|length }}">{{ answer.view_kind }}</td>
+              {% endif %}
+              <td>{{ rrtype }}</td>
+              <td class="font-monospace text-break">
+                {% for value in values %}<div>{{ value }}</div>{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

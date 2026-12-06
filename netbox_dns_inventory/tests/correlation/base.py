@@ -20,12 +20,11 @@ _n = count(1)
 RRTYPES = {"A": 1, "CNAME": 5, "PTR": 12, "AAAA": 28}
 
 
-class CorrelationTestCase(TestCase):
-    """Builds views, zones, records with sightings, and NetBox IP addresses, VMs and devices."""
+class CorrelationFixtures:
+    """Builds views, zones, records with sightings, and NetBox IP addresses, VMs and devices (no TestCase base, so
+    that live-server tests, which need committed data, can use the same builders)."""
 
-    def setUp(self) -> None:
-        super().setUp()
-        self._runs: dict[int, Any] = {}
+    _runs: dict[int, Any]
 
     # -- DNS -------------------------------------------------------------------------------------------------------
     def view(self, name: str | None = None, **kwargs: Any) -> DNSView:
@@ -69,8 +68,9 @@ class CorrelationTestCase(TestCase):
             last_seen=NOW,
         )
         if source is not None:
-            run = self._runs.get(source.pk) or make_run(source)
-            self._runs[source.pk] = run
+            runs = self.__dict__.setdefault("_runs", {})
+            run = runs.get(source.pk) or make_run(source)
+            runs[source.pk] = run
             make_sighting(record, source, run)
         return record
 
@@ -129,6 +129,10 @@ class CorrelationTestCase(TestCase):
                 permission.object_types.add(ObjectType.objects.get(app_label=app_label, model=model))
             permission.users.add(user)
         return user
+
+
+class CorrelationTestCase(CorrelationFixtures, TestCase):
+    """Fixture builders on a transactional ``TestCase``."""
 
 
 ALL_VIEW_MODELS = (

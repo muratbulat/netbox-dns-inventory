@@ -1,0 +1,31 @@
+{% load i18n dnsinv_ui %}
+<div class="card" data-dnsinv-panel="service-names">
+  <h2 class="card-header">{% trans "DNS names" %}{% if total %} <span class="badge text-bg-secondary ms-2">{{ total }}</span>{% endif %}</h2>
+  {% if vips %}
+    <div class="card-body pb-0">
+      {% for hop in vips %}{% dnsinv_hop_badge hop %} {% endfor %}
+    </div>
+  {% endif %}
+  {% if names %}
+    <ul class="list-group list-group-flush">
+      {% for name in names %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+          <span>{% if name.rrset.url %}<a href="{{ name.rrset.url }}">{{ name.fqdn }}</a>{% else %}{{ name.fqdn }}{% endif %}</span>
+          <span>
+            {% if name.via == "nat" %}<span class="badge text-bg-secondary">{% trans "via NAT" %}</span>{% endif %}
+            {% if name.via == "vip" %}<span class="badge text-bg-secondary">{% trans "via VIP" %}</span>{% endif %}
+            {% dnsinv_association_badge name.association_state %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if more %}
+      <div class="card-footer text-muted small">{% trans "More names exist than are shown." %}</div>
+    {% endif %}
+    {% if tab_url %}
+      <div class="card-footer"><a href="{{ tab_url }}">{% trans "Open the DNS tab of the IP address" %}</a></div>
+    {% endif %}
+  {% else %}
+    <div class="card-body text-muted">{% trans "No DNS name is linked to the addresses of this service." %}</div>
+  {% endif %}
+</div>

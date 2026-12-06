@@ -1,0 +1,92 @@
+{% extends 'generic/object.html' %}
+{% load i18n dnsinv_ui %}
+
+{% comment %}
+DNS tab of an IP address, virtual machine or device (core_views.py). Context: result (ReverseResult).
+All DNS data is escaped by the template engine.
+{% endcomment %}
+
+{% block content %}
+  <div class="row">
+    <div class="col col-12">
+      {% if result.truncated %}
+        <div class="alert alert-warning" role="status">
+          {% trans "The list is truncated: more DNS names exist than are shown. Narrow the search with the DNS record set list filters." %}
+        </div>
+      {% endif %}
+
+      {% if result.is_empty %}
+        <div class="alert alert-info" role="status">
+          {% trans "No DNS name is linked to this object." %}
+        </div>
+      {% endif %}
+
+      {% if result.ip_addresses %}
+        <div class="card mb-3">
+          <h2 class="card-header">{% trans "IP addresses" %}</h2>
+          <div class="card-body">
+            <ul class="list-inline mb-0">
+              {% for ip in result.ip_addresses %}
+                <li class="list-inline-item">{% if ip.url %}<a href="{{ ip.url }}" class="font-monospace">{{ ip.display }}</a>{% else %}{{ ip.display }}{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if result.vips %}
+        <div class="card mb-3">
+          <h2 class="card-header">{% trans "Virtual IP (VIP)" %}</h2>
+          <p class="px-3 pt-2 mb-0 text-muted">{% trans "An address of this object is a VIP. The members are the backends behind it." %}</p>
+          {% for hop in result.vips %}
+            {% include "netbox_dns_inventory/inc/vip_hop.html" with hop=hop via_nat=False %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if result.direct %}
+        <div class="card mb-3">
+          <h2 class="card-header">{% trans "Names pointing here" %} <span class="badge text-bg-secondary ms-2">{{ result.direct|length }}</span></h2>
+          {% trans "Names that point at the addresses of this object" as caption %}
+          {% include "netbox_dns_inventory/inc/names_table.html" with names=result.direct caption=caption show_through=False %}
+        </div>
+      {% endif %}
+
+      {% if result.ptr %}
+        <div class="card mb-3">
+          <h2 class="card-header">{% trans "Reverse (PTR) records" %} <span class="badge text-bg-secondary ms-2">{{ result.ptr|length }}</span></h2>
+          {% trans "PTR records of the addresses of this object" as caption %}
+          {% include "netbox_dns_inventory/inc/names_table.html" with names=result.ptr caption=caption show_through=False %}
+        </div>
+      {% endif %}
+
+      {% if result.via_nat %}
+        <div class="card mb-3">
+          <h2 class="card-header">{% trans "Names through NAT" %} <span class="badge text-bg-secondary ms-2">{{ result.via_nat|length }}</span></h2>
+          <p class="px-3 pt-2 mb-0 text-muted">{% trans "These names point at a NAT outside address that translates to an address of this object." %}</p>
+          {% trans "Names that reach this object through NAT" as caption %}
+          {% include "netbox_dns_inventory/inc/names_table.html" with names=result.via_nat caption=caption show_through=True %}
+        </div>
+      {% endif %}
+
+      {% for group in result.via_vip %}
+        <div class="card mb-3" data-dnsinv-group="{{ group.key }}">
+          <h2 class="card-header">
+            {% dnsinv_via_vip_badge group %}
+            <span class="ms-2">{% if group.load_balancer %}<a href="{{ group.load_balancer.url }}">{{ group.load_balancer.display }}</a>{% else %}{% trans "FHRP group" %}{% endif %}</span>
+            <span class="badge text-bg-secondary ms-2">{{ group.names|length }}</span>
+          </h2>
+          <p class="px-3 pt-2 mb-0 text-muted">
+            {% trans "This object is a member of the VIP. These names point at the VIP and therefore reach this object." %}
+            {% if group.vips %}
+              {% trans "VIPs" %}:
+              {% for vip in group.vips %}{% if vip.url %}<a href="{{ vip.url }}">{{ vip.display }}</a>{% else %}{{ vip.display }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% endif %}
+          </p>
+          {% trans "Names that reach this object through a VIP" as caption %}
+          {% include "netbox_dns_inventory/inc/names_table.html" with names=group.names caption=caption show_through=True %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock content %}
