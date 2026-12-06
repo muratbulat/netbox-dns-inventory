@@ -125,6 +125,20 @@ def _check_record(c: _Collector, path: str, rec: object) -> None:
             c.add(f"{path}.meta", "must be an object")
 
 
+def validate_plugin_record(rec: object, path: str = "record") -> list[str]:
+    """Validate one record object (``name``, ``type``, ``ttl``, ``data``, optional ``timestamp`` and ``meta``)."""
+    c = _Collector()
+    _check_record(c, path, rec)
+    return c.errors
+
+
+def validate_plugin_zone_header(zone: Mapping[str, Any], path: str = "zone") -> list[str]:
+    """Validate the properties of a zone object except its records (records are validated one by one)."""
+    c = _Collector()
+    _check_zone(c, path, {**zone, "records": []}, 0, [0])
+    return c.errors
+
+
 def _check_zone(c: _Collector, path: str, zone: object, max_records: int, seen: list[int]) -> None:  # noqa: PLR0912
     if not isinstance(zone, dict):
         c.add(path, "must be an object")
