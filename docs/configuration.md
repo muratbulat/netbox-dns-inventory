@@ -38,6 +38,8 @@ Features: [global search](sync.md#global-search), the [target allow-list](provid
 | `allowed_targets` | list of str | `[]` | Host names, IP addresses or CIDRs providers may connect to. Empty denies every target. |
 | `import_roots` | list of str | `[]` | Directories from which file imports may read by path. Empty allows uploaded payloads only. |
 | `secret_env_prefix` | str | `"DNSINV_"` | `env:NAME` secret references may only read variables whose name starts with this prefix. An empty value denies all `env:` references. |
+| `allow_insecure_winrm` | bool | `false` | Windows DNS sources may use `ssl: false` or `insecure_skip_verify: true` only when this is `true`. Checked when a source is saved and again at every run. |
+| `ca_dirs` | list of str | `[]` | Directories a Windows DNS source's `ca_bundle` file must lie inside (resolved with `realpath`, so symlinks out of the directory are refused). An empty list denies `ca_bundle`; the system trust store is used then. |
 | `secret_dirs` | list of str | `[]` | Directories that `file:/path` secret references may point into (resolved with `realpath`; the file must lie inside). An empty list denies all `file:` references. |
 | `allowed_ports` | list of int or None | `None` | Destination ports providers may connect to. `None` means each provider's own default (AXFR: 53). |
 | `allowed_target_suffixes` | list of str | `[]` | Domain suffixes (for example `internal.example`) whose host names may be resolved and matched against CIDR entries of the target allow-list. Host names that are neither listed nor under a suffix are denied without being resolved. |

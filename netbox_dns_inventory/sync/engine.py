@@ -135,6 +135,7 @@ def build_provider(source: DNSSource, settings: SyncSettings, payload: bytes | s
     }
     if issubclass(cls, FileImportProvider):
         kwargs.update(payload=payload, import_roots=settings.import_roots)
+    kwargs["operator"] = {"allow_insecure_winrm": settings.allow_insecure_winrm, "ca_dirs": settings.ca_dirs}
     provider = cls(source.config or {}, secrets, **kwargs)
     problems = provider.validate_config()
     if problems:

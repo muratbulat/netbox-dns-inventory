@@ -91,11 +91,16 @@ class FileImportProvider(BaseProvider):
     # -- configuration -------------------------------------------------------------------------------------
     @classmethod
     def check_source_config(
-        cls, config: Mapping[str, Any], *, secret_supplied: bool, import_roots: Sequence[str] = ()
+        cls,
+        config: Mapping[str, Any],
+        *,
+        secret_supplied: bool,
+        import_roots: Sequence[str] = (),
+        operator: Mapping[str, Any] | None = None,
     ) -> list[str]:
         """Check a source's configuration; without a ``path`` the file is uploaded at run time (placeholder)."""
         payload = None if "path" in config else b""
-        return cls(config, payload=payload, import_roots=import_roots).validate_config()
+        return cls(config, payload=payload, import_roots=import_roots, operator=operator).validate_config()
 
     def validate_config(self) -> list[str]:
         problems: list[str] = []

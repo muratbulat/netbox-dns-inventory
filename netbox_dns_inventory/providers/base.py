@@ -136,8 +136,12 @@ class BaseProvider(abc.ABC):
         limits: Limits | None = None,
         logger: logging.Logger | None = None,
         target_policy: TargetPolicy | None = None,
+        operator: Mapping[str, Any] | None = None,
     ) -> None:
         self.config: Mapping[str, Any] = dict(config)
+        # Operator settings (PLUGINS_CONFIG) a provider may need to judge a source configuration; a source's own
+        # ``config`` cannot set them. Missing keys mean the safe (deny) value.
+        self.operator: Mapping[str, Any] = dict(operator or {})
         self._secrets: dict[str, Secret] = {
             k: (v if isinstance(v, Secret) else Secret(str(v))) for k, v in (secrets or {}).items()
         }
@@ -164,7 +168,12 @@ class BaseProvider(abc.ABC):
     # -- interface -----------------------------------------------------------------------------------------
     @classmethod
     def check_source_config(
-        cls, config: Mapping[str, Any], *, secret_supplied: bool, import_roots: Sequence[str] = ()
+        cls,
+        config: Mapping[str, Any],
+        *,
+        secret_supplied: bool,
+        import_roots: Sequence[str] = (),
+        operator: Mapping[str, Any] | None = None,
     ) -> list[str]:
         """Configuration problems of a source, checked when the source is saved (before any run).
 
@@ -173,7 +182,7 @@ class BaseProvider(abc.ABC):
         Providers whose configuration depends on run-time inputs override this.
         """
         placeholders = dict.fromkeys(cls.secret_fields, SECRET_PLACEHOLDER) if secret_supplied else {}
-        return cls(config, placeholders).validate_config()
+        return cls(config, placeholders, operator=operator).validate_config()
 
     @abc.abstractmethod
     def validate_config(self) -> list[str]:

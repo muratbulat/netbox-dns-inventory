@@ -15,6 +15,8 @@ SYNC_KEYS = (
     "import_roots",
     "secret_env_prefix",
     "secret_dirs",
+    "allow_insecure_winrm",
+    "ca_dirs",
     "mass_delete_threshold",
     "forced_full_refresh_runs",
     "max_events_per_run",
@@ -38,6 +40,8 @@ class SyncSettings:
     import_roots: tuple[str, ...] = ()
     secret_env_prefix: str = "DNSINV_"  # noqa: S105  # nosec B105 - a name prefix, not a secret
     secret_dirs: tuple[str, ...] = ()
+    allow_insecure_winrm: bool = False
+    ca_dirs: tuple[str, ...] = ()
     mass_delete_threshold: float = 0.30
     forced_full_refresh_runs: int = 24
     max_events_per_run: int = 100
@@ -86,6 +90,8 @@ def build_settings(raw: Mapping[str, Any]) -> SyncSettings:
         import_roots=_as_tuple(values["import_roots"], "import_roots"),
         secret_env_prefix=str(values["secret_env_prefix"] or ""),
         secret_dirs=_as_tuple(values["secret_dirs"], "secret_dirs"),
+        allow_insecure_winrm=values["allow_insecure_winrm"] is True,
+        ca_dirs=_as_tuple(values["ca_dirs"], "ca_dirs"),
         mass_delete_threshold=_bounded_float(values["mass_delete_threshold"], "mass_delete_threshold", 0.0, 1.0),
         forced_full_refresh_runs=max(
             1, _non_negative_int(values["forced_full_refresh_runs"], "forced_full_refresh_runs")

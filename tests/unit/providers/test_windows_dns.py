@@ -42,6 +42,7 @@ HAS_PYPSRP = importlib.util.find_spec("pypsrp") is not None
 MODES = ["mapping", pytest.param("clixml", marks=pytest.mark.skipif(not HAS_PYPSRP, reason="pypsrp not installed"))]
 VIEW = ViewRef("default")
 ZONE = ZoneRef(name="example.test.", kind="primary")
+INSECURE = {"allow_insecure_winrm": True}
 
 
 def make(
@@ -52,6 +53,7 @@ def make(
     secrets: dict[str, str] | None = None,
     limits: Limits | None = None,
     target_policy: TargetPolicy | None = None,
+    operator: dict[str, Any] | None = None,
 ) -> tuple[WindowsDnsProvider, ws.Factory]:
     factory = ws.Factory(runner if runner is not None else ws.FakeRunner(mode=mode))
     cfg = {"host": ws.HOST, **(config or {})}
@@ -61,6 +63,7 @@ def make(
         runner_factory=factory,
         limits=limits,
         target_policy=target_policy or ws.policy(),
+        operator=operator,
     )
     return provider, factory
 
@@ -397,7 +400,7 @@ def test_ports_are_deny_by_default(port: int) -> None:
 
 
 def test_default_ports_and_allowed_ports_override() -> None:
-    provider, factory = make({"ssl": False})
+    provider, factory = make({"ssl": False}, operator=INSECURE)
     provider.list_zones(VIEW)
     assert (factory.connections[-1].port, factory.connections[-1].ssl) == (5985, False)
     provider, factory = make({"port": 5999}, target_policy=ws.policy(allowed_ports=[5999]))
@@ -463,17 +466,20 @@ def test_tls_verification_is_on_by_default() -> None:
 
 
 def test_ca_bundle_and_insecure_option(caplog: pytest.LogCaptureFixture) -> None:
-    provider, factory = make({"ca_bundle": "/etc/ssl/dnsinv/ca.pem", "configuration_name": "Custom.Ep"})
+    provider, factory = make(
+        {"ca_bundle": "/etc/ssl/dnsinv/ca.pem", "configuration_name": "Custom.Ep"},
+        operator={"ca_dirs": ["/etc/ssl/dnsinv"]},
+    )
     provider.list_zones(VIEW)
     assert factory.connections[0].verify == "/etc/ssl/dnsinv/ca.pem"
     assert factory.connections[0].configuration_name == "Custom.Ep"
-    provider, factory = make({"insecure_skip_verify": True})
+    provider, factory = make({"insecure_skip_verify": True}, operator=INSECURE)
     with caplog.at_level(logging.WARNING):
         provider.list_zones(VIEW)
     assert factory.connections[0].verify is False
     assert "verification is disabled" in caplog.text
     assert provider.validate_config() == []
-    both, _ = make({"insecure_skip_verify": True, "ca_bundle": "/x/ca.pem"})
+    both, _ = make({"insecure_skip_verify": True, "ca_bundle": "/x/ca.pem"}, operator={**INSECURE, "ca_dirs": ["/x"]})
     assert any("cannot be combined" in p for p in both.validate_config())
 
 
@@ -821,3 +827,53 @@ def test_object_readers() -> None:
     assert wd.absolute_name("WWW.", "example.test") == "www."
     assert wd.host_text("", "x") == "."
     assert wd.wins_meta({"replicate": "x"}) == {}
+
+
+# -- operator policy: TLS opt-out and CA bundle location (Gate 7 M1, L4) ----------------------------------------
+@pytest.mark.parametrize("config", [{"ssl": False}, {"insecure_skip_verify": True}])
+def test_tls_opt_out_is_refused_by_default(config: dict[str, Any]) -> None:
+    provider, factory = make(config)
+    assert any("allow_insecure_winrm" in p for p in provider.validate_config())
+    with pytest.raises(ConfigError, match="allow_insecure_winrm"):
+        provider.list_zones(VIEW)
+    assert factory.connections == []
+
+
+@pytest.mark.parametrize("value", [False, None, "true", 1])
+def test_only_a_true_operator_setting_allows_insecure_winrm(value: object) -> None:
+    provider, _ = make({"insecure_skip_verify": True}, operator={"allow_insecure_winrm": value})
+    assert any("allow_insecure_winrm" in p for p in provider.validate_config())
+
+
+def test_tls_opt_out_is_allowed_when_the_operator_enables_it() -> None:
+    for config in ({"ssl": False}, {"insecure_skip_verify": True}):
+        provider, _ = make(config, operator=INSECURE)
+        assert provider.validate_config() == []
+
+
+def test_check_source_config_applies_the_operator_policy() -> None:
+    cfg = {"host": ws.HOST, "insecure_skip_verify": True}
+    assert any(
+        "allow_insecure_winrm" in p
+        for p in WindowsDnsProvider.check_source_config(cfg, secret_supplied=False, operator={})
+    )
+    problems = WindowsDnsProvider.check_source_config(cfg, secret_supplied=False, operator=INSECURE)
+    assert not any("allow_insecure_winrm" in p for p in problems)
+
+
+def test_ca_bundle_must_be_inside_ca_dirs(tmp_path: Any) -> None:
+    ca_dir = tmp_path / "ca"
+    ca_dir.mkdir()
+    bundle = ca_dir / "ca.pem"
+    bundle.write_text("x")
+    outside = tmp_path / "other.pem"
+    outside.write_text("x")
+    link = ca_dir / "link.pem"
+    link.symlink_to(outside)
+    operator = {"ca_dirs": [str(ca_dir)]}
+    assert make({"ca_bundle": str(bundle)}, operator=operator)[0].validate_config() == []
+    for denied in (str(outside), str(link), str(ca_dir / ".." / "other.pem"), str(ca_dir)):
+        problems = make({"ca_bundle": denied}, operator=operator)[0].validate_config()
+        assert any("ca_dirs" in p for p in problems), denied
+    # No ca_dirs: every bundle path is denied.
+    assert any("ca_dirs" in p for p in make({"ca_bundle": str(bundle)})[0].validate_config())
