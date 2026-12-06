@@ -96,7 +96,7 @@ disallow_subclassing_any = false
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*", "playwright.*"]
+module = ["dns.*", "pypsrp.*", "spnego.*", "netbox.*", "utilities.*", "ipam.*", "dcim.*", "virtualization.*", "extras.*", "core.*", "users.*", "tenancy.*", "django.*", "rest_framework.*", "strawberry.*", "strawberry_django.*", "django_tables2.*", "django_filters.*", "drf_spectacular.*", "playwright.*", "requests.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
