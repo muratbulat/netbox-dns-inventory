@@ -11,7 +11,8 @@
     DNS server to read. Default: the local computer.
 
 .PARAMETER OutFile
-    Path of the JSON file to write (UTF-8 without BOM).
+    Path of the JSON file to write (UTF-8 without BOM). The file lists the complete internal DNS map: write it to a
+    directory that only SYSTEM, Administrators and the collecting account can read (see README, "Output location").
 
 .PARAMETER ZoneName
     Optional list of zone names to export. Default: all zones except auto-created and excluded ones.
@@ -26,7 +27,7 @@
     .\Export-DnsInventory.ps1 -OutFile C:\DnsInventory\dns01.json
 
 .EXAMPLE
-    .\Export-DnsInventory.ps1 -ComputerName dns01.example.internal -ZoneName example.internal -OutFile .\out.json
+    .\Export-DnsInventory.ps1 -ComputerName dns01.internal.example -ZoneName corp.internal.example -OutFile .\out.json
 #>
 [CmdletBinding()]
 param(
