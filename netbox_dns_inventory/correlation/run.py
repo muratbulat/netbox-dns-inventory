@@ -56,6 +56,10 @@ def correlate_one_zone(zone: DNSZone, *, now: datetime, prefer_vip_role: bool = 
             cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [_ZONE_LOCK, int(zone.pk)])
         stats = correlate_zone(zone.pk, now=now, prefer_vip_role=prefer_vip_role)
         sync_ambiguous_findings(zone_id=zone.pk, view_id=zone.view_id, now=now)
+        # Report rules read the fresh associations (docs/reports.md); a failure there never undoes the correlation.
+        from netbox_dns_inventory.reports.run import safe_zone_reports  # noqa: PLC0415  (reports import correlation)
+
+        safe_zone_reports(zone, now=now)
     return stats
 
 
@@ -100,7 +104,7 @@ def recompute(
     if source is not None:
         zones = zones.filter(pk__in=SourceZoneState.objects.filter(source=source).values("zone_id"))
     result = RecomputeResult()
-    for zone in zones.only("pk", "view_id"):
+    for zone in zones.only("pk", "view_id", "name", "name_ci"):
         stats = correlate_one_zone(zone, now=now, prefer_vip_role=settings.prefer_vip_role)
         result.zones += 1
         result.associations += stats.associations

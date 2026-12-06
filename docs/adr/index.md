@@ -13,6 +13,6 @@
 | [0009](0009-visibility-of-derived-inventory-rows.md) | Visibility of derived inventory rows and findings | Accepted |
 | [0010](0010-load-balancer-models.md) | Load balancer, VIP and member models | Accepted |
 | [0011](0011-correlation-refinements.md) | Correlation refinements: tag precedence, prefix-only matches, audit of pin decisions | Accepted |
-| [0011](0011-correlation-refinements.md) | Correlation refinements: tag precedence, prefix-only matches, audit of pin decisions | Accepted |
+| [0012](0012-change-retention.md) | Retention of changes, findings, staging rows and sync runs | Accepted |
 
 New ADRs use the template: Status, Date, Context, Decision, Consequences, Alternatives considered.

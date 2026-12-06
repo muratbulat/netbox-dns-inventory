@@ -3,7 +3,7 @@
 from django.urls import include, path
 from utilities.urls import get_model_urls
 
-from . import core_views, views  # noqa: F401  (core_views registers the DNS tabs on IP, VM and device pages)
+from . import core_views, views, views_reports  # noqa: F401  (core_views/views_reports register tabs on core pages)
 
 # (URL prefix, model name). The views register themselves with @register_model_view in views.py.
 MODEL_ROUTES = (
@@ -26,6 +26,10 @@ MODEL_ROUTES = (
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
+    path("reports/", views_reports.ReportsIndexView.as_view(), name="reports"),
+    path("reports/unused/", views_reports.UnusedReportView.as_view(), name="report_unused"),
+    path("reports/kind/<slug:kind>/", views_reports.ReportKindView.as_view(), name="report_kind"),
+    path("changes/", views_reports.ChangeFeedView.as_view(), name="change_feed"),
 ]
 
 for prefix, model_name in MODEL_ROUTES:

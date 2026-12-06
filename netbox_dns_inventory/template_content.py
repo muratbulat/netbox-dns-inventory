@@ -8,6 +8,7 @@ from netbox.plugins import PluginTemplateExtension
 from . import ui
 from .choices import SyncRunStatusChoices
 from .correlation import names_for_object
+from .template_content_reports import template_extensions as report_extensions
 
 
 class DNSSourceSyncButtons(PluginTemplateExtension):
@@ -72,4 +73,4 @@ class ServiceDNSNames(PluginTemplateExtension):
         )
 
 
-template_extensions = [DNSSourceSyncButtons, SyncRunApproveButton, ServiceDNSNames]
+template_extensions = [DNSSourceSyncButtons, SyncRunApproveButton, ServiceDNSNames, *report_extensions]

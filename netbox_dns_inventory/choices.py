@@ -218,3 +218,17 @@ class LoadBalancerMemberStateChoices(ChoiceSet):
         (STATE_DISABLED, _("Disabled"), "red"),
         (STATE_DRAIN, _("Drain"), "orange"),
     ]
+
+
+class DNSFindingDispositionChoices(ChoiceSet):
+    """What an operator decided about a finding (reports workflow)."""
+
+    DISPOSITION_NONE = ""
+    DISPOSITION_KEEP = "keep"
+    DISPOSITION_REMOVE = "remove"
+
+    CHOICES = [
+        (DISPOSITION_NONE, _("None"), "gray"),
+        (DISPOSITION_KEEP, _("Keep"), "green"),
+        (DISPOSITION_REMOVE, _("Removal candidate"), "red"),
+    ]

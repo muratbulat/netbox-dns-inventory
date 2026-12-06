@@ -1523,3 +1523,324 @@ msgstr "VIP üzerinden (%(kind)s)"
 
 msgid "vip"
 msgstr "vip"
+
+msgid "Keep"
+msgstr "Tut"
+
+msgid "Removal candidate"
+msgstr "Kaldırma adayı"
+
+msgid "DNS daily digest"
+msgstr "DNS günlük özeti"
+
+msgid "Disposition"
+msgstr "Karar"
+
+msgid "VIP when changed"
+msgstr "Değişiklik anında VIP"
+
+msgid ""
+"The record set resolved to a load balancer or other VIP when the change was "
+"recorded."
+msgstr "Değişiklik kaydedildiğinde kayıt kümesi bir yük dengeleyiciye veya başka bir VIP'e çözümleniyordu."
+
+msgid "disposition"
+msgstr "karar"
+
+msgid "Operator decision: keep the object, or list it as a removal candidate."
+msgstr "Operatör kararı: nesneyi tut ya da kaldırma adayı olarak listele."
+
+msgid "Reports"
+msgstr "Raporlar"
+
+msgid "All reports"
+msgstr "Tüm raporlar"
+
+msgid "Unused DNS Records"
+msgstr "Kullanılmayan DNS Kayıtları"
+
+msgid "Change feed"
+msgstr "Değişiklik akışı"
+
+msgid "Unused DNS records"
+msgstr "Kullanılmayan DNS kayıtları"
+
+msgid "Forward/reverse mismatch"
+msgstr "İleri/geri uyumsuzluğu"
+
+msgid "Address with several names"
+msgstr "Birden çok adı olan adres"
+
+msgid "Name in several environments"
+msgstr "Birden çok ortamdaki ad"
+
+msgid "Very low TTL"
+msgstr "Çok düşük TTL"
+
+msgid "Very high TTL"
+msgstr "Çok yüksek TTL"
+
+msgid "Inconsistent TTL"
+msgstr "Tutarsız TTL"
+
+msgid "Naming policy"
+msgstr "Adlandırma politikası"
+
+msgid "Replica divergence"
+msgstr "Replika tutarsızlığı"
+
+msgid "No IP address in NetBox"
+msgstr "NetBox'ta IP adresi yok"
+
+msgid "IP address or host retired"
+msgstr "IP adresi veya ana makine kullanımdan kalkmış"
+
+msgid "IP address not in use"
+msgstr "IP adresi kullanılmıyor"
+
+msgid "Orphan PTR"
+msgstr "Sahipsiz PTR"
+
+msgid "No PTR"
+msgstr "PTR yok"
+
+msgid "Dangling alias"
+msgstr "Boşa işaret eden takma ad"
+
+msgid "Alias loop"
+msgstr "Takma ad döngüsü"
+
+msgid "Stale dynamic record"
+msgstr "Eskimiş dinamik kayıt"
+
+msgid "Not seen"
+msgstr "Görülmedi"
+
+msgid "Name does not match host"
+msgstr "Ad ana makineyle eşleşmiyor"
+
+msgid "Empty zone"
+msgstr "Boş bölge"
+
+msgid ""
+"The address {address} has no IP address in NetBox within the correlation "
+"scope ({reason})."
+msgstr "{address} adresinin ilişkilendirme kapsamında NetBox'ta IP adresi yok ({reason})."
+
+msgid ""
+"The IP address {ip} has status {ip_status}; its host {host} has status "
+"{host_status}."
+msgstr "{ip} IP adresinin durumu {ip_status}; ana makinesi {host} durumu {host_status}."
+
+msgid ""
+"The IP address {ip} is not assigned to an interface and has no NAT partner, "
+"service, FHRP group or load balancer role."
+msgstr "{ip} IP adresi bir arayüze atanmamış; NAT eşi, servisi, FHRP grubu veya yük dengeleyici rolü yok."
+
+msgid ""
+"No A or AAAA record named {target} points back to {address} in this view."
+msgstr "Bu görünümde {target} adlı hiçbir A veya AAAA kaydı {address} adresine geri işaret etmiyor."
+
+msgid "No PTR record exists for the address {address}."
+msgstr "{address} adresi için PTR kaydı yok."
+
+msgid ""
+"The alias target {target} does not exist in the inventoried zone "
+"{target_zone}."
+msgstr "Takma ad hedefi {target}, envanterdeki {target_zone} bölgesinde yok."
+
+msgid "The alias chain loops: {chain}."
+msgstr "Takma ad zinciri döngüye giriyor: {chain}."
+
+msgid ""
+"Dynamic record last refreshed at {timestamp}, more than {days} days ago."
+msgstr "Dinamik kayıt en son {timestamp} tarihinde, {days} günden daha önce yenilendi."
+
+msgid ""
+"The record has not been seen in a complete snapshot since {since} (more than "
+"{days} days)."
+msgstr "Kayıt {since} tarihinden beri ({days} günden uzun süredir) tam bir anlık görüntüde görülmedi."
+
+msgid "The address {ip} belongs to {host}, whose name does not match {name}."
+msgstr "{ip} adresi {host} nesnesine ait; adı {name} ile eşleşmiyor."
+
+msgid "The zone contains only SOA and NS records."
+msgstr "Bölge yalnızca SOA ve NS kayıtları içeriyor."
+
+msgid "The PTR records of {address} name {ptr_names}, not this name."
+msgstr "{address} adresinin PTR kayıtları bu adı değil, {ptr_names} adlarını gösteriyor."
+
+msgid "The address {address} also has the names {other_names} (not a VIP)."
+msgstr "{address} adresinin {other_names} adları da var (VIP değil)."
+
+msgid ""
+"The addresses of this name are in different environments: {environments}."
+msgstr "Bu adın adresleri farklı ortamlarda: {environments}."
+
+msgid "The TTL {ttl} is below {threshold} seconds."
+msgstr "TTL {ttl}, {threshold} saniyenin altında."
+
+msgid "The TTL {ttl} is above {threshold} seconds."
+msgstr "TTL {ttl}, {threshold} saniyenin üstünde."
+
+msgid "The records of this set have different TTLs ({ttl_min} to {ttl_max})."
+msgstr "Bu kümenin kayıtlarının TTL değerleri farklı ({ttl_min} ile {ttl_max} arası)."
+
+msgid "The name {name} does not match the naming policy {pattern} of the zone."
+msgstr "{name} adı bölgenin {pattern} adlandırma politikasıyla eşleşmiyor."
+
+msgid "Reasons"
+msgstr "Nedenler"
+
+msgid "Comment"
+msgstr "Yorum"
+
+msgid "Why"
+msgstr "Neden"
+
+msgid "Minimum score"
+msgstr "En düşük puan"
+
+msgid "Maximum score"
+msgstr "En yüksek puan"
+
+msgid "Detected at least N days ago"
+msgstr "En az N gün önce tespit edildi"
+
+msgid "At or after"
+msgstr "Bu tarihte veya sonra"
+
+msgid "At or before"
+msgstr "Bu tarihte veya önce"
+
+msgid "For example A, AAAA or PTR."
+msgstr "Örneğin A, AAAA veya PTR."
+
+msgid "Detected at least (days)"
+msgstr "En az şu kadar gün önce tespit edildi"
+
+msgid "Change"
+msgstr "Değişiklik"
+
+msgid "Time range"
+msgstr "Zaman aralığı"
+
+msgid "VIP only"
+msgstr "Yalnızca VIP"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "Keep until"
+msgstr "Şu tarihe kadar tut"
+
+msgid "The expiry date must lie in the future."
+msgstr "Bitiş tarihi gelecekte olmalıdır."
+
+msgid "Assign to"
+msgstr "Şuna ata"
+
+msgid "A comment is required."
+msgstr "Yorum zorunludur."
+
+msgid "The comment is too long."
+msgstr "Yorum çok uzun."
+
+msgid "An expiry date is required."
+msgstr "Bitiş tarihi zorunludur."
+
+msgid "Report"
+msgstr "Rapor"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Apply"
+msgstr "Uygula"
+
+msgid "%(counter)s selected finding"
+msgid_plural "%(counter)s selected findings"
+msgstr[0] "%(counter)s seçili bulgu"
+msgstr[1] "%(counter)s seçili bulgu"
+
+msgid "DNS change feed"
+msgstr "DNS değişiklik akışı"
+
+msgid ""
+"Changes detected by synchronizations. Windows DNS does not report who "
+"changed a record, so the feed shows what changed and when, not by whom."
+msgstr "Eşitlemelerin tespit ettiği değişiklikler. Windows DNS bir kaydı kimin değiştirdiğini bildirmez; bu nedenle akış neyin ne zaman değiştiğini gösterir, kimin değiştirdiğini göstermez."
+
+msgid "DNS reports"
+msgstr "DNS raporları"
+
+msgid "Open findings per report"
+msgstr "Rapor başına açık bulgular"
+
+msgid "Open findings"
+msgstr "Açık bulgular"
+
+msgid "You do not have permission to view findings."
+msgstr "Bulguları görüntüleme izniniz yok."
+
+msgid "Unused records by reason"
+msgstr "Nedene göre kullanılmayan kayıtlar"
+
+msgid "Open unused-record candidates per primary reason"
+msgstr "Birincil nedene göre açık kullanılmayan kayıt adayları"
+
+msgid "Export CSV"
+msgstr "CSV olarak dışa aktar"
+
+msgid "Export XLSX"
+msgstr "XLSX olarak dışa aktar"
+
+msgid ""
+"Showing open and acknowledged findings. Filter by status to see kept "
+"(suppressed) or resolved ones."
+msgstr "Açık ve onaylanmış bulgular gösteriliyor. Tutulan (bastırılan) veya çözülen bulguları görmek için duruma göre filtreleyin."
+
+msgid "Report findings"
+msgstr "Rapor bulguları"
+
+msgid "No open report finding for this object."
+msgstr "Bu nesne için açık rapor bulgusu yok."
+
+msgid "Open unused-record candidates per reason"
+msgstr "Nedene göre açık kullanılmayan kayıt adayları"
+
+msgid "No candidates."
+msgstr "Aday yok."
+
+msgid "Open unused-record candidates per zone"
+msgstr "Bölgeye göre açık kullanılmayan kayıt adayları"
+
+msgid "Mark as keep"
+msgstr "Tutulacak olarak işaretle"
+
+msgid "Mark as removal candidate"
+msgstr "Kaldırma adayı olarak işaretle"
+
+msgid "Assign to user"
+msgstr "Kullanıcıya ata"
+
+msgid ""
+"Records that are probably no longer needed. The plugin never deletes "
+"anything in DNS: review the candidates, mark the ones to keep, and export "
+"the removal candidates for a change request."
+msgstr "Muhtemelen artık gerekmeyen kayıtlar. Eklenti DNS'te hiçbir şeyi silmez: adayları inceleyin, tutulacak olanları işaretleyin ve değişiklik talebi için kaldırma adaylarını dışa aktarın."
+
+msgid "Updated {count} findings."
+msgstr "{count} bulgu güncellendi."
+
+msgid "No findings were selected."
+msgstr "Hiçbir bulgu seçilmedi."
+
+msgid "DNS changes"
+msgstr "DNS değişiklikleri"
+
+msgid "Open unused-record candidates per reason and per zone."
+msgstr "Nedene ve bölgeye göre açık kullanılmayan kayıt adayları."

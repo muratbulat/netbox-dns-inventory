@@ -106,13 +106,112 @@ class DNSZoneViewSet(NetBoxModelViewSet):
     filterset_class = filtersets.DNSZoneFilterSet
 
 
-class DNSFindingViewSet(NetBoxModelViewSet):
-    """Findings are created by the sync engine: no POST. PATCH/PUT change the workflow fields only."""
+class ChangeFindingPermission(TokenPermissions):
+    """POST to a workflow action (keep, removal candidate, assign) needs ``change`` on findings instead of ``add``."""
 
-    http_method_names = ["get", "put", "patch", "delete", "head", "options"]
+    perms_map = {**TokenPermissions.perms_map, "POST": ["%(app_label)s.change_%(model_name)s"]}
+
+
+WORKFLOW_ACTIONS = ("keep", "removal_candidate", "assign")
+
+
+class DNSFindingViewSet(NetBoxModelViewSet):
+    """
+    Findings are created by the sync engine and the reports: no POST to the list. PATCH/PUT change the workflow
+    fields only. ``keep``, ``removal-candidate`` and ``assign`` apply the report workflow to one finding.
+    """
+
+    http_method_names = ["get", "put", "patch", "post", "delete", "head", "options"]
     queryset = DNSFinding.objects.all()
     serializer_class = serializers.DNSFindingSerializer
     filterset_class = filtersets.DNSFindingFilterSet
+
+    def get_permissions(self) -> Any:
+        if self.action in WORKFLOW_ACTIONS:
+            return [ChangeFindingPermission()]
+        return super().get_permissions()
+
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return Response(status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    def _workflow_target(self, request: Request, pk: int) -> DNSFinding:
+        from netbox_dns_inventory.reports.visibility import visible_findings  # noqa: PLC0415
+
+        queryset = visible_findings(DNSFinding.objects.restrict(request.user, "change"), request.user)
+        finding: DNSFinding = get_object_or_404(queryset, pk=pk)
+        return finding
+
+    def _respond(self, request: Request, finding: DNSFinding) -> Response:
+        finding.refresh_from_db()
+        return Response(serializers.DNSFindingSerializer(finding, context={"request": request}).data)
+
+    @extend_schema(request=serializers.KeepRequestSerializer, responses={200: serializers.DNSFindingSerializer})
+    @action(detail=True, methods=["post"])
+    def keep(self, request: Request, pk: int) -> Response:
+        """Mark as keep: suppress until ``suppressed_until`` (required, future) with a ``comment`` (required)."""
+        from netbox_dns_inventory.reports import workflow  # noqa: PLC0415
+
+        finding = self._workflow_target(request, pk)
+        params = serializers.KeepRequestSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        try:
+            workflow.mark_keep(
+                finding, comment=params.validated_data["comment"], until=params.validated_data["suppressed_until"]
+            )
+        except workflow.WorkflowError as exc:
+            raise drf_serializers.ValidationError({"detail": str(exc)}) from exc
+        return self._respond(request, finding)
+
+    @extend_schema(request=serializers.CommentRequestSerializer, responses={200: serializers.DNSFindingSerializer})
+    @action(detail=True, methods=["post"], url_path="removal-candidate")
+    def removal_candidate(self, request: Request, pk: int) -> Response:
+        """Mark as removal candidate (acknowledged, optional ``comment``)."""
+        from netbox_dns_inventory.reports import workflow  # noqa: PLC0415
+
+        finding = self._workflow_target(request, pk)
+        params = serializers.CommentRequestSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        try:
+            workflow.mark_removal(finding, comment=params.validated_data.get("comment", ""))
+        except workflow.WorkflowError as exc:
+            raise drf_serializers.ValidationError({"detail": str(exc)}) from exc
+        return self._respond(request, finding)
+
+    @extend_schema(request=serializers.AssignRequestSerializer, responses={200: serializers.DNSFindingSerializer})
+    @action(detail=True, methods=["post"])
+    def assign(self, request: Request, pk: int) -> Response:
+        """Assign the finding to the user ``assigned_to`` (ID; ``null`` removes the assignment)."""
+        from netbox_dns_inventory.reports import workflow  # noqa: PLC0415
+
+        finding = self._workflow_target(request, pk)
+        params = serializers.AssignRequestSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        workflow.assign(finding, user=params.validated_data.get("assigned_to"))
+        return self._respond(request, finding)
+
+
+class UnusedReportViewSet(NetBoxReadOnlyModelViewSet):
+    """
+    Unused DNS record candidates (read-only): the findings of kind ``unused_candidate`` that the user may view,
+    with the same filters as the report page and a translated ``why`` per finding.
+    """
+
+    queryset = DNSFinding.objects.filter(kind="unused_candidate").select_related("view", "assigned_to", "object_type")
+    serializer_class = serializers.UnusedReportSerializer
+    filterset_class = None
+
+    def get_queryset(self) -> Any:
+        from netbox_dns_inventory.reports.visibility import visible_findings  # noqa: PLC0415
+
+        return visible_findings(super().get_queryset(), self.request.user).order_by("-score", "-last_seen", "-id")
+
+    def filter_queryset(self, queryset: Any) -> Any:
+        from netbox_dns_inventory.reports.filtersets import ReportFilterSet  # noqa: PLC0415
+
+        filterset = ReportFilterSet(self.request.query_params, queryset, request=self.request)
+        if not filterset.is_valid():
+            raise drf_serializers.ValidationError(filterset.errors)
+        return filterset.qs
 
 
 class LoadBalancerViewSet(NetBoxModelViewSet):

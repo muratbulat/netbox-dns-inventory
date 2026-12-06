@@ -269,7 +269,9 @@ class DNSFindingTestCase(
 
     def test_edit_form_has_workflow_fields_only(self) -> None:
         form_fields = set(forms.DNSFindingForm().fields) - {"changelog_message", "_init_time"}
-        self.assertEqual(form_fields, {"status", "assigned_to", "suppressed_until", "ack_comment", "tags"})
+        self.assertEqual(
+            form_fields, {"status", "disposition", "assigned_to", "suppressed_until", "ack_comment", "tags"}
+        )
 
     def test_import_updates_workflow_fields_only(self) -> None:
         self._grant("view", "add", "change")

@@ -22,9 +22,10 @@ from django.utils import timezone
 from netbox_dns_inventory.choices import DNSFindingSeverityChoices as Severity
 from netbox_dns_inventory.choices import DNSSourceStatusChoices, SyncRunModeChoices
 from netbox_dns_inventory.choices import SyncRunStatusChoices as RunStatus
-from netbox_dns_inventory.events import DNS_REPLICA_DIVERGENCE, DNS_SYNC_FAILED, EventBuffer
+from netbox_dns_inventory.events import DNS_REPLICA_DIVERGENCE, DNS_SYNC_FAILED, DNS_VIP_RECORD_CHANGED, EventBuffer
 from netbox_dns_inventory.models import (
     DNSFinding,
+    DNSRecordChange,
     DNSRRset,
     DNSSource,
     DNSView,
@@ -478,7 +479,53 @@ class SyncEngine:
             staging.clear_staging(run.pk, unit.zone.pk, unit.scope)
             return diff
         self._correlate(unit.zone, now)
+        self._vip_events(run, diff.changes, {unit.zone.pk: unit.zone}, buffer)
         return diff
+
+    def _vip_events(
+        self,
+        run: SyncRun,
+        changes: list[reconcile.ChangeRow],
+        zones: Mapping[int, DNSZone],
+        buffer: EventBuffer,
+    ) -> None:
+        """Flag changes whose record set resolves to a VIP and queue ``dns_vip_record_changed`` events.
+
+        Runs after the zone was correlated, so new records are already linked to their IP addresses. Uses the
+        internal (unrestricted) VIP marks; the events are bounded by the run's event buffer like all others. Never
+        fails the sync.
+        """
+        if not changes:
+            return
+        from netbox_dns_inventory.correlation.marks import vip_marks_for_rrsets  # noqa: PLC0415
+
+        rrset_zone = dict(DNSRRset.objects.filter(pk__in={c.rrset_id for c in changes}).values_list("pk", "zone_id"))
+        try:
+            marks = vip_marks_for_rrsets(set(rrset_zone), None)
+        except DatabaseError:
+            self.log.exception("source %s: VIP marks of run %s failed; no VIP events", self.source, run.pk)
+            return
+        flagged = [c for c in changes if c.rrset_id in marks]
+        if not flagged:
+            return
+        DNSRecordChange.objects.filter(pk__in=[c.pk for c in flagged if c.pk]).update(is_vip=True)
+        context = {"source": {"id": self.source.pk, "name": self.source.name}, "run": run.pk}
+        missing = {rrset_zone[c.rrset_id] for c in flagged} - set(zones)
+        all_zones = {**zones, **{z.pk: z for z in DNSZone.objects.filter(pk__in=missing)}} if missing else zones
+        for change in flagged:
+            vips = [
+                {
+                    "load_balancer": mark.load_balancer,
+                    "kind": mark.kind,
+                    "origin": mark.origin,
+                    "vip": mark.vip_name,
+                    "via_nat": mark.via_nat,
+                    "through_cname": through_cname,
+                }
+                for mark, through_cname in marks[change.rrset_id]
+            ]
+            zone = all_zones[rrset_zone[change.rrset_id]]
+            buffer.add(DNS_VIP_RECORD_CHANGED, zone, {**change.payload(), **context, "vips": vips})
 
     def _correlate(self, zone: DNSZone, now: datetime) -> None:
         """Correlate the zone right after its unit committed (own transaction; a failure never fails the sync)."""
@@ -585,6 +632,7 @@ class SyncEngine:
                 }
                 events = [(c.event, zones[c.rrset_id], {**c.payload(), "run": run.pk}) for c in stale]
                 transaction.on_commit(lambda: buffer.extend(events))
+            self._vip_events(run, stale, {z.pk: z for z in zones.values()}, buffer)
             self._set_source_status(status, now)
             self._failure_bookkeeping(run, status, counters, buffer, now)
         digest = ""
