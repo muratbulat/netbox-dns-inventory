@@ -104,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New settings for the sync engine and `global_search_records`.
 
 ### Changed
+- A DNS source's provider configuration is checked when the source is saved (form, REST, bulk import), not only
+  at its first run. Secrets are not resolved for the check, and uploaded files are expected at run time.
 - `Export-DnsInventory.ps1` no longer prints a class name for record types without a supported text form: such records
   are skipped and counted in the zone `meta.skipped_types`; TXT strings longer than 255 bytes are split and control
   characters escaped; WINS and WINS-R timeouts and the replicate flag go to the record `meta`; zone scopes carry no serial.

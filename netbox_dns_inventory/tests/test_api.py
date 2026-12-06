@@ -92,9 +92,15 @@ class DNSSourceAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
     def setUpTestData(cls) -> None:
         cls.view = make_view("internal.example")
         for n in (1, 2, 3):
-            make_source(cls.view, f"dns{n}", provider="axfr")
+            make_source(cls.view, f"dns{n}", provider="file_import", config={"format": "json"})
         cls.create_data = [
-            {"name": f"new-{n}", "provider": "axfr", "view": cls.view.pk, "secret_ref": f"env:DNSINV_NEW_{n}"}
+            {
+                "name": f"new-{n}",
+                "provider": "file_import",
+                "config": {"format": "json"},
+                "view": cls.view.pk,
+                "secret_ref": f"env:DNSINV_NEW_{n}",
+            }
             for n in (1, 2, 3)
         ]
         cls.bulk_update_data = {"description": "Bulk updated"}

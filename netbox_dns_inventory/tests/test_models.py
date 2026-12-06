@@ -167,7 +167,7 @@ class ValidatorTest(TestCase):
         validate_non_secret_config({})
 
     def test_source_full_clean_applies_validators(self) -> None:
-        source = DNSSource(name="s1", provider="axfr", view=make_view(), secret_ref="plain-secret")  # noqa: S106
+        source = DNSSource(name="s1", provider="file_import", view=make_view(), secret_ref="plain-secret")  # noqa: S106
         with self.assertRaises(ValidationError) as ctx:
             source.full_clean()
         self.assertIn("secret_ref", ctx.exception.message_dict)
@@ -176,7 +176,7 @@ class ValidatorTest(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             source.full_clean()
         self.assertIn("config", ctx.exception.message_dict)
-        source.config = {"servers": ["dns1.internal.example"]}
+        source.config = {"format": "json"}
         source.full_clean()
 
 
@@ -243,7 +243,7 @@ class SourceProviderTest(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             DNSSource(name="s", provider="no-such-provider", view=view).full_clean()
         self.assertIn("provider", ctx.exception.message_dict)
-        DNSSource(name="s", provider="axfr", view=view).full_clean()
+        DNSSource(name="s", provider="file_import", view=view, config={"format": "json"}).full_clean()
 
     def test_form_offers_the_available_providers_only(self) -> None:
         from netbox_dns_inventory.forms import DNSSourceForm  # noqa: PLC0415
@@ -427,3 +427,26 @@ class IndexTest(TestCase):
         self.assertEqual(record.rdata_digest_hex, digest("192.0.2.1").hex())
         self.assertEqual(len(record.rdata_digest_hex or ""), 64)
         self.assertEqual(record.rrset.content_hash_hex, digest(record.rrset.fqdn).hex())
+
+
+class DNSSourceConfigValidationTest(TestCase):
+    """The provider's own configuration rules run when a source is validated (not only when a run starts)."""
+
+    def test_file_import_without_format_is_rejected(self) -> None:
+        view = DNSView.objects.create(name="cfg-check")
+        source = DNSSource(name="cfg-file", provider="file_import", view=view, config={})
+        with self.assertRaises(ValidationError) as ctx:
+            source.full_clean()
+        self.assertIn("config", ctx.exception.message_dict)
+        source.config = {"format": "json"}
+        source.full_clean()
+
+    def test_axfr_secret_placeholder_only_when_reference_set(self) -> None:
+        view = DNSView.objects.create(name="cfg-check-axfr")
+        config = {"servers": [{"host": "192.0.2.53"}], "zones": ["example.test."], "tsig_key_name": "k.example.test."}
+        source = DNSSource(name="cfg-axfr", provider="axfr", view=view, config=config)
+        with self.assertRaises(ValidationError) as ctx:
+            source.full_clean()
+        self.assertIn("config", ctx.exception.message_dict)
+        source.secret_ref = "env:DNSINV_TSIG_SECRET"  # noqa: S105  (a reference, not a secret)
+        source.full_clean()
