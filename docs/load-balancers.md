@@ -125,3 +125,5 @@ an error naming the key.
 | `member_ip_not_in_netbox` | medium | A member given by address only, and no IP address in NetBox has it. |
 
 See [Correlation](correlation.md) for how names, NAT and VIPs are followed.
+
+See [user interface](ui.md) for the VIP badges, the DNS tab of VIP addresses and backends, and the VIP and load balancer pages.

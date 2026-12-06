@@ -65,7 +65,9 @@ updates for Actions and Python dependencies.
 
 * **XSS.** Record values (TXT, CAA, comments) are attacker-controllable text. Templates must rely on Django
   auto-escaping and never call `mark_safe` on DNS data; graph labels are set as text, not HTML. Provider error messages
-  that quote untrusted text pass through a sanitizer that replaces control characters.
+  that quote untrusted text pass through a sanitizer that replaces control characters. The Phase 5 pages (DNS tabs,
+  panels, badges) build badges with `format_html` only and no template uses `|safe` or `autoescape off`; tests
+  enforce both and check that markup in record data and load balancer names is rendered escaped.
 * **CSV and formula injection.** The CSV importer keeps cells such as `=1+1` or `@SUM(1)` as plain data and never
   evaluates them. Every table export of the plugin (`?export=table`, buffered or streaming) prefixes cells that start
   with `=`, `+`, `-`, `@`, a tab or a carriage return with `'`, so a TXT or WINS value such as `=cmd|' /C calc'!A0`

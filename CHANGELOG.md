@@ -48,6 +48,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   virtual machines, devices and services (direct, via NAT, via VIP grouped by load balancer or FHRP group), VIP badges
   for record sets, records and IP addresses, and split-horizon comparison of a name across views. Every lookup is
   restricted to what the user may view, sizes are bounded and query counts do not grow with the result.
+- User interface (Phase 5, `docs/ui.md`): a **DNS** tab with a name count on IP addresses, virtual machines and devices
+  (direct names, PTR, names through NAT, "via VIP" grouped by load balancer with members), a DNS names panel on
+  services, a resolution chain panel (CNAME chain, addresses, NAT hop, VIP hop with members, status) and a split-horizon
+  comparison panel on record sets, VIP badges ("VIP <load balancer> (<kind>)", "via CNAME", "via NAT", "via VIP") in the
+  record set, record, sighting, association and change lists, on their detail pages, in the IP tab and on the VIP and
+  load balancer pages, and a DNS names column on VIP lists. Everything is hidden for users without `view_dnsrecord`
+  and restricted per object. Badges have text, a title and meet the 4.5:1 contrast ratio in light and dark mode; the
+  Turkish catalog is complete.
+- Opt-in browser tests (`DNSINV_UI_TESTS=1`, Playwright for Python in the `dev` extras): tabs and badges in English
+  and Turkish, light and dark mode, with basic accessibility and contrast checks.
 - NetBox-native VIP signals: IP role `vip`/`anycast` and FHRP group addresses (origin `netbox_native`).
 - Findings `ambiguous_association`, `vip_without_dns`, `dns_to_vip_without_members` and `member_ip_not_in_netbox`, with
   stable fingerprints and automatic resolution.

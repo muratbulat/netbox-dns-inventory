@@ -84,11 +84,11 @@ Findings are refreshed while detected and resolved automatically when they are n
 ## Split horizon
 
 The same name may have different answers in an internal and an external view. That is expected; it is shown side by
-side and raises no finding.
+side (on the record set page, see [user interface](ui.md#record-set-detail-page)) and raises no finding.
 
 ## Python API
 
-The UI uses these functions; plugins and scripts may too. Every function takes the requesting user and only uses rows
+The [user interface](ui.md) (DNS tabs, panels, VIP badges) uses these functions; plugins and scripts may too. Every function takes the requesting user and only uses rows
 the user may view (`restrict(user, 'view')`). Results are plain dataclasses, sizes are bounded, and the number of
 queries does not depend on the number of results.
 
