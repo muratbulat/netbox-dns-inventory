@@ -163,7 +163,8 @@ jobs:
         run: |
           if [ -n "$DIST_ARTIFACT" ]; then
             pip install dist/*.whl
-            (cd "$RUNNER_TEMP" && python -c "import netbox_dns_inventory as p; assert 'site-packages' in p.__file__, p.__file__")
+            # find_spec locates the package without importing it (importing needs NetBox on the path).
+            (cd "$RUNNER_TEMP" && python -c "import importlib.util as u; o = u.find_spec('netbox_dns_inventory').origin; assert 'site-packages' in o, o")
           else
             pip install -e plugin
           fi
