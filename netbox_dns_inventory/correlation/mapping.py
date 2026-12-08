@@ -1,6 +1,6 @@
 """Read-only NetBox mapping adapter for load balancer data written by other tools (prompt 5.3, source 3).
 
-Another system (for example a Grafana-based sync) may already describe F5 virtual servers and pool members in NetBox
+Another system (for example an external synchronization) may already describe F5 virtual servers and pool members in NetBox
 with tags and custom fields. ``PLUGINS_CONFIG['netbox_dns_inventory']['lb_mapping']`` tells the plugin which of them
 mean "VIP" and "member". The adapter reads NetBox objects only; it maintains ``LoadBalancer``, ``LoadBalancerVIP``
 and ``LoadBalancerMember`` rows with ``origin = netbox_mapping`` and never touches rows of another origin.

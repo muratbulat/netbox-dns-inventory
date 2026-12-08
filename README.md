@@ -1,9 +1,15 @@
 # NetBox DNS Inventory
 
+[![PyPI](https://img.shields.io/pypi/v/netbox-dns-inventory?include_prereleases&label=PyPI)](https://pypi.org/project/netbox-dns-inventory/)
+[![Python](https://img.shields.io/pypi/pyversions/netbox-dns-inventory?label=Python)](https://pypi.org/project/netbox-dns-inventory/)
+[![NetBox](https://img.shields.io/badge/NetBox-4.7.x-blue)](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md)
+[![CI](https://github.com/muratbulat/netbox-dns-inventory/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/muratbulat/netbox-dns-inventory/actions/workflows/ci.yaml)
+
 Read-only, vendor-independent DNS inventory for [NetBox](https://github.com/netbox-community/netbox).
 
-> **Status: pre-release (0.1.x, under development).** Not published yet. The Windows DNS provider has **not** been
-> validated against a real Windows server.
+> **Status: release candidate (`1.0.0rc1`).** Published on PyPI as a pre-release for evaluation; test it on a
+> non-production NetBox first. The Windows DNS provider has **not** been validated against a real Windows server yet
+> (its tests use recorded and simulated responses).
 
 The plugin collects DNS records from your DNS servers, keeps where and when each record was seen, and shows them
 next to the NetBox objects they belong to. It never changes a DNS server, and it never changes core NetBox objects
@@ -33,27 +39,65 @@ plugin saw it, never by whom. Providers read data; no code path writes to DNS.
 
 | Plugin | NetBox | Python | PostgreSQL |
 | --- | --- | --- | --- |
-| 0.1.x | 4.7.0 - 4.7.99 | 3.12 or later | 15 or later, with `pg_trgm` |
+| 1.0.0rc1 | 4.7.0 - 4.7.99 (CI: 4.7.7 and 4.7.6) | 3.12 or later | 15 or later, with `pg_trgm` |
 
-See [COMPATIBILITY.md](COMPATIBILITY.md).
+The plugin refuses to load outside NetBox 4.7.x. See [COMPATIBILITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md).
 
 ## Installation
 
+Install into the virtual environment NetBox runs in. While only release candidates are published, `pip` needs `--pre`:
+
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install netbox_dns_inventory-<version>-py3-none-any.whl     # add '[windows]' for the Windows DNS provider
+pip install --pre netbox-dns-inventory
+# with the Windows DNS provider (adds pypsrp):
+pip install --pre "netbox-dns-inventory[windows]"
 ```
+
+Once a stable release is out, install it without `--pre` (stable releases are preferred over release candidates):
+
+```bash
+pip install netbox-dns-inventory
+pip install "netbox-dns-inventory[windows]"
+```
+
+To pin a version, use for example `pip install "netbox-dns-inventory==1.0.0rc1"`, and add the same line to NetBox's
+`local_requirements.txt` so NetBox's `upgrade.sh` reinstalls the plugin.
 
 Add `"netbox_dns_inventory"` to `PLUGINS` in `configuration.py`, run `manage.py migrate` and
 `manage.py collectstatic --no-input`, then restart NetBox and the workers. The full guide, including a first source,
-is [docs/installation.md](docs/installation.md).
+is the [installation guide](https://github.com/muratbulat/netbox-dns-inventory/blob/main/docs/installation.md); the Windows DNS server side (WinRM, JEA endpoint,
+service account) is in the [Windows DNS provider guide](https://github.com/muratbulat/netbox-dns-inventory/blob/main/docs/providers/windows-dns.md).
 
-## Documentation
+## Upgrading
 
-The documentation is in [docs/](docs/) and built with MkDocs (`mkdocs serve`): installation, configuration reference,
-provider guides, operator runbook, reports, API, upgrade notes, security model and the architecture decision records
-([docs/adr/](docs/adr/)).
+```bash
+source /opt/netbox/venv/bin/activate
+pip install --upgrade --pre netbox-dns-inventory      # without --pre once you only want stable releases
+cd /opt/netbox/netbox
+python3 manage.py migrate
+python3 manage.py collectstatic --no-input
+sudo systemctl restart netbox netbox-rq
+```
+
+Back up the database first and read the [changelog](https://github.com/muratbulat/netbox-dns-inventory/blob/main/CHANGELOG.md) and the
+[upgrade notes](https://github.com/muratbulat/netbox-dns-inventory/blob/main/docs/upgrading.md).
+
+## Documentation and links
+
+The documentation is in [docs/](https://github.com/muratbulat/netbox-dns-inventory/tree/main/docs) and built with MkDocs (`mkdocs serve`): installation,
+configuration reference, provider guides, operator runbook, reports, API, upgrade notes, security model and the
+architecture decision records.
+
+- PyPI: <https://pypi.org/project/netbox-dns-inventory/>
+- Releases: <https://github.com/muratbulat/netbox-dns-inventory/releases>
+- Changelog: [CHANGELOG.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/CHANGELOG.md)
+- Compatibility: [COMPATIBILITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md)
+- Security policy: [SECURITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/SECURITY.md)
+
+Releases are built and published by GitHub Actions with PyPI Trusted Publishing; each upload carries PEP 740
+attestations, and the GitHub release has the CycloneDX SBOM and SHA-256 checksums attached.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/muratbulat/netbox-dns-inventory/blob/main/LICENSE).

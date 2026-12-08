@@ -13,7 +13,7 @@ $(shell mkdir -p $(dir $(SCRATCH)))
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || echo 315532800)
 export SOURCE_DATE_EPOCH
 
-.PHONY: lint format typecheck test docs i18n openapi build check-dist check-manifest sbom reproducible release-checks pre-commit clean bench
+.PHONY: lint format typecheck test docs i18n openapi build check-dist check-manifest sbom sbom-only reproducible verify-dist release-checks pre-commit clean bench
 lint:
 	$(BIN)ruff check .
 	$(BIN)ruff format --check .
@@ -51,13 +51,23 @@ build:
 
 check-dist: build
 	$(BIN)twine check --strict $(DIST)/*
+	$(MAKE) verify-dist
+
+# Name, version, metadata, required runtime files (templates, static, migrations, catalogs, schemas) and no
+# development artifacts or credential-like content in the wheel and the sdist (scripts/verify_release.py).
+verify-dist:
+	$(BIN)python scripts/verify_release.py versions
+	$(BIN)python scripts/verify_release.py package $(DIST)/*.whl $(DIST)/*.tar.gz
 
 # The sdist must contain every file under version control that belongs to the package (run on a clean checkout).
 check-manifest:
 	$(BIN)check-manifest
 
 # CycloneDX SBOM of the installed wheel and its dependencies, generated from a scratch virtual environment.
-sbom: build
+# sbom-only uses the wheel already in $(DIST) (the release workflow describes the exact wheel it publishes).
+sbom: build sbom-only
+
+sbom-only:
 	rm -rf $(SCRATCH)-sbom-env
 	python3 -m venv $(SCRATCH)-sbom-env
 	$(SCRATCH)-sbom-env/bin/pip install --quiet $$(ls $(DIST)/*.whl)'[windows]'

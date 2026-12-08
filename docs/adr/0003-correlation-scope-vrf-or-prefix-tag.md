@@ -5,8 +5,8 @@
 
 ## Context
 Records are linked to NetBox `IPAddress` objects by address. The same private address can exist several times in
-NetBox (for example in DMZ and test environments). The target environment uses no VRFs yet; environments are
-expressed as **prefix tags** (e.g. `local`, `dmz`, `test`, `dr`).
+NetBox (for example in DMZ and test environments). Many installations use no VRFs and express such environments as
+**prefix tags** instead (for example `dmz` or `test`).
 
 ## Decision
 - Each DNS source (or view) declares a correlation scope: a VRF, or a prefix tag, or none (global).

@@ -1,7 +1,67 @@
 # Releasing and build notes
 
-This page is for maintainers. Nothing here publishes anything: uploading to a package index and signing tags are
-manual steps of the maintainer.
+This page is for maintainers. Releases are published to [PyPI](https://pypi.org/project/netbox-dns-inventory/) by
+GitHub Actions (`.github/workflows/publish-pypi.yml`) when a GitHub release is published; nobody uploads packages by
+hand, and no PyPI API token or password exists for the project.
+
+## Automated publishing
+
+| Setting | Value |
+| --- | --- |
+| PyPI project | `netbox-dns-inventory` |
+| Trusted Publisher | GitHub, owner `muratbulat`, repository `netbox-dns-inventory`, workflow `publish-pypi.yml`, environment `pypi` |
+| GitHub environment | `pypi`, deployments allowed only from tags matching `v*` |
+
+The workflow has four jobs:
+
+1. **verify** (on the tagged commit): refuses a tag that is not on `main`; compares `__version__`, the `CHANGELOG.md`
+   section, the tag and the release's pre-release flag after PEP 440 normalization (`v1.0.0-rc1` = `1.0.0rc1` and must
+   be a pre-release; `v1.0.0` = `1.0.0` and must not be); builds the wheel and sdist once; runs `twine check --strict`
+   and `scripts/verify_release.py package` (name, version, metadata, entry points, templates, static files,
+   migrations, compiled and source Turkish catalogs, provider schemas, licences, wheel and sdist agree, no development
+   files or credential-like content); writes the CycloneDX SBOM of that wheel and `SHA256SUMS`.
+2. **ci**: the whole CI workflow (`ci.yaml`, called as a reusable workflow) on those artifacts: lint, format, mypy,
+   gitleaks on the full history, bandit, pip-audit (package and `windows` extra), unit tests with coverage gates, the
+   MkDocs build, and the NetBox matrix (4.7.7 with PostgreSQL 15 and 17, 4.7.6 with PostgreSQL 17) with the **release
+   wheel installed non-editable**: `makemigrations --check`, the full test suite (REST, GraphQL, permissions,
+   translations), the OpenAPI schema with `--fail-on-warn`, and the GraphQL schema export. The packaging job also
+   installs the wheel into a clean virtual environment, checks the manifest and the SBOM, rebuilds twice
+   (reproducibility) and requires the release wheel to be byte-identical to its rebuild. The NetBox `main` lane is
+   informational and does not block.
+3. **publish** (release events only, environment `pypi`, the only job with `id-token: write`): uploads exactly the
+   verified files with `pypa/gh-action-pypi-publish` through Trusted Publishing, with PEP 740 attestations. PyPI
+   refuses to overwrite an existing version, so a version can be published once.
+4. **release-assets**: attaches the wheel, the sdist, the SBOM and `SHA256SUMS` to the GitHub release.
+
+A manual run (**Actions > Publish PyPI package > Run workflow**) runs jobs 1 and 2 and never publishes: use it on
+`main` before cutting a release. All third-party actions are pinned to full commit SHAs (Dependabot proposes updates).
+
+Attestations are signed with Sigstore: the signing identity names this repository and workflow, and it is recorded in
+Sigstore's public transparency log and shown on PyPI, like the Trusted Publisher itself.
+
+### One-time setup
+
+1. GitHub: the environment `pypi` (**Settings > Environments**) with a deployment rule that allows only tags matching
+   `v*`.
+2. PyPI: as long as the project does not exist, a *pending* publisher on <https://pypi.org/manage/account/publishing/>
+   with the values in the table above; it creates the project at the first upload and becomes a normal publisher.
+   Afterwards it is managed under the project's **Settings > Publishing**.
+
+### Cutting a release
+
+1. Merge the release changes into `main` through a pull request (version in `netbox_dns_inventory/__init__.py`,
+   `CHANGELOG.md` section, `COMPATIBILITY.md`); wait for CI.
+2. Optionally run the publishing workflow manually on `main`.
+3. Create the release on `main`, which creates the tag:
+   `gh release create v1.0.0-rc1 --target main --prerelease --title "v1.0.0-rc1" --notes-file <notes>`; for a final
+   release omit `--prerelease` (the workflow fails if the flag and the version disagree). A signed tag created and
+   pushed beforehand (`git tag -s vX.Y.Z`) is used as is.
+4. Watch the run (`gh run watch`); the package appears on <https://pypi.org/project/netbox-dns-inventory/>.
+5. Check the installation from PyPI in a clean virtual environment: `pip install --pre "netbox-dns-inventory==<version>"`.
+
+If the run fails before **publish**, fix the problem on `main`; the release and tag then point to the wrong commit,
+so delete both (`gh release delete <tag> --cleanup-tag`) and create them again. Never reuse a version that reached
+PyPI: bump the version instead (for example `1.0.0rc2`).
 
 ## Versioning and changelog
 
@@ -21,14 +81,16 @@ make reproducible      # two builds compared
 make release-checks    # lint, types, i18n, dist, manifest, docs
 ```
 
-The Makefile reads tools from `.venv/bin/`; CI runs `make BIN= ...` with the tools on `PATH`. The same targets run in
-the CI job "Build, SBOM and release checks" on every pull request; the job validates generation only and uploads no
-artifact.
+`make check-dist` also runs `make verify-dist` (`scripts/verify_release.py versions` and `package`), and
+`make sbom-only` writes the SBOM of the wheel already in `dist/`. The Makefile reads tools from `.venv/bin/`; CI runs
+`make BIN= ...` with the tools on `PATH`. The same targets run in the CI job "Build, SBOM and release checks" on every
+pull request; there the job validates generation only and uploads no artifact.
 
 The SBOM is generated from a scratch virtual environment with the wheel installed (extra `windows` included), so it
 lists the package and the dependencies pip resolved at that time (dnspython, idna, pypsrp and their dependencies). It
-describes the resolved environment of the build, not NetBox itself. Attach the SBOM to the release from
-`make sbom SCRATCH=<prefix>` (the file is `<prefix>-sbom.json`; the default prefix is `.build/dnsinv` in the checkout).
+describes the resolved environment of the build, not NetBox itself. The release workflow attaches it to the GitHub
+release as `netbox_dns_inventory-<version>.cdx.json`; locally, `make sbom SCRATCH=<prefix>` writes `<prefix>-sbom.json`
+(the default prefix is `.build/dnsinv` in the checkout).
 
 ## Reproducible builds
 
@@ -42,8 +104,8 @@ pin, so record the version used) and the same `SOURCE_DATE_EPOCH`:
   `tar --sort=name --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner` and `gzip -n` if you need a stable
   checksum.
 
-Build from a clean checkout of the tag. Compiled catalogs (`*.mo`) are not committed and not shipped; NetBox compiles
-the `.po` file in `upgrade.sh`.
+Build from a clean checkout of the tag. The compiled Turkish catalog (`django.mo`) is committed and shipped, because
+NetBox's `compilemessages` does not reach packages in site-packages; `test_i18n` fails when it is stale.
 
 ## Release checklist
 
@@ -55,5 +117,5 @@ the `.po` file in `upgrade.sh`.
    database: a copy of the NetBox release in a scratch directory, its own virtual environment and throwaway PostgreSQL
    and Redis containers on non-default ports; install the wheels non-editable, `--force-reinstall --no-deps` when the
    version number is unchanged, and compare row counts and content checksums before and after `migrate`.
-5. Tag (`vX.Y.Z`, signed by the maintainer), build from the tag, attach wheel, sdist, SBOM and checksums.
-6. Upload to the package index only after the above (manual).
+5. Create the GitHub release on `main` (see [Cutting a release](#cutting-a-release)); the workflow builds, verifies,
+   publishes and attaches wheel, sdist, SBOM and checksums. Nothing is uploaded by hand.

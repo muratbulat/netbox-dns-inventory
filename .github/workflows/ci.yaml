@@ -4,12 +4,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  # publish-pypi.yml runs every gate below before anything is published, against the exact artifacts it built.
+  workflow_call:
+    inputs:
+      dist-artifact:
+        description: Name of an artifact of the calling run with the wheel and sdist to test instead of the checkout.
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is the caller's name when called, so a release run never cancels (or is cancelled by) CI on main.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -104,11 +112,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        netbox: ["4.7-latest", "main"]
-        postgres: ["15", "17"]
-        exclude:
-          - netbox: main
-            postgres: "15"
+        # The two most recent stable NetBox releases inside the declared range (4.7.0 - 4.7.99). Update both together
+        # with COMPATIBILITY.md when a new 4.7.x tag appears. NetBox main is an early warning and may fail.
+        include:
+          - { netbox: v4.7.7, postgres: "17" }
+          - { netbox: v4.7.7, postgres: "15" }
+          - { netbox: v4.7.6, postgres: "17" }
+          - { netbox: main, postgres: "17" }
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}-alpine
@@ -134,20 +144,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Resolve NetBox ref
-        id: ref
-        run: |
-          if [ "${{ matrix.netbox }}" = "main" ]; then echo "ref=main" >> "$GITHUB_OUTPUT"; else
-            tag=$(git ls-remote --tags --refs https://github.com/netbox-community/netbox.git 'v4.7.*' \
-                  | awk -F/ '{print $3}' | sort -V | tail -1)
-            echo "ref=$tag" >> "$GITHUB_OUTPUT"; fi
-      - run: git clone --depth 1 --branch "${{ steps.ref.outputs.ref }}" https://github.com/netbox-community/netbox.git netbox
+      - run: git clone --depth 1 --branch "${{ matrix.netbox }}" https://github.com/netbox-community/netbox.git netbox
       # The translation gate (netbox_dns_inventory.tests.test_i18n) runs Django's makemessages and msgfmt.
       - name: Install GNU gettext
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext
       - run: pip install -r netbox/requirements.txt coverage[toml]==7.18.0
-      # With dependencies: the plugin needs dnspython[idna], which NetBox does not install.
-      - run: pip install -e plugin
+      - name: Download the distributions under test
+        if: inputs.dist-artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ inputs.dist-artifact }}
+          path: dist
+      # With dependencies: the plugin needs dnspython[idna], which NetBox does not install. A release run installs the
+      # exact wheel it publishes (non-editable), so the tests below run against the installed distribution.
+      - name: Install the plugin
+        env:
+          DIST_ARTIFACT: ${{ inputs.dist-artifact }}
+        run: |
+          if [ -n "$DIST_ARTIFACT" ]; then
+            pip install dist/*.whl
+            (cd "$RUNNER_TEMP" && python -c "import netbox_dns_inventory as p; assert 'site-packages' in p.__file__, p.__file__")
+          else
+            pip install -e plugin
+          fi
       - run: cp plugin/testing/configuration.py netbox/netbox/netbox/configuration_testing.py
       - name: Migrations are complete
         working-directory: netbox/netbox
@@ -170,6 +189,15 @@ jobs:
       - name: OpenAPI schema
         working-directory: netbox/netbox
         run: python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
+      # NetBox's complete GraphQL schema builds with the plugin, and every list query of the plugin is in it.
+      - name: GraphQL schema
+        working-directory: netbox/netbox
+        run: |
+          python manage.py export_schema netbox.graphql.schema:schema --path "$RUNNER_TEMP/schema.graphql"
+          expected=$(grep -oE '^    dns_[a-z_]+_list' ../../plugin/netbox_dns_inventory/graphql/query.py | tr -d ' ' | sort)
+          actual=$(grep -oE '^  dns_[a-z_]+_list\(' "$RUNNER_TEMP/schema.graphql" | tr -d ' (' | sort)
+          test -n "$expected"
+          diff <(echo "$expected") <(echo "$actual")
 
   package:
     name: Build, SBOM and release checks
@@ -182,9 +210,41 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install build==1.6.1 twine==7.0.0 check-manifest==0.51 cyclonedx-bom==9.0.2
-      # Wheel and sdist (nothing is published or uploaded) and the long-description check.
+      # Wheel and sdist (nothing is published or uploaded), twine check --strict and scripts/verify_release.py.
       - name: Build and check the distributions
         run: make BIN= DIST="$RUNNER_TEMP/dist" check-dist
+      - name: Clean installation from the wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install --quiet "$(ls "$RUNNER_TEMP"/dist/*.whl)[windows]"
+          "$RUNNER_TEMP/clean/bin/pip" check
+          cd "$RUNNER_TEMP" && "$RUNNER_TEMP/clean/bin/python" -I - <<'PY'
+          # Reads the installed files without importing the package (importing needs NetBox).
+          import gettext
+          from importlib.metadata import distribution, entry_points
+          dist = distribution("netbox-dns-inventory")
+          providers = {ep.name for ep in entry_points(group="netbox_dns_inventory.providers")}
+          assert providers == {"axfr", "file_import", "windows_dns"}, providers
+          package = dist.locate_file("netbox_dns_inventory")
+          for path in ("providers/schemas/plugin-json-v1.schema.json", "migrations/0001_initial.py"):
+              assert (package / path).is_file(), path
+          assert any((package / "templates/netbox_dns_inventory").glob("*.html"))
+          with (package / "locale/tr/LC_MESSAGES/django.mo").open("rb") as handle:
+              assert len(gettext.GNUTranslations(handle)._catalog) > 100
+          print("installed", dist.version, "with", len(dist.files), "files")
+          PY
+      - name: Download the distributions under test
+        if: inputs.dist-artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ inputs.dist-artifact }}
+          path: ${{ runner.temp }}/release-dist
+      # The wheel to be published is byte-identical to one rebuilt here from the same commit.
+      - name: Release wheel matches the rebuild
+        if: inputs.dist-artifact
+        run: |
+          cmp "$RUNNER_TEMP"/release-dist/*.whl "$RUNNER_TEMP"/dist/*.whl
+          sha256sum "$RUNNER_TEMP"/release-dist/*.whl
       - name: Manifest covers every tracked file
         run: make BIN= check-manifest
       # Generation is validated only; the SBOM is not kept as an artifact.

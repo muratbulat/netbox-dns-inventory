@@ -21,15 +21,17 @@ checked against the same patterns as the role capability file before anything is
 
 On the plugin side:
 
-* The optional dependency `pypsrp` (MIT licence): `pip install 'netbox-dns-inventory[windows]'`. Without it the
-  provider reports a configuration problem; the rest of the plugin works.
+* The optional dependency `pypsrp` (MIT licence), installed with the `windows` extra into NetBox's virtual
+  environment: `pip install --pre "netbox-dns-inventory[windows]"` while only release candidates are published,
+  `pip install "netbox-dns-inventory[windows]"` for stable releases. Without it the provider reports a configuration
+  problem; the rest of the plugin works.
 * For Kerberos (`negotiate` or `kerberos`) the worker needs the system Kerberos libraries and the Python bindings:
   `krb5-user`, `libkrb5-dev` (and a compiler) or the distribution's `python3-gssapi`, then
   `pip install 'pyspnego[kerberos]'`. NTLM works without them.
 * Clock skew below five minutes between the worker and the domain controllers (Kerberos).
 * The DNS server host name in the [allow-list](index.md#target-allow-list) and the WinRM ports (5986, 5985) allowed.
 
-On each Windows DNS server (Windows Server 2016 or later for zone scopes; the lab assumption is Windows Server 2019):
+On each Windows DNS server (Windows Server 2016 or later for zone scopes):
 
 1. A WinRM HTTPS listener (port 5986) with a certificate that is valid for the server's host name and issued by a CA
    the worker trusts. Never enable `AllowUnencrypted`.

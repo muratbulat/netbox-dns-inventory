@@ -12,7 +12,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 requires-python = ">=3.12"
 keywords = ["netbox", "netbox-plugin", "dns", "inventory"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Framework :: Django",
     "Intended Audience :: System Administrators",
     "Natural Language :: English",
@@ -27,6 +27,13 @@ classifiers = [
 dependencies = [
     "dnspython[idna]>=2.9,<3",  # IDNA 2008 name handling needs the idna extra
 ]
+
+[project.urls]
+Homepage = "https://github.com/muratbulat/netbox-dns-inventory"
+Documentation = "https://github.com/muratbulat/netbox-dns-inventory/tree/main/docs"
+Changelog = "https://github.com/muratbulat/netbox-dns-inventory/blob/main/CHANGELOG.md"
+Releases = "https://github.com/muratbulat/netbox-dns-inventory/releases"
+Issues = "https://github.com/muratbulat/netbox-dns-inventory/issues"
 
 [project.optional-dependencies]
 # WinRM collection for the windows_dns provider (MIT). Kerberos additionally needs the system krb5 libraries and
@@ -125,3 +132,7 @@ skip_covered = false
 
 [tool.bandit]
 exclude_dirs = ["netbox_dns_inventory/tests", "tests"]
+
+[tool.check-manifest]
+# The compiled catalog is committed on purpose: installs from PyPI need it (test_i18n keeps it in sync with django.po).
+ignore-bad-ideas = ["netbox_dns_inventory/locale/*/LC_MESSAGES/django.mo"]
