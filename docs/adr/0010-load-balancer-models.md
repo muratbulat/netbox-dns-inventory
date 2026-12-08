@@ -12,7 +12,7 @@ NetBox has no load balancer model. It has two native signals: the IP address rol
 groups (with member interfaces). The research report proposed a generic `InfraRelationship` edge model (VIP to member,
 NAT, port forward, proxy route). The project brief asks for explicit `LoadBalancer`, `LoadBalancerVIP` and
 `LoadBalancerMember` models, entered by hand, imported, or derived from data another tool already writes into NetBox
-(a Grafana-based sync for F5 and Windows NAT whose field names are not confirmed yet).
+(for example an external synchronization that records load balancer VIPs and NAT rules as tags or custom fields).
 
 ## Decision
 - **Three primary models** with the fields of the brief (section 5.3), all change-logged NetBox `PrimaryModel`s with

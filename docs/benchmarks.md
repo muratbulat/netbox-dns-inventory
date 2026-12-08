@@ -64,8 +64,8 @@ The number of forward zones is `max(10, records / 20,000)`; reverse zones follow
 
 | | |
 | --- | --- |
-| Host | AMD Ryzen 9 9955HX3D, 16 cores / 32 threads (`nproc` 32), 24 GB RAM (`free -g`: 23 GB total, 8 GB swap) |
-| Platform | WSL2 (Ubuntu 26.04.1, kernel version 6.18.58.1-microsoft-standard-WSL2) on Windows; ext4 virtual disk |
+| Host | x86-64 workstation, 16 cores / 32 threads, 24 GB RAM |
+| Platform | WSL2 (Ubuntu) on Windows; ext4 virtual disk |
 | PostgreSQL | 18.6 (Ubuntu build), `SELECT version()` in the test connection; same server as the lab database |
 | PostgreSQL settings (`SHOW`) | `shared_buffers` 4GB, `work_mem` 16MB, `effective_cache_size` 12GB, `maintenance_work_mem` 512MB, `max_wal_size` 4GB, `synchronous_commit` on, `fsync` on, `autovacuum` on, `random_page_cost` 1.1, `max_parallel_workers_per_gather` 2. Not changed for the benchmark |
 | Python / Django / NetBox | 3.14.4 / 6.1.3 / 4.7.6 |
