@@ -266,6 +266,9 @@ cover/
 # Translations
 *.mo
 *.pot
+# The compiled plugin catalog is committed and shipped: installs from PyPI need it, and NetBox's compilemessages
+# does not reach site-packages. A test keeps it in sync with django.po.
+!netbox_dns_inventory/locale/*/LC_MESSAGES/django.mo
 
 # Django stuff:
 *.log

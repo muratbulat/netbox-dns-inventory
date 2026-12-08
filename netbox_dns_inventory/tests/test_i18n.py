@@ -11,6 +11,7 @@ The extraction runs Django's ``makemessages`` on a scratch copy of the package (
 the extraction tests are skipped locally and fail when the ``CI`` environment variable is set.
 """
 
+import gettext
 import os
 import shutil
 import subprocess
@@ -87,6 +88,28 @@ class TurkishCatalogTest(SimpleTestCase):
                 check=False,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_compiled_catalog_is_shipped_and_current(self) -> None:
+        """django.mo is committed (NetBox's compilemessages does not reach site-packages) and matches django.po."""
+        compiled = CATALOG.with_suffix(".mo")
+        self.assertTrue(compiled.exists(), "run: msgfmt -o django.mo django.po")
+        require_gettext()
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = Path(tmp) / "fresh.mo"
+            subprocess.run(  # noqa: S603 - fixed arguments, no shell
+                [shutil.which("msgfmt") or "msgfmt", "-o", str(fresh), str(CATALOG)],
+                capture_output=True,
+                check=True,
+            )
+            expected = mo_messages(fresh)
+        self.assertEqual(mo_messages(compiled), expected, "django.mo is stale: run msgfmt -o django.mo django.po")
+
+
+def mo_messages(path: Path) -> dict[object, str]:
+    """The messages of a compiled catalog (the header entry included)."""
+    with path.open("rb") as handle:
+        catalog: dict[object, str] = dict(gettext.GNUTranslations(handle)._catalog)
+    return catalog
 
 
 class CatalogMatchesSourceTest(SimpleTestCase):

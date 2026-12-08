@@ -17,21 +17,34 @@ reversed.
 
 ## Install the package
 
-Install into the virtual environment NetBox runs in. The package is not published to PyPI yet; install from a wheel
-you built or from a checkout (see [Releasing](releasing.md)):
+Install from [PyPI](https://pypi.org/project/netbox-dns-inventory/) into the virtual environment NetBox runs in.
+The current release is a release candidate, so `pip` needs `--pre` (without it, pip installs only stable releases and
+finds none yet):
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install --upgrade ./netbox_dns_inventory-<version>-py3-none-any.whl
-# with the Windows DNS provider:
-pip install './netbox_dns_inventory-<version>-py3-none-any.whl[windows]'
+pip install --pre netbox-dns-inventory
+# with the Windows DNS provider (installs pypsrp):
+pip install --pre "netbox-dns-inventory[windows]"
 ```
+
+Once a stable release is published, install it without `--pre`:
+
+```bash
+pip install netbox-dns-inventory
+pip install "netbox-dns-inventory[windows]"
+```
+
+To pin an exact version, name it: `pip install "netbox-dns-inventory==1.0.0rc1"` (a pinned pre-release needs no
+`--pre`). For hosts without access to PyPI, download the wheel from PyPI or from the GitHub release (its SHA-256 is in
+the release's `SHA256SUMS`) and install the file: `pip install ./netbox_dns_inventory-<version>-py3-none-any.whl`.
 
 The `windows` extra installs `pypsrp`. Kerberos authentication additionally needs the system libraries (`krb5-user`,
 `libkrb5-dev` and a compiler) and `pip install 'pyspnego[kerberos]'`; NTLM works without them.
 
-To keep the plugin installed across NetBox upgrades, add `netbox-dns-inventory` (with the extra, if used) to NetBox's
-`local_requirements.txt`.
+To keep the plugin installed across NetBox upgrades, add it to NetBox's `local_requirements.txt`, which NetBox's
+`upgrade.sh` installs, for example `netbox-dns-inventory[windows]==1.0.0rc1` (pin the version so a NetBox upgrade does
+not also upgrade the plugin).
 
 ## Configure NetBox
 
@@ -61,7 +74,6 @@ PLUGINS_CONFIG = {
 cd /opt/netbox/netbox
 python3 manage.py migrate
 python3 manage.py collectstatic --no-input
-python3 manage.py compilemessages   # Turkish catalog; NetBox does this in upgrade.sh as well
 sudo systemctl restart netbox netbox-rq
 ```
 
@@ -129,8 +141,8 @@ For servers that cannot be reached (or the [Windows exporter](providers/windows-
 5. With a version 2 token (`nbt_<key>.<token>`, which needs `API_TOKEN_PEPPERS` in NetBox's `configuration.py`),
    `curl -H "Authorization: Bearer $NETBOX_TOKEN" https://netbox.example.com/api/plugins/dns-inventory/sources/`
    returns the sources ([REST API](api.md)).
-6. If the Turkish catalog is used, `compilemessages` ran and the interface language is set to Turkish in the user
-   preferences.
+6. Turkish: the compiled catalog is part of the package (no `compilemessages` step is needed for the plugin); set the
+   interface language to Turkish in the user preferences.
 
 ## Trying the plugin without a web server
 

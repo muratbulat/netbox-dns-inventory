@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0-rc1] - 2026-12-06
+## [1.0.0-rc1] - 2026-12-09
 
-First release candidate. Python package version `1.0.0rc1` (PEP 440); Git tag `v1.0.0-rc1`.
+First release candidate. Python package version `1.0.0rc1` (PEP 440); Git tag `v1.0.0-rc1`. First release published
+on PyPI: `pip install --pre netbox-dns-inventory` (with the Windows DNS provider:
+`pip install --pre "netbox-dns-inventory[windows]"`).
+
+### Packaging and release
+- Releases are published to PyPI by GitHub Actions with Trusted Publishing (OIDC, no API token) and PEP 740
+  attestations when a GitHub release is published (`publish-pypi.yml`). Before anything is uploaded the workflow
+  requires the tag to be on `main`, checks tag, package version, changelog and pre-release flag (PEP 440), builds the
+  wheel and sdist once, verifies their contents and runs the complete CI workflow against that exact wheel; the GitHub
+  release gets the SBOM (CycloneDX) and SHA-256 checksums.
+- The compiled Turkish catalog (`django.mo`) is now committed and shipped. Before, a wheel built from a clean checkout
+  had no compiled catalog and the interface stayed English after a `pip install` (NetBox's `compilemessages` does not
+  reach site-packages). A test keeps `django.mo` in sync with `django.po`; `compilemessages` is no longer an
+  installation step.
+- CI tests the two most recent stable NetBox releases, 4.7.7 (PostgreSQL 15 and 17) and 4.7.6 (PostgreSQL 17), instead
+  of only the latest 4.7.x, and checks the GraphQL schema export.
+- Package metadata: project URLs, development status "Beta".
 
 ### Security
 - Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse

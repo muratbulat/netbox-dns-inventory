@@ -177,7 +177,9 @@ NetBox job, which you read in the job's page. Do not enable DEBUG logging for `p
 1. Read the [upgrade notes](upgrading.md) and the changelog; check [COMPATIBILITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md) for the NetBox version.
 2. Back up the database and the secrets.
 3. Upgrade NetBox first if needed (the plugin only loads on its supported NetBox versions).
-4. `pip install --upgrade` the new wheel into the NetBox virtual environment.
-5. `manage.py migrate`, `manage.py collectstatic --no-input`, `manage.py compilemessages`.
+4. Install the new version into the NetBox virtual environment: `pip install --upgrade "netbox-dns-inventory==<version>"`
+   (add `[windows]` if used; `pip install --upgrade --pre netbox-dns-inventory` takes the newest version including
+   release candidates). Update the pin in `local_requirements.txt`.
+5. `manage.py migrate`, `manage.py collectstatic --no-input`.
 6. Restart `netbox` and the RQ workers.
 7. Run a **Dry run** of one source and check the run, then let the schedule continue.
