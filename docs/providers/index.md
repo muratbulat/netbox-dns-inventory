@@ -7,7 +7,7 @@ the database, and they never write to a DNS server. The core normalizes and reco
 | Provider | Key | Capabilities | Use |
 | --- | --- | --- | --- |
 | [AXFR](axfr.md) | `axfr` | `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `SERIAL` | BIND, Knot, NSD and other servers that allow zone transfers |
-| [Windows DNS](windows-dns.md) | `windows_dns` | `ZONE_ENUMERATION`, `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `SERIAL`, `ZONE_SCOPES` | Windows Server DNS over WinRM and a JEA endpoint (optional extra `windows`; not yet tested on a real server) |
+| [Windows DNS](windows-dns.md) | `windows_dns` | `ZONE_ENUMERATION`, `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `SERIAL`, `ZONE_SCOPES` | Windows Server DNS over WinRM and a JEA endpoint (not yet tested on a real server) |
 | [File import](file-import.md) | `file_import` | `OFFLINE_IMPORT`, `RECORD_ENUMERATION`, `FULL_SNAPSHOT`, `VIEWS`, `ZONE_SCOPES` | Zone files, [plugin JSON](json-schema-v1.md), CSV |
 
 ## Interface

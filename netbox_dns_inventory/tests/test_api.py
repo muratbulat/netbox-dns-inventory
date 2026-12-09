@@ -68,6 +68,8 @@ class DNSViewAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             {"name": "new-3.internal.example", "kind": "scope"},
         ]
         cls.bulk_update_data = {"description": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"name": ""}
 
 
 class ZoneGroupAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
@@ -81,6 +83,8 @@ class ZoneGroupAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             make_group(f"group-{n}")
         cls.create_data = [{"name": f"new-{n}", "slug": f"new-{n}"} for n in (1, 2, 3)]
         cls.bulk_update_data = {"description": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"name": ""}
 
 
 class DNSSourceAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
@@ -104,6 +108,8 @@ class DNSSourceAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             for n in (1, 2, 3)
         ]
         cls.bulk_update_data = {"description": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"name": ""}
 
     def test_secret_ref_rejects_literal_secret(self) -> None:
         self.add_permissions(f"{APP}.add_dnssource")
@@ -147,6 +153,8 @@ class DNSZoneAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             make_zone(cls.view, name)
         cls.create_data = [{"name": f"new{n}.example.com.", "view": cls.view.pk, "kind": "primary"} for n in (1, 2, 3)]
         cls.bulk_update_data = {"dnssec_signed": True}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"name": ""}
 
     def test_duplicate_name_in_view_is_rejected(self) -> None:
         self.add_permissions(f"{APP}.add_dnszone")
@@ -190,6 +198,8 @@ class DNSFindingAPITest(
             )
         cls.update_data = {"status": "acknowledged", "ack_comment": "known"}
         cls.bulk_update_data = {"ack_comment": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"disposition": "no-such-disposition"}
 
     def setUp(self) -> None:
         super().setUp()

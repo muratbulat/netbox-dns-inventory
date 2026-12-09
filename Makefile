@@ -70,7 +70,7 @@ sbom: build sbom-only
 sbom-only:
 	rm -rf $(SCRATCH)-sbom-env
 	python3 -m venv $(SCRATCH)-sbom-env
-	$(SCRATCH)-sbom-env/bin/pip install --quiet $$(ls $(DIST)/*.whl)'[windows]'
+	$(SCRATCH)-sbom-env/bin/pip install --quiet $$(ls $(DIST)/*.whl)
 	$(BIN)cyclonedx-py environment --pyproject pyproject.toml --output-reproducible --validate \
 		--of JSON -o $(SCRATCH)-sbom.json $(SCRATCH)-sbom-env/bin/python
 	python3 -c "import json,sys; bom=json.load(open('$(SCRATCH)-sbom.json')); assert bom['bomFormat']=='CycloneDX'; print('SBOM: %d components' % len(bom['components']))"

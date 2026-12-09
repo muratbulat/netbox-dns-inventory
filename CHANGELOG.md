@@ -7,13 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0-rc1] - 2026-12-09
+## [1.0.0] - 2026-12-09
 
-First release candidate. Python package version `1.0.0rc1` (PEP 440); Git tag `v1.0.0-rc1`. First release published
-on PyPI: `pip install --pre netbox-dns-inventory` (with the Windows DNS provider:
-`pip install --pre "netbox-dns-inventory[windows]"`).
+First stable release, and the first release published on PyPI: `pip install netbox-dns-inventory` installs every
+built-in DNS provider. Git tag `v1.0.0`. It supersedes the release candidate `1.0.0rc1`, which was prepared but never
+published.
 
 ### Packaging and release
+- One installation command for every built-in provider: `pypsrp` (the WinRM library of the Windows DNS provider) is a
+  regular dependency, and the optional extra `windows` is removed. `pip install netbox-dns-inventory` is enough for
+  AXFR, file import and Windows DNS; the library is still imported only when a Windows DNS source runs. Kerberos
+  authentication keeps its separate system requirements (see the Windows DNS provider guide). Installations that used
+  `netbox-dns-inventory[windows]` keep working: pip warns that the extra no longer exists and installs the package
+  with all dependencies.
 - Releases are published to PyPI by GitHub Actions with Trusted Publishing (OIDC, no API token) and PEP 740
   attestations when a GitHub release is published (`publish-pypi.yml`). Before anything is uploaded the workflow
   requires the tag to be on `main`, checks tag, package version, changelog and pre-release flag (PEP 440), builds the
@@ -25,7 +31,7 @@ on PyPI: `pip install --pre netbox-dns-inventory` (with the Windows DNS provider
   installation step.
 - CI tests the two most recent stable NetBox releases, 4.7.7 (PostgreSQL 15 and 17) and 4.7.6 (PostgreSQL 17), instead
   of only the latest 4.7.x, and checks the GraphQL schema export.
-- Package metadata: project URLs, development status "Beta".
+- Package metadata: project URLs, development status "Production/Stable".
 
 ### Security
 - Findings: `details` entries about objects other than the target (other names of an address, PTR names of reverse
@@ -45,7 +51,7 @@ on PyPI: `pip install --pre netbox-dns-inventory` (with the Windows DNS provider
   when the source is saved and at run time.
 - Topology and VIP labels use only data the user may view; the metrics endpoint no longer runs the server aggregation,
   bounds the runs it reads and caches its output for 30 s per user and permission set.
-- `pip-audit` in CI also audits the `windows` extra.
+- `pip-audit` in CI also audits the installed dependency tree of the wheel (including `pypsrp`).
 - Saving a source no longer hides unexpected errors of the provider configuration check; they surface as a generic
   validation error and are logged.
 - Derived inventory rows follow record visibility: sightings, IP associations, change records and records are listed,
@@ -150,7 +156,7 @@ on PyPI: `pip install --pre netbox-dns-inventory` (with the Windows DNS provider
   stable fingerprints and automatic resolution.
 - Settings `correlate_after_sync`, `correlation_interval`, `correlation_prefer_vip_role` and `lb_mapping` (a read-only
   mapping adapter for load balancer data written into NetBox by another tool; disabled by default).
-- `windows_dns` provider (optional extra `windows`, `pypsrp`): read-only collection of zones, zone scopes, record
+- `windows_dns` provider (built on `pypsrp`): read-only collection of zones, zone scopes, record
   timestamps and the types A, AAAA, CNAME, DNAME, MX, NS, PTR, SOA, SRV, TXT, WINS and WINS-R from Windows DNS through a
   WinRM JEA endpoint, with the target allow-list and address pinning, HTTPS with certificate verification, Kerberos
   (keytab or ticket cache) or NTLM, limits enforced while converting and typed errors. Not yet tested against a real

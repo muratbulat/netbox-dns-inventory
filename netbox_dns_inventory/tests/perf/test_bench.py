@@ -24,6 +24,7 @@ import random
 import signal
 import statistics
 import sys
+import tempfile
 import time
 import unittest
 from collections.abc import Callable, Iterator, Sequence
@@ -38,7 +39,7 @@ from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
 ENABLED = os.environ.get("DNSINV_BENCH") == "1"
-OUT_DIR = Path(os.environ.get("DNSINV_BENCH_OUT", "/tmp/claude-1000/dnsinv-bench"))  # noqa: S108
+OUT_DIR = Path(os.environ.get("DNSINV_BENCH_OUT", str(Path(tempfile.gettempdir()) / "dnsinv-bench")))
 PHASE_TIMEOUT = int(os.environ.get("DNSINV_BENCH_PHASE_TIMEOUT", str(90 * 60)))
 SEED = int(os.environ.get("DNSINV_BENCH_SEED", "1"))
 REPO_ROOT = Path(__file__).resolve().parents[3]

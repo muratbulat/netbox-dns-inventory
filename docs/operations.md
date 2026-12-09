@@ -119,7 +119,7 @@ never contain secrets or text the server sent; the error class names the cause.
 | Symptom | Likely cause and action |
 | --- | --- |
 | A source is `failed` and a `source_unreachable` finding exists | Network, firewall, server down. The finding resolves after the next successful run. Use the source's **Dry run**; check the worker host can reach the server on the provider's port. |
-| `ConfigError` | Invalid source configuration, a missing provider package (`pypsrp` for `windows_dns`: install the `windows` extra), an unknown provider key, a secret reference that is outside the policy (`secret_env_prefix`, `secret_dirs`) or cannot be read, or a missing JEA endpoint. Fix the source; no data was changed. |
+| `ConfigError` | Invalid source configuration, a broken installation without a provider library (`pypsrp` for `windows_dns`: `pip install --force-reinstall netbox-dns-inventory`), an unknown provider key, a secret reference that is outside the policy (`secret_env_prefix`, `secret_dirs`) or cannot be read, or a missing JEA endpoint. Fix the source; no data was changed. |
 | `AuthError` | Wrong or expired TSIG key or WinRM credentials, Kerberos ticket missing, clock skew above five minutes, collector account not in the endpoint's AD group. Check the secret and the key name on the server. |
 | `TargetNotAllowed` | The host or port is not in the allow-list. Add the server to `allowed_targets` (or its suffix to `allowed_target_suffixes`) and, for ports other than the provider's default, to `allowed_ports`. Special address ranges (loopback, link-local, CGNAT, metadata) need an explicit IP or CIDR entry. |
 | `ProviderPermissionError` | The server refused the read: AXFR `REFUSED` or `NOTAUTH` (the key or the client address is not allowed to transfer the zone), or the Windows read DACL is missing ([Windows DNS](providers/windows-dns.md#least-privilege-setup-step-by-step)). |
@@ -177,9 +177,8 @@ NetBox job, which you read in the job's page. Do not enable DEBUG logging for `p
 1. Read the [upgrade notes](upgrading.md) and the changelog; check [COMPATIBILITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md) for the NetBox version.
 2. Back up the database and the secrets.
 3. Upgrade NetBox first if needed (the plugin only loads on its supported NetBox versions).
-4. Install the new version into the NetBox virtual environment: `pip install --upgrade "netbox-dns-inventory==<version>"`
-   (add `[windows]` if used; `pip install --upgrade --pre netbox-dns-inventory` takes the newest version including
-   release candidates). Update the pin in `local_requirements.txt`.
+4. Install the new version into the NetBox virtual environment: `pip install --upgrade "netbox-dns-inventory==<version>"`.
+   Update the pin in `local_requirements.txt`.
 5. `manage.py migrate`, `manage.py collectstatic --no-input`.
 6. Restart `netbox` and the RQ workers.
 7. Run a **Dry run** of one source and check the run, then let the schedule continue.

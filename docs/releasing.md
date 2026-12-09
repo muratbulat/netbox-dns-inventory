@@ -21,7 +21,7 @@ The workflow has four jobs:
    migrations, compiled and source Turkish catalogs, provider schemas, licences, wheel and sdist agree, no development
    files or credential-like content); writes the CycloneDX SBOM of that wheel and `SHA256SUMS`.
 2. **ci**: the whole CI workflow (`ci.yaml`, called as a reusable workflow) on those artifacts: lint, format, mypy,
-   gitleaks on the full history, bandit, pip-audit (package and `windows` extra), unit tests with coverage gates, the
+   gitleaks on the full history, bandit, pip-audit (package and installed dependency tree), unit tests with coverage gates, the
    MkDocs build, and the NetBox matrix (4.7.7 with PostgreSQL 15 and 17, 4.7.6 with PostgreSQL 17) with the **release
    wheel installed non-editable**: `makemigrations --check`, the full test suite (REST, GraphQL, permissions,
    translations), the OpenAPI schema with `--fail-on-warn`, and the GraphQL schema export. The packaging job also
@@ -53,15 +53,15 @@ Sigstore's public transparency log and shown on PyPI, like the Trusted Publisher
    `CHANGELOG.md` section, `COMPATIBILITY.md`); wait for CI.
 2. Optionally run the publishing workflow manually on `main`.
 3. Create the release on `main`, which creates the tag:
-   `gh release create v1.0.0-rc1 --target main --prerelease --title "v1.0.0-rc1" --notes-file <notes>`; for a final
-   release omit `--prerelease` (the workflow fails if the flag and the version disagree). A signed tag created and
-   pushed beforehand (`git tag -s vX.Y.Z`) is used as is.
+   `gh release create vX.Y.Z --target main --latest --title "vX.Y.Z" --notes-file <notes>`. A pre-release version
+   (for example `X.Y.Zrc1`, tag `vX.Y.Z-rc1`) needs `--prerelease`; the workflow fails if the flag and the version
+   disagree. A signed tag created and pushed beforehand (`git tag -s vX.Y.Z`) is used as is.
 4. Watch the run (`gh run watch`); the package appears on <https://pypi.org/project/netbox-dns-inventory/>.
-5. Check the installation from PyPI in a clean virtual environment: `pip install --pre "netbox-dns-inventory==<version>"`.
+5. Check the installation from PyPI in a clean virtual environment: `pip install "netbox-dns-inventory==<version>"`.
 
 If the run fails before **publish**, fix the problem on `main`; the release and tag then point to the wrong commit,
 so delete both (`gh release delete <tag> --cleanup-tag`) and create them again. Never reuse a version that reached
-PyPI: bump the version instead (for example `1.0.0rc2`).
+PyPI: bump the version instead (for example `1.0.1`).
 
 ## Versioning and changelog
 
@@ -86,7 +86,7 @@ make release-checks    # lint, types, i18n, dist, manifest, docs
 `make BIN= ...` with the tools on `PATH`. The same targets run in the CI job "Build, SBOM and release checks" on every
 pull request; there the job validates generation only and uploads no artifact.
 
-The SBOM is generated from a scratch virtual environment with the wheel installed (extra `windows` included), so it
+The SBOM is generated from a scratch virtual environment with the wheel installed (plain install, no extras), so it
 lists the package and the dependencies pip resolved at that time (dnspython, idna, pypsrp and their dependencies). It
 describes the resolved environment of the build, not NetBox itself. The release workflow attaches it to the GitHub
 release as `netbox_dns_inventory-<version>.cdx.json`; locally, `make sbom SCRATCH=<prefix>` writes `<prefix>-sbom.json`

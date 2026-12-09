@@ -9,7 +9,7 @@ Only documentation-reserved data is produced:
 The same ``seed``, ``records`` and ``zones`` always produce byte-identical output. Nothing here imports Django, so
 the module is usable from plain pytest. Generated datasets are written to a scratch directory and never committed.
 
-    python tests/fixtures/generate.py --seed 1 --records 100000 --zones 20 --out /tmp/claude-1000/dnsinv-bench/data
+    python tests/fixtures/generate.py --seed 1 --records 100000 --zones 20 --out /tmp/dnsinv-bench/data
 
 The mix of record types (share of the requested total, SOA and NS records of every zone included): A about 55 %,
 AAAA 10 %, CNAME 15 % (a fifth of them point at another CNAME, so chains of two or more hops occur), PTR 12 % in

@@ -50,10 +50,10 @@ records with CNAME chains and PTRs, 4 sync runs including one held run with 45 s
 `pg_trgm`; migrating forward from zero re-created the schema. Reversing `0004` and `0003` and applying them again left
 all counts and checksums unchanged (the data lost in the table above excepted).
 
-Upgrade from PyPI with `pip install --upgrade "netbox-dns-inventory==<version>"` (add `[windows]` if the Windows
-provider is used), or `pip install --upgrade --pre netbox-dns-inventory` for the newest version including release
-candidates. From a release candidate to the final release of the same version (`1.0.0rc1` to `1.0.0`) a plain
-`pip install --upgrade netbox-dns-inventory` is enough: PEP 440 orders the final release after its candidates.
+Upgrade from PyPI with `pip install --upgrade "netbox-dns-inventory==<version>"` (or
+`pip install --upgrade netbox-dns-inventory` for the newest release). An installation or a `local_requirements.txt`
+line that still names the former extra (`netbox-dns-inventory[windows]`) keeps working: pip warns that the extra does
+not exist and installs the package with all its dependencies; drop the `[windows]` suffix to silence the warning.
 
 A locally built wheel with the same version number does not replace an installed one: use
 `pip install --force-reinstall --no-deps <wheel>` for such development builds.

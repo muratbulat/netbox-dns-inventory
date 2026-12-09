@@ -430,7 +430,10 @@ class WindowsDnsProvider(BaseProvider):
         if auth == "ntlm" and not (user and password):
             problems.append("ntlm authentication needs a username and a password secret")
         if not self._custom_factory and importlib.util.find_spec("pypsrp") is None:
-            problems.append("the pypsrp package is not installed (pip install 'netbox-dns-inventory[windows]')")
+            problems.append(
+                "the pypsrp package is missing although netbox-dns-inventory depends on it "
+                "(pip install --force-reinstall netbox-dns-inventory)"
+            )
         return problems
 
     def _require_valid(self) -> None:

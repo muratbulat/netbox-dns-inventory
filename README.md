@@ -1,15 +1,15 @@
 # NetBox DNS Inventory
 
-[![PyPI](https://img.shields.io/pypi/v/netbox-dns-inventory?include_prereleases&label=PyPI)](https://pypi.org/project/netbox-dns-inventory/)
+[![PyPI](https://img.shields.io/pypi/v/netbox-dns-inventory?label=PyPI)](https://pypi.org/project/netbox-dns-inventory/)
 [![Python](https://img.shields.io/pypi/pyversions/netbox-dns-inventory?label=Python)](https://pypi.org/project/netbox-dns-inventory/)
 [![NetBox](https://img.shields.io/badge/NetBox-4.7.x-blue)](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md)
 [![CI](https://github.com/muratbulat/netbox-dns-inventory/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/muratbulat/netbox-dns-inventory/actions/workflows/ci.yaml)
 
 Read-only, vendor-independent DNS inventory for [NetBox](https://github.com/netbox-community/netbox).
 
-> **Status: release candidate (`1.0.0rc1`).** Published on PyPI as a pre-release for evaluation; test it on a
-> non-production NetBox first. The Windows DNS provider has **not** been validated against a real Windows server yet
-> (its tests use recorded and simulated responses).
+> **Status: stable release `1.0.0`.** As with any NetBox plugin, test it on a non-production NetBox first. The
+> Windows DNS provider has **not** been validated against a real Windows server yet (its tests use recorded and
+> simulated responses). The AXFR provider is also tested against BIND 9 and Knot DNS test servers.
 
 The plugin collects DNS records from your DNS servers, keeps where and when each record was seen, and shows them
 next to the NetBox objects they belong to. It never changes a DNS server, and it never changes core NetBox objects
@@ -39,30 +39,25 @@ plugin saw it, never by whom. Providers read data; no code path writes to DNS.
 
 | Plugin | NetBox | Python | PostgreSQL |
 | --- | --- | --- | --- |
-| 1.0.0rc1 | 4.7.0 - 4.7.99 (CI: 4.7.7 and 4.7.6) | 3.12 or later | 15 or later, with `pg_trgm` |
+| 1.0.0 | 4.7.0 - 4.7.99 (CI: 4.7.7 and 4.7.6) | 3.12 or later | 15 or later, with `pg_trgm` |
 
 The plugin refuses to load outside NetBox 4.7.x. See [COMPATIBILITY.md](https://github.com/muratbulat/netbox-dns-inventory/blob/main/COMPATIBILITY.md).
 
 ## Installation
 
-Install into the virtual environment NetBox runs in. While only release candidates are published, `pip` needs `--pre`:
+Install into the virtual environment NetBox runs in:
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install --pre netbox-dns-inventory
-# with the Windows DNS provider (adds pypsrp):
-pip install --pre "netbox-dns-inventory[windows]"
-```
-
-Once a stable release is out, install it without `--pre` (stable releases are preferred over release candidates):
-
-```bash
 pip install netbox-dns-inventory
-pip install "netbox-dns-inventory[windows]"
 ```
 
-To pin a version, use for example `pip install "netbox-dns-inventory==1.0.0rc1"`, and add the same line to NetBox's
-`local_requirements.txt` so NetBox's `upgrade.sh` reinstalls the plugin.
+This one command installs every built-in provider (AXFR, Windows DNS, file import) with its libraries; you choose and
+configure providers per DNS source inside NetBox. Only Kerberos authentication for Windows DNS needs extra system
+packages ([Windows DNS provider guide](https://github.com/muratbulat/netbox-dns-inventory/blob/main/docs/providers/windows-dns.md#prerequisites)).
+
+Pin the version in NetBox's `local_requirements.txt` (for example `netbox-dns-inventory==1.0.0`) so NetBox's
+`upgrade.sh` reinstalls the plugin.
 
 Add `"netbox_dns_inventory"` to `PLUGINS` in `configuration.py`, run `manage.py migrate` and
 `manage.py collectstatic --no-input`, then restart NetBox and the workers. The full guide, including a first source,
@@ -73,7 +68,7 @@ service account) is in the [Windows DNS provider guide](https://github.com/murat
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install --upgrade --pre netbox-dns-inventory      # without --pre once you only want stable releases
+pip install --upgrade netbox-dns-inventory
 cd /opt/netbox/netbox
 python3 manage.py migrate
 python3 manage.py collectstatic --no-input

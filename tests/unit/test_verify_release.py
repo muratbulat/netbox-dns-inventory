@@ -50,7 +50,8 @@ def package_files(messages: int = 150) -> dict[str, bytes]:
 
 METADATA = (
     "Metadata-Version: 2.4\nName: netbox-dns-inventory\nVersion: 1.0.0rc1\nLicense-Expression: Apache-2.0\n"
-    "Requires-Python: >=3.12\nProvides-Extra: windows\n\nReadme\n"
+    "Requires-Python: >=3.12\nRequires-Dist: dnspython[idna]<3,>=2.9\nRequires-Dist: pypsrp<0.10,>=0.9.1\n"
+    "Provides-Extra: dev\n\nReadme\n"
 )
 ENTRY_POINTS = (
     "[netbox_dns_inventory.providers]\naxfr = netbox_dns_inventory.providers.axfr:AxfrProvider\n"
@@ -106,6 +107,16 @@ def test_tag_matches_after_normalization(tag: str) -> None:
 
 def test_final_release_with_final_flag() -> None:
     vr.check_versions(Version("0.1.0"), CHANGELOG, "v0.1.0", "false")
+
+
+def test_stable_release_event() -> None:
+    """The v1.0.0 GitHub release (latest, not a pre-release) of package version 1.0.0."""
+    changelog = "## [Unreleased]\n\n## [1.0.0] - 2026-12-09\n"
+    vr.check_versions(Version("1.0.0"), changelog, "v1.0.0", "false")
+    with pytest.raises(vr.CheckError, match="is a final release"):
+        vr.check_versions(Version("1.0.0"), changelog, "v1.0.0", "true")
+    with pytest.raises(vr.CheckError, match="does not match"):
+        vr.check_versions(Version("1.0.0"), changelog, "v1.0.0-rc1", "false")
 
 
 @pytest.mark.parametrize(
@@ -198,7 +209,13 @@ def test_sdist_member_outside_root_fails(tmp_path: Path) -> None:
     ("metadata", "entry_points", "message"),
     [
         (METADATA.replace("Apache-2.0", "MIT"), ENTRY_POINTS, "License-Expression"),
-        (METADATA.replace("Provides-Extra: windows\n", ""), ENTRY_POINTS, "'windows' extra"),
+        (METADATA.replace("Requires-Dist: pypsrp<0.10,>=0.9.1\n", ""), ENTRY_POINTS, "pypsrp must be a regular"),
+        (
+            METADATA.replace("pypsrp<0.10,>=0.9.1", 'pypsrp<0.10,>=0.9.1; extra == "windows"'),
+            ENTRY_POINTS,
+            "pypsrp must be a regular",
+        ),
+        (METADATA.replace("Provides-Extra: dev", "Provides-Extra: windows"), ENTRY_POINTS, "obsolete 'windows' extra"),
         (METADATA, ENTRY_POINTS.replace("windows_dns =", "other ="), "'windows_dns'"),
     ],
 )

@@ -12,7 +12,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 requires-python = ">=3.12"
 keywords = ["netbox", "netbox-plugin", "dns", "inventory"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Framework :: Django",
     "Intended Audience :: System Administrators",
     "Natural Language :: English",
@@ -26,6 +26,10 @@ classifiers = [
 ]
 dependencies = [
     "dnspython[idna]>=2.9,<3",  # IDNA 2008 name handling needs the idna extra
+    # WinRM/PSRP collection for the built-in windows_dns provider (MIT). Imported lazily, only when such a source runs.
+    # The code uses one private pypsrp method, hence the upper bound (docs/providers/windows-dns.md). Kerberos
+    # additionally needs the system krb5 libraries and `pip install pyspnego[kerberos]` (docs/providers/windows-dns.md).
+    "pypsrp>=0.9.1,<0.10",
 ]
 
 [project.urls]
@@ -36,13 +40,7 @@ Releases = "https://github.com/muratbulat/netbox-dns-inventory/releases"
 Issues = "https://github.com/muratbulat/netbox-dns-inventory/issues"
 
 [project.optional-dependencies]
-# WinRM collection for the windows_dns provider (MIT). Kerberos additionally needs the system krb5 libraries and
-# `pip install pyspnego[kerberos]` (see docs/providers/windows-dns.md).
-windows = [
-    "pypsrp>=0.9.1,<0.10",
-]
 dev = [
-    "pypsrp>=0.9.1,<0.10",
     "ruff==0.17.6",
     "mypy==2.4.1",
     "pre-commit==4.7.0",
