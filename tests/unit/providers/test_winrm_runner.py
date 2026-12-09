@@ -27,8 +27,6 @@ from netbox_dns_inventory.providers import (
 )
 from netbox_dns_inventory.providers import winrm_runner as wr
 
-HAS_PYPSRP = importlib.util.find_spec("pypsrp") is not None
-needs_pypsrp = pytest.mark.skipif(not HAS_PYPSRP, reason="pypsrp not installed")
 HOST = "win-dns.example.test"
 
 
@@ -477,7 +475,7 @@ def test_missing_pypsrp_is_a_clear_config_error(monkeypatch: pytest.MonkeyPatch)
         return real(name, *args, **kwargs)
 
     monkeypatch.setattr(wr.importlib, "import_module", fake_import)
-    with pytest.raises(ConfigError, match=r"netbox-dns-inventory\[windows\]"):
+    with pytest.raises(ConfigError, match=r"pip install --force-reinstall netbox-dns-inventory"):
         wr.load_pypsrp()
     with pytest.raises(ConfigError, match="pypsrp"):
         wr.PypsrpRunner(connection())
@@ -536,7 +534,6 @@ def tls_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNames
     server.server_close()
 
 
-@needs_pypsrp
 def test_real_library_loads() -> None:
     lib = wr.load_pypsrp()
     assert lib.WSMan.__name__ == "WSMan"
@@ -545,7 +542,6 @@ def test_real_library_loads() -> None:
     assert lib.spnego_exceptions is not None
 
 
-@needs_pypsrp
 def test_real_tls_pinning_verifies_the_host_name_on_a_pinned_address(tls_server: SimpleNamespace) -> None:
     creds = {"auth": "ntlm", "username": "svc-reader", "password": Secret("Pa55-example")}
     conn = connection(address="127.0.0.1", port=tls_server.port, verify=tls_server.ca, timeout=5, **creds)
@@ -564,7 +560,6 @@ def test_real_tls_pinning_verifies_the_host_name_on_a_pinned_address(tls_server:
         wr.PypsrpRunner(untrusted)
 
 
-@needs_pypsrp
 def test_real_connection_refused_is_transient() -> None:
     conn = connection(
         address="127.0.0.1", port=9, ssl=False, auth="ntlm", username="svc", password=Secret("Pa55-example"), timeout=2
@@ -573,7 +568,6 @@ def test_real_connection_refused_is_transient() -> None:
         wr.PypsrpRunner(conn)
 
 
-@needs_pypsrp
 def test_real_settings_errors_are_config_errors() -> None:
     lib = wr.load_pypsrp()
     with pytest.raises(ValueError, match="encryption") as info:
@@ -581,7 +575,6 @@ def test_real_settings_errors_are_config_errors() -> None:
     assert isinstance(wr.map_winrm_exception(info.value, lib), ConfigError)
 
 
-@needs_pypsrp
 def test_real_unknown_object_types_are_read_as_dynamic_objects() -> None:
     lib = wr.load_pypsrp()
     runner = wr.PypsrpRunner.__new__(wr.PypsrpRunner)

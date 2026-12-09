@@ -28,3 +28,26 @@ To update: `npm pack cytoscape@<version>` in an empty directory, compare the tar
 `THIRD_PARTY_NOTICES` and the changelog, and run the browser tests. The plugin uses no other JavaScript dependency.
 
 The full notice is in `THIRD_PARTY_NOTICES` at the root of the repository and in the wheel next to the library.
+
+## Python dependencies
+
+These packages are not shipped inside the plugin: pip installs them from PyPI next to it, each with its own licence
+files. `pip install netbox-dns-inventory` installs all of them; there are no optional extras. Versions are those
+resolved for 1.0.0 (2026-12-09) together with the pinned requirements of NetBox 4.7.6 and 4.7.7; the CycloneDX SBOM
+attached to each GitHub release lists the exact set.
+
+| Package | Licence | Why |
+| --- | --- | --- |
+| `dnspython` | ISC | DNS messages, AXFR, zone files |
+| `idna` | BSD-3-Clause | IDNA 2008 names (`dnspython[idna]`) |
+| `pypsrp` | MIT | WinRM/PSRP client of the Windows DNS provider |
+| `pyspnego` | MIT | NTLM/Kerberos authentication for `pypsrp` |
+| `requests` | Apache-2.0 | HTTP transport of `pypsrp` (also a NetBox requirement) |
+| `urllib3` | MIT | dependency of `requests` |
+| `certifi` | MPL-2.0 | CA bundle of `requests` (used unmodified) |
+| `charset-normalizer` | MIT | dependency of `requests` |
+| `cryptography` | Apache-2.0 OR BSD-3-Clause | NTLM and message encryption |
+| `cffi`, `pycparser` | MIT-0, BSD-3-Clause | dependencies of `cryptography` |
+
+All are compatible with the plugin's Apache-2.0 licence for this use (installed as separate, unmodified packages).
+Kerberos support (`pyspnego[kerberos]`, which adds `gssapi` or `krb5`) is not installed by default.

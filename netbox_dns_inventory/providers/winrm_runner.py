@@ -1,7 +1,8 @@
 """WinRM transport for the Windows DNS provider: a PSRP session on a JEA endpoint, built on ``pypsrp``.
 
-``pypsrp`` is an optional dependency (extra ``windows``) and is imported lazily, so the plugin works without it; a
-source that needs it then reports a clear :class:`ConfigError`.
+``pypsrp`` is a regular dependency of the package. It is imported lazily, only when a Windows DNS source runs, so
+NetBox does not load it at start-up; in a broken installation without it, such a source reports a clear
+:class:`ConfigError` instead of failing at import time.
 
 The runner executes exactly one cmdlet with named string parameters per call and yields the deserialized output
 objects while they arrive, so the caller can stop early (record, byte and time limits) and the remote pipeline is
@@ -36,7 +37,10 @@ from .secrets import Secret
 
 logger = logging.getLogger(__name__)
 
-MISSING_HINT = "the 'pypsrp' package is not installed; install the optional extra with: pip install 'netbox-dns-inventory[windows]'"
+MISSING_HINT = (
+    "the 'pypsrp' package is missing although netbox-dns-inventory depends on it; "
+    "repair the installation with: pip install --force-reinstall netbox-dns-inventory"
+)
 HTTP_UNAUTHORIZED = (401, 403)
 HTTP_TRANSIENT = (408, 425, 429)
 HTTP_SERVER_ERROR = 500
@@ -84,7 +88,7 @@ class WinRMConnection:
 
 
 def load_pypsrp() -> SimpleNamespace:
-    """Import ``pypsrp`` lazily. Raises :class:`ConfigError` with an install hint when it is missing."""
+    """Import ``pypsrp`` lazily. Raises :class:`ConfigError` with a repair hint when it is missing."""
     try:
         wsman = importlib.import_module("pypsrp.wsman")
         powershell = importlib.import_module("pypsrp.powershell")

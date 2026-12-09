@@ -38,8 +38,8 @@ from netbox_dns_inventory.providers import windows_dns as wd
 from . import windows_support as ws
 from .contract import Case, ProviderContract
 
-HAS_PYPSRP = importlib.util.find_spec("pypsrp") is not None
-MODES = ["mapping", pytest.param("clixml", marks=pytest.mark.skipif(not HAS_PYPSRP, reason="pypsrp not installed"))]
+# pypsrp is a regular dependency, so the CLIXML mode (real pypsrp deserialization) always runs.
+MODES = ["mapping", "clixml"]
 VIEW = ViewRef("default")
 ZONE = ZoneRef(name="example.test.", kind="primary")
 INSECURE = {"allow_insecure_winrm": True}

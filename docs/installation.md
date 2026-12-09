@@ -8,7 +8,7 @@
 | Python | 3.12 or later (the interpreter NetBox runs on) |
 | PostgreSQL | 15 or later, with the `pg_trgm` extension (part of the `postgresql-contrib` package on some distributions) |
 | Redis and RQ workers | as for NetBox: sync, correlation, report and housekeeping run as background jobs |
-| Optional | `pypsrp` for the Windows DNS provider (extra `windows`), system Kerberos libraries for Kerberos authentication |
+| Optional | system Kerberos libraries, only for Kerberos authentication of the Windows DNS provider ([prerequisites](providers/windows-dns.md#prerequisites)) |
 
 The database role NetBox uses must be allowed to create the `pg_trgm` extension, because the first migration runs
 `CREATE EXTENSION IF NOT EXISTS pg_trgm`. If your policy does not allow that, an administrator creates it beforehand in
@@ -17,34 +17,28 @@ reversed.
 
 ## Install the package
 
-Install from [PyPI](https://pypi.org/project/netbox-dns-inventory/) into the virtual environment NetBox runs in.
-The current release is a release candidate, so `pip` needs `--pre` (without it, pip installs only stable releases and
-finds none yet):
+Install from [PyPI](https://pypi.org/project/netbox-dns-inventory/) into the virtual environment NetBox runs in:
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install --pre netbox-dns-inventory
-# with the Windows DNS provider (installs pypsrp):
-pip install --pre "netbox-dns-inventory[windows]"
-```
-
-Once a stable release is published, install it without `--pre`:
-
-```bash
 pip install netbox-dns-inventory
-pip install "netbox-dns-inventory[windows]"
 ```
 
-To pin an exact version, name it: `pip install "netbox-dns-inventory==1.0.0rc1"` (a pinned pre-release needs no
-`--pre`). For hosts without access to PyPI, download the wheel from PyPI or from the GitHub release (its SHA-256 is in
-the release's `SHA256SUMS`) and install the file: `pip install ./netbox_dns_inventory-<version>-py3-none-any.whl`.
+There is one package and one command for every built-in provider: the libraries of AXFR and file import
+(`dnspython`) and of Windows DNS (`pypsrp`) are regular dependencies. Which provider a DNS source uses is chosen in
+NetBox, per source. The Windows DNS library is loaded only when a Windows DNS source runs.
 
-The `windows` extra installs `pypsrp`. Kerberos authentication additionally needs the system libraries (`krb5-user`,
-`libkrb5-dev` and a compiler) and `pip install 'pyspnego[kerberos]'`; NTLM works without them.
+Kerberos authentication of the Windows DNS provider additionally needs the system libraries (`krb5-user`,
+`libkrb5-dev` and a compiler) and `pip install 'pyspnego[kerberos]'`; NTLM works without them
+([Windows DNS prerequisites](providers/windows-dns.md#prerequisites)).
+
+To pin an exact version, name it: `pip install "netbox-dns-inventory==1.0.0"`. For hosts without access to PyPI,
+download the wheel and its dependencies on a connected host (`pip download netbox-dns-inventory`) or take the wheel
+from the GitHub release (its SHA-256 is in the release's `SHA256SUMS`), then install the files.
 
 To keep the plugin installed across NetBox upgrades, add it to NetBox's `local_requirements.txt`, which NetBox's
-`upgrade.sh` installs, for example `netbox-dns-inventory[windows]==1.0.0rc1` (pin the version so a NetBox upgrade does
-not also upgrade the plugin).
+`upgrade.sh` installs, for example `netbox-dns-inventory==1.0.0` (pin the version so a NetBox upgrade does not also
+upgrade the plugin).
 
 ## Configure NetBox
 

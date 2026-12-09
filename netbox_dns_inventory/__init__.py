@@ -4,7 +4,7 @@ from netbox.plugins import PluginConfig
 
 from .conf import DEFAULTS
 
-__version__ = "1.0.0rc1"
+__version__ = "1.0.0"
 
 
 class DNSInventoryConfig(PluginConfig):

@@ -40,3 +40,23 @@ class HomeViewTest(TestCase):
         response = self.client.get(reverse("plugins:netbox_dns_inventory:home"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "DNS Inventory")
+
+
+class BuiltinProvidersTest(TestCase):
+    """A standard installation (no extras) provides every built-in DNS provider, including its libraries."""
+
+    def test_builtin_providers_are_registered(self) -> None:
+        from netbox_dns_inventory.providers.registry import available_providers  # noqa: PLC0415
+
+        self.assertLessEqual({"axfr", "file_import", "windows_dns"}, set(available_providers(refresh=True)))
+
+    def test_windows_provider_library_is_a_regular_dependency(self) -> None:
+        from importlib.metadata import requires  # noqa: PLC0415
+
+        from netbox_dns_inventory.providers.winrm_runner import load_pypsrp  # noqa: PLC0415
+
+        requirements = requires("netbox-dns-inventory") or []
+        pypsrp = [r for r in requirements if r.replace(" ", "").startswith("pypsrp")]
+        self.assertEqual(len(pypsrp), 1, requirements)
+        self.assertNotIn("extra ==", pypsrp[0])
+        self.assertTrue(callable(load_pypsrp().WSMan))

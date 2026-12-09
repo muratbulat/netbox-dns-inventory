@@ -66,11 +66,11 @@ jobs:
       - run: pip install bandit==1.9.4 pip-audit==2.10.1
       - run: bandit -q -c pyproject.toml -r netbox_dns_inventory
       - run: pip-audit .
-      # The windows extra (pypsrp and its dependencies) is not covered by "pip-audit ." (no extras support).
-      - name: pip-audit the windows extra
+      # The resolved, installed dependency tree of the package (dnspython, idna, pypsrp, requests, cryptography, ...).
+      - name: pip-audit the installed dependency tree
         run: |
-          pip install --quiet --target "$RUNNER_TEMP/audit-windows" ".[windows]"
-          pip-audit --path "$RUNNER_TEMP/audit-windows"
+          pip install --quiet --target "$RUNNER_TEMP/audit-installed" .
+          pip-audit --path "$RUNNER_TEMP/audit-installed"
 
   unit:
     name: Unit tests (no NetBox)
@@ -83,7 +83,7 @@ jobs:
         with:
           python-version: "3.12"
       # Installs the package's own dependencies (dnspython[idna]) from pyproject.toml; NetBox is stubbed by the tests.
-      - run: pip install -e ".[windows]" "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
+      - run: pip install -e . "pytest==9.2.0" "pytest-cov==7.1.0" "hypothesis==6.170.29"
       - name: Unit tests with coverage
         run: pytest tests/unit --cov=netbox_dns_inventory.normalize --cov=netbox_dns_inventory.providers
       - name: Coverage gates (unit tests only; integration tests need DNS containers)
@@ -217,13 +217,17 @@ jobs:
       - name: Clean installation from the wheel
         run: |
           python -m venv "$RUNNER_TEMP/clean"
-          "$RUNNER_TEMP/clean/bin/pip" install --quiet "$(ls "$RUNNER_TEMP"/dist/*.whl)[windows]"
+          # A plain install (no extras) must bring the libraries of every built-in provider.
+          "$RUNNER_TEMP/clean/bin/pip" install --quiet "$(ls "$RUNNER_TEMP"/dist/*.whl)"
           "$RUNNER_TEMP/clean/bin/pip" check
           cd "$RUNNER_TEMP" && "$RUNNER_TEMP/clean/bin/python" -I - <<'PY'
           # Reads the installed files without importing the package (importing needs NetBox).
           import gettext
           from importlib.metadata import distribution, entry_points
           dist = distribution("netbox-dns-inventory")
+          for library in ("dnspython", "idna", "pypsrp", "pyspnego", "requests"):
+              print(library, distribution(library).version)
+          assert "windows" not in (dist.metadata.get_all("Provides-Extra") or [])
           providers = {ep.name for ep in entry_points(group="netbox_dns_inventory.providers")}
           assert providers == {"axfr", "file_import", "windows_dns"}, providers
           package = dist.locate_file("netbox_dns_inventory")

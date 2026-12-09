@@ -217,7 +217,7 @@ class ValidatorTest(TestCase):
         with override_settings(PLUGINS_CONFIG={"netbox_dns_inventory": {"allow_insecure_winrm": True}}):
             try:
                 source.full_clean()
-            except ValidationError as exc:  # other problems (for example a missing pypsrp) are not the subject
+            except ValidationError as exc:  # other configuration problems are not the subject of this test
                 self.assertFalse(any("allow_insecure_winrm" in m for m in exc.message_dict.get("config", [])))
 
 

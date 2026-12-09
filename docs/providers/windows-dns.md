@@ -21,10 +21,11 @@ checked against the same patterns as the role capability file before anything is
 
 On the plugin side:
 
-* The optional dependency `pypsrp` (MIT licence), installed with the `windows` extra into NetBox's virtual
-  environment: `pip install --pre "netbox-dns-inventory[windows]"` while only release candidates are published,
-  `pip install "netbox-dns-inventory[windows]"` for stable releases. Without it the provider reports a configuration
-  problem; the rest of the plugin works.
+* Nothing to install beyond the plugin: `pip install netbox-dns-inventory` brings the WinRM library `pypsrp` (MIT
+  licence) as a regular dependency, also on Linux NetBox hosts (the provider connects to Windows over WinRM and needs
+  no Windows component on the NetBox side). The library is imported only when a Windows DNS source runs. If an
+  installation lacks it anyway, the provider reports a configuration problem with a repair hint; the rest of the
+  plugin works.
 * For Kerberos (`negotiate` or `kerberos`) the worker needs the system Kerberos libraries and the Python bindings:
   `krb5-user`, `libkrb5-dev` (and a compiler) or the distribution's `python3-gssapi`, then
   `pip install 'pyspnego[kerberos]'`. NTLM works without them.

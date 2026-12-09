@@ -10,7 +10,7 @@ licences), ship the same package files, and contain no development artifacts or 
 
 Usage::
 
-    python scripts/verify_release.py versions [--tag v1.0.0-rc1 --prerelease true]
+    python scripts/verify_release.py versions [--tag v1.0.0 --prerelease false]
     python scripts/verify_release.py package dist/*.whl dist/*.tar.gz
     python scripts/verify_release.py version
 
@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PROJECT = "netbox-dns-inventory"
 PACKAGE = "netbox_dns_inventory"
 PROVIDERS = ("axfr", "file_import", "windows_dns")
+# Libraries of the built-in providers (axfr and file_import: dnspython; windows_dns: pypsrp).
+CORE_DEPENDENCIES = ("dnspython", "pypsrp")
 
 # Package files that must be present (relative to the package directory); globs need at least one match.
 REQUIRED = (
@@ -197,8 +199,15 @@ def _check_metadata(wheel_members: dict[str, bytes], dist_info: str, version: Ve
     for field, value in expected.items():
         if metadata.get(field) != value:
             raise CheckError(f"wheel METADATA {field}: {metadata.get(field)!r}, expected {value!r}")
-    if "windows" not in (metadata.get_all("Provides-Extra") or []):
-        raise CheckError("wheel METADATA: the 'windows' extra is missing")
+    # Every built-in provider works after a plain "pip install netbox-dns-inventory": its libraries are regular
+    # dependencies (no extra marker), and the former "windows" extra is not advertised any more.
+    requirements = metadata.get_all("Requires-Dist") or []
+    for library in CORE_DEPENDENCIES:
+        found = [r for r in requirements if re.match(rf"{library}\b", r)]
+        if not found or any("extra ==" in r for r in found):
+            raise CheckError(f"wheel METADATA: {library} must be a regular dependency, found {found}")
+    if "windows" in (metadata.get_all("Provides-Extra") or []):
+        raise CheckError("wheel METADATA: the obsolete 'windows' extra is still advertised")
     for licence in ("LICENSE", "THIRD_PARTY_NOTICES"):
         if dist_info + "licenses/" + licence not in wheel_members:
             raise CheckError(f"wheel: {licence} is missing from the dist-info licenses")
