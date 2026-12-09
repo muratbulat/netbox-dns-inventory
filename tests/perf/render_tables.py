@@ -1,6 +1,6 @@
 """Render the Markdown tables of docs/benchmarks.md from the measured ``results-<size>.json`` files.
 
-    python tests/perf/render_tables.py /tmp/claude-1000/dnsinv-bench
+    python tests/perf/render_tables.py /tmp/dnsinv-bench
 
 Numbers are copied from the files, never computed from other numbers except unit conversions (bytes to MiB) and
 ratios that are labelled as such. A phase that did not run or failed is shown as ``not measured`` with the reason.
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -180,7 +181,7 @@ def dataset_table(results: dict[int, dict[str, Any]]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    results = load(Path(argv[1]) if len(argv) > 1 else Path("/tmp/claude-1000/dnsinv-bench"))  # noqa: S108
+    results = load(Path(argv[1]) if len(argv) > 1 else Path(tempfile.gettempdir()) / "dnsinv-bench")
     if not results:
         print("no results found")  # noqa: T201
         return 1

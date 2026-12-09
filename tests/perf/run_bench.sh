@@ -10,7 +10,7 @@
 #                        databases. Default: a generated one that extends DNSINV_BENCH_BASE_CONFIG.
 #   DNSINV_BENCH_BASE_CONFIG  module name of a test configuration to extend (default dnsinv_test_config)
 #   DNSINV_BENCH_BASE_PATH    directory containing that module
-#   DNSINV_BENCH_OUT     output directory (default /tmp/claude-1000/dnsinv-bench)
+#   DNSINV_BENCH_OUT     output directory (default ${TMPDIR:-/tmp}/dnsinv-bench)
 #   DNSINV_BENCH_SIZES   comma separated record counts (default 10000,50000,100000,500000,1000000)
 #
 # It never touches the production or lab database: the test database is created and destroyed by Django's runner.
@@ -18,7 +18,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 netbox_root="${NETBOX_ROOT:-/opt/netbox}"
-out="${DNSINV_BENCH_OUT:-/tmp/claude-1000/dnsinv-bench}"
+out="${DNSINV_BENCH_OUT:-${TMPDIR:-/tmp}/dnsinv-bench}"
 sizes="${DNSINV_BENCH_SIZES:-10000,50000,100000,500000,1000000}"
 base_module="${DNSINV_BENCH_BASE_CONFIG:-dnsinv_test_config}"
 base_path="${DNSINV_BENCH_BASE_PATH:-}"
