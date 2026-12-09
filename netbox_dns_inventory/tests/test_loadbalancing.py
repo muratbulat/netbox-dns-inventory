@@ -356,6 +356,8 @@ class LoadBalancerAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             {"name": "api-3"},
         ]
         cls.bulk_update_data = {"description": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"kind": "no-such-kind"}
         cls.vm, cls.vm_ct = vm, vm_ct
 
     def test_host_is_hidden_without_view_permission(self) -> None:
@@ -384,6 +386,8 @@ class LoadBalancerVIPAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase):
             {"load_balancer": data["lb"].pk, "ip_address": ips[2].pk, "protocol": "udp", "port": 53},
         ]
         cls.bulk_update_data = {"description": "Bulk updated"}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"protocol": "no-such-protocol"}
 
     def test_invalid_hostname_is_rejected(self) -> None:
         self.add_permissions(f"{APP}.add_loadbalancervip")
@@ -427,6 +431,8 @@ class LoadBalancerMemberAPITest(PluginAPIMixin, APIViewTestCases.APIViewTestCase
             {"vip": vip.pk, "address": "10.9.9.9", "match": "host:api.example.com"},
         ]
         cls.bulk_update_data = {"weight": 7}
+        # One invalid object makes the whole bulk PATCH fail atomically (NetBox's validation-error test).
+        cls.bulk_update_invalid_data = {"weight": -1}
 
     def test_member_without_target_or_address_is_rejected(self) -> None:
         self.add_permissions(f"{APP}.add_loadbalancermember")
