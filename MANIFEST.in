@@ -12,4 +12,4 @@ prune tests
 prune testing
 prune .hooks
 prune .github
-exclude .pre-commit-config.yaml .editorconfig Makefile mkdocs.yml
+exclude .pre-commit-config.yaml .editorconfig Makefile mkdocs.yml AGENTS.md CLAUDE.md
