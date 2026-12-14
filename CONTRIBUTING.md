@@ -51,3 +51,7 @@ make release-checks        # lint, types, translations, wheel/sdist, manifest, d
 - One topic per pull request, with tests and documentation.
 - CI must be green (lint, types, tests, migrations check, docs build, gitleaks, bandit, pip-audit).
 - Do not include generated datasets, zone exports or screenshots of real data.
+
+## Branches
+
+This repository has two branches: `dev` for development and `main` for stable code and releases. Make changes on `dev` and open pull requests from a fork against `dev`, not `main`.

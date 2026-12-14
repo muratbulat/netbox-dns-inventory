@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   # publish-pypi.yml runs every gate below before anything is published, against the exact artifacts it built.
   workflow_call:
