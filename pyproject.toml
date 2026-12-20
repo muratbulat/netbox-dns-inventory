@@ -29,7 +29,7 @@ dependencies = [
     # WinRM/PSRP collection for the built-in windows_dns provider (MIT). Imported lazily, only when such a source runs.
     # The code uses one private pypsrp method, hence the upper bound (docs/providers/windows-dns.md). Kerberos
     # additionally needs the system krb5 libraries and `pip install pyspnego[kerberos]` (docs/providers/windows-dns.md).
-    "pypsrp>=0.9.1,<0.10",
+    "pypsrp>=0.9.1,<0.11",
 ]
 
 [project.urls]
@@ -41,8 +41,8 @@ Issues = "https://github.com/muratbulat/netbox-dns-inventory/issues"
 
 [project.optional-dependencies]
 dev = [
-    "ruff==0.17.6",
-    "mypy==2.4.1",
+    "ruff==0.17.7",
+    "mypy==2.5.0",
     "pre-commit==4.7.0",
     "coverage[toml]==7.18.0",
     "bandit==1.9.4",
@@ -53,8 +53,8 @@ dev = [
     "cyclonedx-bom==9.0.2",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "hypothesis==6.170.29",
-    "playwright==1.65.3",  # opt-in browser tests (DNSINV_UI_TESTS=1), see docs/ui.md
+    "hypothesis==6.177.1",
+    "playwright==1.66.0",  # opt-in browser tests (DNSINV_UI_TESTS=1), see docs/ui.md
 ]
 docs = [
     "mkdocs-material==9.8.2",
